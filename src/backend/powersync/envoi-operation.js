@@ -69,6 +69,15 @@ function echec({ error, status }) {
 
 const estObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
+// Ligne réécrite à l'identique sur l'appareil (second « Actualiser », fiche
+// enregistrée sans rien changer, même dispense accordée deux fois) : PowerSync
+// met tout de même en file une modification, SANS aucune colonne. PostgREST
+// n'exécute alors aucun UPDATE et répond 0 ligne : le connecteur annonçait un
+// « refus du serveur » et le journal disait à l'école de ressaisir, alors que
+// rien n'était à enregistrer. Dans une écriture en lot, ce faux refus pouvait
+// en plus faire abandonner les lignes suivantes de la même transaction.
+const sansColonne = (patch) => !patch || Object.keys(patch).length === 0;
+
 // Modification d'une ligne dont le jsonb `extra` (ou `details`) a changé :
 // on n'envoie PLUS le jsonb entier calculé sur le miroir de l'appareil — il
 // effaçait ce qu'un autre poste avait écrit entre-temps (mois encaissé,
@@ -110,6 +119,7 @@ export async function envoyerOperation(sb, op, { record, patch, precedent } = {}
     const reponse = await sb.from(op.table).upsert(record);
     if (reponse.error) throw echec(reponse);
   } else if (op.op === "PATCH") {
+    if (sansColonne(patch)) return;
     if (await envoyerPatchFusionne(sb, op, patch, precedent)) return;
     const reponse = await sb.from(op.table).update(patch, { count: "exact" }).eq("id", op.id);
     if (reponse.error) throw echec(reponse);
