@@ -86,8 +86,19 @@ test("PowerSync : modification et suppression demandent le nombre de lignes, 0 =
   ]);
 
   const refus = fauxClient({ update: { error: null, count: 0 }, delete: { error: null, count: 0 } });
-  await assert.rejects(envoyerOperation(refus, { op: "PATCH", table: "eleves", id: "e1" }, { patch: {} }), EcritureSansEffet);
+  await assert.rejects(envoyerOperation(refus, { op: "PATCH", table: "eleves", id: "e1" }, { patch: { nom: "X" } }), EcritureSansEffet);
   await assert.rejects(envoyerOperation(refus, { op: "DELETE", table: "notes", id: "n1" }), EcritureSansEffet);
+});
+
+test("PowerSync : une ligne réécrite à l'identique (aucune colonne) n'est ni envoyée ni annoncée comme refusée", async () => {
+  // PowerSync met en file { op: "PATCH", data: {} } ; PostgREST répondrait
+  // 0 ligne sans exécuter d'UPDATE.
+  const sb = fauxClient({ update: { error: null, count: 0 } });
+  await envoyerOperation(sb, { op: "PATCH", table: "salaires", id: "s1" }, { patch: {}, precedent: { details: { bon: 0 } } });
+  await envoyerOperation(sb, { op: "PATCH", table: "eleves", id: "e1" }, { patch: {} });
+  // opData absent : même chose.
+  await envoyerOperation(sb, { op: "PATCH", table: "eleves", id: "e1" }, {});
+  assert.deepEqual(sb.appels, []);
 });
 
 test("PowerSync : journal de caisse en ajout seul, renvoi d'une ligne déjà reçue = succès", async () => {
@@ -129,7 +140,7 @@ test("PowerSync : un incident passager garde l'écriture en file, un refus l'aba
 
   // Modification en échec : le statut de la réponse est gardé, lui aussi.
   const patch = fauxClient({ update: { error: { message: "upstream request timeout" }, status: 504, count: null } });
-  const p = await envoyerOperation(patch, { op: "PATCH", table: "eleves", id: "e1" }, { patch: {} }).catch((x) => x);
+  const p = await envoyerOperation(patch, { op: "PATCH", table: "eleves", id: "e1" }, { patch: { nom: "X" } }).catch((x) => x);
   assert.equal(p.status, 504);
   assert.equal(estErreurPassagere(p), true);
 });
