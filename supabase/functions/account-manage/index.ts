@@ -27,6 +27,7 @@ import {
   statutErreurApplication, validerAcceptation,
 } from "./rattachement.ts";
 import { ligneCompteEnseignant, ligneEcoleEnseignant } from "../inscription/enseignant.ts";
+import { mettreAJourPerimetre } from "./perimetre.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -88,6 +89,16 @@ Deno.serve(async (req) => {
     // Espace d'un enseignant indépendant : un seul compte, le sien.
     const refusEspace = refusEspaceEnseignant(typeEspace, action, caller.role);
     if (refusEspace) return json({ error: refusEspace.error }, refusEspace.status);
+
+    // Périmètre d'écriture de l'enseignant APPELANT (perimetre.ts) : recalculé
+    // à l'ouverture de son portail et quand une note est refusée. Ne vise
+    // jamais un autre compte : seul le compte du jeton est recalculé.
+    if (action === "perimetre") {
+      if (caller.role !== "enseignant") return json({ ok: true, enseignant: false });
+      const r = await mettreAJourPerimetre(admin, caller);
+      if (!r) return json({ ok: true, enseignant: false });
+      return json({ ok: true, enseignant: true, ...r });
+    }
 
     if (action === "create") {
       const login = String(body.login || "").trim().toLowerCase();
@@ -178,10 +189,21 @@ Deno.serve(async (req) => {
         statut: body.statut || "Actif",
         premiere_co: true,
         extra,
-      }).select("id").single();
+      }).select("*").single();
       if (insErr) {
         const dup = /idx_comptes_ecole_email|duplicate/i.test(insErr.message);
         return json({ error: dup ? "Cet e-mail est déjà utilisé par un autre compte de l'école." : insErr.message }, dup ? 409 : 500);
+      }
+
+      // Enseignant : ses classes dans enseignant_classes DÈS la création, sans
+      // quoi la base refuse ses notes et ses absences. Un échec ici ne fait
+      // pas échouer la création : le portail le recalcule à l'ouverture.
+      if (role === "enseignant") {
+        try {
+          await mettreAJourPerimetre(admin, compte);
+        } catch (e) {
+          console.error("périmètre du nouveau compte enseignant :", e);
+        }
       }
 
       // Parent : liens parent_eleves (RLS my_eleve_ids).

@@ -5,15 +5,18 @@
 //
 // Sécurité : le périmètre fin est IMPOSÉ par la RLS (supabase/historique/teacher-security.sql) :
 // un enseignant n'écrit notes/absences que pour les élèves de SES classes (table
-// enseignant_classes, peuplée par populate-teacher-classes.mjs) et, au secondaire,
-// dans SA matière (teacher_can_write_note). Le filtrage ci-dessous ne sert donc
-// qu'à l'AFFICHAGE ; une écriture hors périmètre est rejetée par Postgres.
+// enseignant_classes, tenue à jour par l'Edge Function account-manage avec la
+// règle de perimetre-enseignant.js) et, au secondaire, dans SA matière
+// (teacher_can_write_note). Le filtrage ci-dessous ne sert donc qu'à
+// l'AFFICHAGE ; une écriture hors périmètre est rejetée par Postgres.
 import { chargerCollection, ajouterDoc, ajouterDocs, upsertDocs, modifierDoc, supprimerDoc } from "./data-supabase";
 import {
   teacherAliases, teacherSalaryAliases, matchesTeacherAlias, noteBelongsToTeacherScope, normalizeText,
   normalizeSection, teacherCollectionSlug, isTitulaireSection,
 } from "./teacher-scope";
-import { matieresEvaluees, matieresNotablesPar } from "../matiere-nature";
+import { classesBrutes, predicatClasse } from "./perimetre-enseignant";
+import { rafraichirPerimetre } from "./perimetre-supabase";
+import { matieresEvaluees, matieresNotablesPar, sansNumero } from "../matiere-nature";
 import { enrichirAbsences } from "../absences-eleves";
 
 let ctx = null; // contexte enseignant courant (rempli au fetch, utilisé aux écritures)
@@ -71,6 +74,12 @@ export async function fetchTeacherPortal(utilisateur, { annee = "" } = {}) {
     enseignantNom: utilisateur.enseignantNom || utilisateur.nom || "",
   };
 
+  // Périmètre d'écriture côté serveur (enseignant_classes) remis d'accord
+  // avec l'emploi du temps et les fiches du moment : sans attendre, et au
+  // plus une fois par quart d'heure (perimetre-supabase.js). Hors ligne, le
+  // connecteur le redemande avant d'abandonner une note refusée.
+  rafraichirPerimetre().catch(() => {});
+
   // Lancée d'abord (réseau), attendue en dernier : les lectures locales
   // avancent pendant ce temps.
   const salairesLus = lireSalaires(code, `${code}|${utilisateur.uid || utilisateur.login || ""}|${annee}`, annee);
@@ -83,34 +92,15 @@ export async function fetchTeacherPortal(utilisateur, { annee = "" } = {}) {
   const emplois = emploisAll.filter((i) => matchesTeacherAlias(i.enseignant, aliases));
   const enseignements = ensAll.filter((i) => matchesTeacherAlias(i.enseignantNom, aliases));
 
-  // Classe(s) titulaire : fiche enseignant du registre (roster) — essentiel en
-  // maternelle et au primaire (souvent ni EDT ni cahier de textes). On matche
-  // par id puis par nom, et on récupère tous les champs « classe » plausibles
-  // de la fiche.
-  const mesFiches = rosterAll.filter((f) =>
-    (utilisateur.enseignantId && f._id === utilisateur.enseignantId)
-    || matchesTeacherAlias(`${f.nom || ""} ${f.prenom || ""}`, aliases)
-    || matchesTeacherAlias(f.nom, aliases));
-  const titulaire = mesFiches.flatMap((f) => [f.classeTitle, f.classeTitre, f.classe, f.grade]);
-  const parClasse = classesAll
-    .filter((c) => c.enseignantId && c.enseignantId === utilisateur.enseignantId)
-    .map((c) => c.nom);
-  const profilClasses = [utilisateur.classeTitre, utilisateur.classe,
-    ...(Array.isArray(utilisateur.classesTitulaire) ? utilisateur.classesTitulaire : []),
-    // Classes attribuées par le rattachement de son espace personnel (étape 3).
-    ...(Array.isArray(utilisateur.classesRattachees) ? utilisateur.classesRattachees : [])];
-
-  const classes = [...new Set([
-    ...emplois.map((e) => e.classe), ...enseignements.map((e) => e.classe),
-    ...titulaire, ...parClasse, ...profilClasses,
-  ].filter(Boolean))];
-  const classNorm = [...new Set(classes.map(normalizeText).filter(Boolean))];
-  // Un élève est dans le périmètre si sa classe égale une classe du périmètre,
-  // OU la prolonge (ex. titulaire « 4ème Année » → élèves « 4ème Année A/B »).
-  const classeDansPerimetre = (classeEleve) => {
-    const ce = normalizeText(classeEleve);
-    return classNorm.some((s) => ce === s || ce.startsWith(`${s} `));
-  };
+  // Classes du périmètre : emploi du temps, cahier de textes, fiche titulaire
+  // (essentielle en maternelle et au primaire), fiche de classe, rattachement.
+  // MÊME règle que celle qui écrit enseignant_classes côté serveur
+  // (perimetre-enseignant.js) : le portail ne montre jamais un élève dont la
+  // base refuserait la note. Un élève est dans le périmètre si sa classe égale
+  // une classe saisie, OU la prolonge (« 4ème Année » → « 4ème Année A/B »).
+  const classeDansPerimetre = predicatClasse(classesBrutes(utilisateur, {
+    emplois: emploisAll, enseignements: ensAll, roster: rosterAll, classes: classesAll,
+  }));
 
   const elevesAll = await lire(`eleves${C}`);
   const eleves = elevesAll.filter((e) => classeDansPerimetre(e.classe));
@@ -162,11 +152,16 @@ function notesColl() {
 }
 // Maternelle et primaire : matière saisie (titulaire multi-matières).
 // Secondaire : la matière choisie si l'enseignant peut la noter (la sienne ou
-// une matière rattachée), sinon celle de son profil.
+// une matière rattachée), sinon celle de son profil — sous le nom de la
+// VRAIE matière quand le profil est numéroté (« Mathématiques 1 » →
+// « Mathématiques ») : une note rangée sous « Mathématiques 1 » n'apparaît
+// sur aucun bulletin.
 function matiereEffective(matiere) {
   if (isTitulaireSection(ctx?.section)) return matiere || "";
-  if (matiere && (ctx?.matieresNotables || []).includes(matiere)) return matiere;
-  return ctx?.matiere || matiere || "";
+  const notables = ctx?.matieresNotables || [];
+  if (matiere && notables.includes(matiere)) return matiere;
+  const reelle = notables.find((nom) => normalizeText(nom) === normalizeText(sansNumero(ctx?.matiere)));
+  return reelle || ctx?.matiere || matiere || "";
 }
 
 // Payload complet d'une note (auteur inclus, comme le handler serveur).

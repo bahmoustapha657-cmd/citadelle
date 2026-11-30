@@ -345,5 +345,8 @@ test("connexion par l'espace personnel : client jetable, refermé dans tous les 
 
 test("portail enseignant : les classes rattachées comptent dans son périmètre", () => {
   assert.match(source("src/backend/auth-supabase.js"), /classesRattachees: Array\.isArray\(x\.classesRattachees\) \? x\.classesRattachees : \[\]/);
-  assert.match(source("src/backend/teacher-portal-supabase.js"), /utilisateur\.classesRattachees/);
+  // Règle de périmètre partagée par le portail et le serveur
+  // (perimetre-enseignant.js) : le profil de l'utilisateur lui est passé tel quel.
+  assert.match(source("src/backend/perimetre-enseignant.js"), /\.\.\.liste\(u\.classesRattachees\)/);
+  assert.match(source("src/backend/teacher-portal-supabase.js"), /predicatClasse\(classesBrutes\(utilisateur, \{/);
 });
