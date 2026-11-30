@@ -7,6 +7,7 @@ import { parseJsonCols, stringifyJsonCols } from "./tables.js";
 import {
   ajouterARegulariser, auteurJournal, doitTracerAuJournal, ligneJournalRefus, motifRefus, resumeRefus,
 } from "../refus-ecriture.js";
+import { estARenvoyer } from "./a-renvoyer.js";
 
 // Fiches élèves dont l'INSCRIPTION vient d'être refusée : leurs modifications
 // suivantes (mois cochés à l'encaissement…) sont refusées par voie de
@@ -26,6 +27,13 @@ async function donneesSaisies(database, op) {
   return op.previousValues ? parseJsonCols(op.table, { ...op.previousValues, id: op.id }) : { id: op.id };
 }
 
+// Élève d'une note ou d'une absence, lu sur l'appareil : la ligne ne porte que
+// son identifiant, le journal et le bandeau montrent son nom et sa classe.
+export async function eleveDe(database, donnees) {
+  if (!donnees?.eleve_id) return null;
+  return database.getOptional("SELECT nom, prenom, classe FROM eleves WHERE id = ?", [donnees.eleve_id]).catch(() => null);
+}
+
 async function ecoleDe(database, donnees) {
   if (donnees?.ecole_id) return donnees.ecole_id;
   const ecole = await database.getOptional("SELECT id FROM ecoles LIMIT 1", []).catch(() => null);
@@ -34,6 +42,8 @@ async function ecoleDe(database, donnees) {
 
 // Renvoie le motif lisible du refus. Ne lève jamais : la garde ne doit pas
 // empêcher le connecteur d'abandonner l'écriture (la file resterait bloquée).
+// `options.aRenvoyer({ donnees, resume, motif })` : appelé pour une note ou
+// une absence, la garde sur l'appareil (a-renvoyer.js) ; vrai si gardée.
 export async function garderRefus(database, op, err, options = {}) {
   const motif = motifRefus(err, op?.table);
   if (!op?.table) return motif;
@@ -44,28 +54,41 @@ export async function garderRefus(database, op, err, options = {}) {
       else if (inscriptionsRefusees.has(op.id)) return motif;
     }
 
-    const resume = resumeRefus({ table: op.table, operation: op.op, donnees });
+    const eleve = estARenvoyer(op.table) ? await eleveDe(database, donnees) : null;
+    const resume = resumeRefus({ table: op.table, operation: op.op, donnees, eleve });
     if (resume.genre === "inscription" || resume.genre === "encaissement") {
       ajouterARegulariser({ id: op.id, ...resume, motif, le: new Date().toISOString() }, options);
+    }
+    let garde = false;
+    if (estARenvoyer(op.table) && options.aRenvoyer) {
+      try { garde = !!(await options.aRenvoyer({ donnees, resume, motif })); } catch { garde = false; }
     }
 
     const ecoleId = doitTracerAuJournal(op.table) ? await ecoleDe(database, donnees) : null;
     if (ecoleId) {
-      const ligne = ligneJournalRefus({ table: op.table, operation: op.op, id: op.id, donnees, motif });
-      // Ligne du journal mise en file comme les autres (ajout seul) : elle
-      // part au prochain envoi, et suit les mêmes règles s'il échoue.
-      const { extra } = stringifyJsonCols("historique", {
-        extra: { ...ligne, auteur: auteurJournal(), date: Date.now() },
-      });
-      await database.execute(
-        "INSERT INTO historique (id, ecole_id, extra) VALUES (?, ?, ?)",
-        [globalThis.crypto.randomUUID(), ecoleId, extra],
-      );
+      const ligne = ligneJournalRefus({ table: op.table, operation: op.op, id: op.id, donnees, motif, eleve, garde });
+      await tracerAuJournal(database, ecoleId, ligne);
     }
   } catch (e) {
     console.warn("[powersync] refus non gardé :", e?.message || e);
   }
   return motif;
+}
+
+// Ligne du journal mise en file comme les autres (ajout seul) : elle part au
+// prochain envoi, et suit les mêmes règles s'il échoue. Sans `ecoleId`, celle
+// du miroir (l'école de l'appareil).
+export async function tracerAuJournal(database, ecoleId, ligne) {
+  const ecole = ecoleId || await ecoleDe(database, null);
+  if (!ecole) return false;
+  const { extra } = stringifyJsonCols("historique", {
+    extra: { ...ligne, auteur: auteurJournal(), date: Date.now() },
+  });
+  await database.execute(
+    "INSERT INTO historique (id, ecole_id, extra) VALUES (?, ?, ?)",
+    [globalThis.crypto.randomUUID(), ecole, extra],
+  );
+  return true;
 }
 
 // Tests : repartir d'un état vierge.

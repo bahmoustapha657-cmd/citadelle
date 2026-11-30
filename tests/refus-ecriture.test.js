@@ -64,7 +64,7 @@ test("ligne du journal : l'inscription refusée dit qui, où, pourquoi, et quoi 
   assert.equal(l2.action, "Encaissement refusé par le serveur");
   assert.equal(l2.details, "ASMAOU DIALLO · Oct · 100 000 GNF — fiche absente.");
   assert.equal(libellePaiement({ type: "inscription", mois: "inscription", libelle: "Inscription" }), "Inscription");
-  assert.deepEqual(resumeRefus({ table: "notes", operation: "PUT", donnees: {} }), { genre: "autre" });
+  assert.deepEqual(resumeRefus({ table: "salaires", operation: "PATCH", donnees: {} }), { genre: "autre" });
 });
 
 test("à régulariser : ajout sans doublon, regroupement par élève avec le total, retrait", () => {

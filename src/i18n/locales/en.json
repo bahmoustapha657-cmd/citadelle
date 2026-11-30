@@ -3389,6 +3389,29 @@
     "masquer": "Collapse",
     "afficher": "Show details"
   },
+  "aRenvoyer": {
+    "titre": "Entries refused by the server, kept on this device: {{nombre}}",
+    "consigne": "Nothing is lost: they are resent automatically when the app opens, when the network returns and every 15 minutes, until the server accepts them. Do not enter them again. If they stay here, show the reason to the school management.",
+    "renvoyer": "Resend now",
+    "enCours": "Resending…",
+    "retirer": "Remove",
+    "retirerAide": "Stop resending this entry (it will not be saved)",
+    "confirmRetirer": "Remove “{{saisie}}”? It will no longer be resent and will NOT be saved: it will have to be entered again. The school log keeps a record of it.",
+    "note": "{{eleve}} · {{matiere}} · {{evaluation}}: {{note}}",
+    "absence": "{{eleve}} · {{type}} on {{date}}",
+    "absenceHeure": "{{eleve}} · {{type}} on {{date}} at {{heure}}",
+    "modification": "Change: {{saisie}}",
+    "suppression": "Deletion: {{saisie}}",
+    "motif": "Server reason: {{motif}}",
+    "essais": "Attempts: {{nombre}} — last on {{date}}",
+    "resultat": "Resent and saved: {{acceptees}}. Still refused: {{restantes}}.",
+    "resultatRien": "Cannot resend right now (no network or session to renew): it will retry automatically later.",
+    "masquer": "Collapse",
+    "afficher": "Show details"
+  },
+  "historique": {
+    "saisiesRefusees": "Refused entries"
+  },
   "rattachement": {
     "errRequest": "Could not send the request.",
     "errCancel": "Could not cancel the request.",
