@@ -3,6 +3,7 @@
 //   (privilèges admin, service_role côté serveur uniquement).
 // - changement de SON propre mot de passe : direct (auth.updateUser).
 // - role_settings de l'école : direct (update ecoles, RLS staff).
+import i18n from "../i18n";
 import { getSupabase } from "../supabaseClient";
 import { powerSyncConfigured } from "./powersync/tables";
 import { CET_APPAREIL, ajusterCompteMemorise } from "./auth-supabase";
@@ -37,6 +38,16 @@ export function creerCompte({ schoolId, login, mdp, role, nom, label, ...reste }
   return invoke(
     { action: "create", schoolId, login, mdp, role, nom, label, statut: "Actif", ...reste },
     `Création du compte ${login} impossible.`,
+  );
+}
+
+// Départ d'un enseignant (Comptes & Postes → Comptes) : la Direction ferme
+// son compte — connexion bloquée, classes retirées, rien d'effacé — ou le
+// rouvre. Renvoie { statut, classes } (classes : nombre rendu au retour).
+export function changerActivationCompte({ schoolId, compteId, actif }) {
+  return invoke(
+    { action: actif ? "reactiver_compte" : "desactiver_compte", schoolId, compteId },
+    i18n.t(actif ? "comptesPostes.comptes.echecReactiver" : "comptesPostes.comptes.echecDesactiver"),
   );
 }
 

@@ -176,6 +176,9 @@ async function chargerCompte(sb, userId, schoolCode) {
   // Compte parent absorbé par une fusion de doublons : refusé ici aussi, en
   // plus du blocage Supabase Auth posé par l'Edge Function.
   if (c.extra?.fusionneDans) return { desactive: true, regroupe: true };
+  // Compte d'un enseignant parti, désactivé par la Direction (Comptes &
+  // Postes) : refusé ici aussi, en plus du blocage Supabase Auth.
+  if (c.statut && c.statut !== "Actif" && c.extra?.desactiveLe) return { desactive: true };
 
   let code = schoolCode || null;
   if (!code && c.ecole_id) {
@@ -244,6 +247,11 @@ export const msgEcoleHorsService = (statut) =>
 
 export const msgCompteRegroupe = () => i18n.t("auth.errAccountMerged");
 
+// Connexion bloquée côté Supabase Auth : compte parent regroupé avec un
+// autre, OU compte d'enseignant désactivé par la Direction. Impossible de
+// savoir lequel avant d'être connecté : un message qui vaut pour les deux.
+export const msgCompteBloque = () => i18n.t("auth.errAccountBlocked");
+
 async function connexionParEmail(email, mdp, schoolCode) {
   // La déconnexion du compte précédent peut durer quelques secondes (saisies
   // qui partent, désabonnement push) : sa révocation, arrivée après cette
@@ -252,7 +260,9 @@ async function connexionParEmail(email, mdp, schoolCode) {
   const sb = getSupabase();
   const { data: auth, error } = await sb.auth.signInWithPassword({ email, password: mdp });
   if (error || !auth?.user) {
-    if (error?.code === "user_banned") return { ok: false, data: { error: msgCompteRegroupe(), regroupe: true } };
+    // `regroupe` : refus définitif, inutile de réessayer une autre écriture
+    // de l'identifiant.
+    if (error?.code === "user_banned") return { ok: false, data: { error: msgCompteBloque(), regroupe: true } };
     return { ok: false, data: { error: i18n.t("auth.wrongCredentials") } };
   }
   let compte;

@@ -14,7 +14,7 @@ const puce = (actif) => ({
 // Onglet « 👥 Comptes » : tous les comptes de l'école, qui est connecté, et
 // la réinitialisation d'un mot de passe. Personnel affiché d'office : c'est
 // lui qu'on cherche ici, les parents se comptent par centaines.
-export function ComptesOnglet({ comptes, chargement, initEnCours, peutResetCompte, setForm, setModal, allerAuxPostes }) {
+export function ComptesOnglet({ comptes, chargement, initEnCours, peutResetCompte, setForm, setModal, allerAuxPostes, acces = {} }) {
   const { t } = useTranslation();
   const libelles = {
     personnel: t("comptesPostes.comptes.types.personnel"), enseignant: t("comptesPostes.comptes.types.enseignant"),
@@ -58,6 +58,7 @@ export function ComptesOnglet({ comptes, chargement, initEnCours, peutResetCompt
         <ComptesTable
           comptes={visibles} chargement={chargement} initEnCours={initEnCours}
           peutResetCompte={peutResetCompte} setForm={setForm} setModal={setModal}
+          {...acces}
         />
       )}
     </>
