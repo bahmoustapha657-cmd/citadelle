@@ -1,9 +1,11 @@
 import { useState, useEffect, useContext, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { SchoolContext } from "../../../contexts/SchoolContext";
 import { useFirestore } from "../../../hooks/useFirestore";
 import { genererMdp, getComptesDefautForSchool } from "../../../constants";
 import { ROLES_SYSTEME_RESERVES } from "../admin-helpers";
-import { creerCompte, reinitialiserMotDePasse } from "./admin-panel-api";
+import { changerActivationCompte, creerCompte, reinitialiserMotDePasse } from "./admin-panel-api";
+import { actionAcces, peutDesactiverComptes } from "./activation-compte";
 
 // Logique du panneau Admin : comptes Firestore, initialisation automatique
 // des comptes manquants et réinitialisation de mot de passe.
@@ -14,8 +16,11 @@ export function useAdminPanel({ schoolId, userRole }) {
     if (userRole === "admin") return !ROLES_SYSTEME_RESERVES.has(targetRole);
     return false;
   };
+  const { t } = useTranslation();
   const { toast, schoolInfo, setSchoolInfo } = useContext(SchoolContext);
   const { items: comptes, chargement, refresh: refreshComptes } = useFirestore("comptes");
+  // Compte dont la désactivation / réactivation est en cours (un à la fois).
+  const [activationEnCours, setActivationEnCours] = useState(null);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
   const [mdpsInitiaux, setMdpsInitiaux] = useState(null);
@@ -94,7 +99,33 @@ export function useAdminPanel({ schoolId, userRole }) {
     }
   };
 
+  // Départ d'un enseignant : fermer son compte (connexion bloquée, classes
+  // retirées, rien d'effacé), ou le rouvrir après une erreur. La Direction
+  // seulement (activation-compte.js) ; l'Edge Function revérifie tout.
+  const basculerActivation = async (compte) => {
+    const action = actionAcces(compte, userRole);
+    if (!action || activationEnCours) return;
+    const nom = compte.nom || compte.login;
+    const desactiver = action === "desactiver";
+    if (!window.confirm(t(desactiver ? "comptesPostes.comptes.confirmDesactiver" : "comptesPostes.comptes.confirmReactiver", { nom }))) return;
+    setActivationEnCours(compte._id);
+    try {
+      const r = await changerActivationCompte({ schoolId, compteId: compte._id, actif: !desactiver });
+      if (desactiver) toast(t("comptesPostes.comptes.desactive", { nom }), "success");
+      // Rouvert, mais rien ne le relie plus à une classe : on le dit.
+      else if (r?.classes === 0) toast(t("comptesPostes.comptes.reactiveSansClasse", { nom }), "warning");
+      else toast(t("comptesPostes.comptes.reactive", { nom }), "success");
+      refreshComptes();
+    } catch (e) {
+      toast(e.message, "error");
+    } finally {
+      setActivationEnCours(null);
+    }
+  };
+
   return {
+    peutDesactiver: peutDesactiverComptes(userRole), actionAcces: (compte) => actionAcces(compte, userRole),
+    basculerActivation, activationEnCours,
     peutGererRoles, peutResetCompte, schoolInfo, setSchoolInfo,
     comptes, chargement, refreshComptes, modal, setModal, form, setForm,
     mdpsInitiaux, setMdpsInitiaux, initEnCours, chg, sauvegarder, toast,

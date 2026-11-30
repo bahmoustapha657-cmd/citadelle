@@ -28,6 +28,7 @@ import {
 } from "./rattachement.ts";
 import { ligneCompteEnseignant, ligneEcoleEnseignant } from "../inscription/enseignant.ts";
 import { mettreAJourPerimetre } from "./perimetre.ts";
+import { DUREE_BLOCAGE, extraApres, peutDesactiverCompte, refusDesactivation } from "./desactivation.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -489,7 +490,7 @@ Deno.serve(async (req) => {
     // session du compte visé (verifyOtp), comme pour « Mot de passe oublié ».
     if (action === "changer_espace") {
       const { data: cible } = await admin.from("comptes")
-        .select("id, ecole_id, user_id, role, personne_id, extra, login, poste_id").eq("id", String(body.compteId || "")).maybeSingle();
+        .select("id, ecole_id, user_id, role, personne_id, extra, login, poste_id, statut").eq("id", String(body.compteId || "")).maybeSingle();
       // Autre école : seulement depuis un espace enseignant, vers un autre de
       // ses espaces enseignants ou vers son compte enseignant d'une école où
       // ses classes ont été rattachées — jamais d'un compte d'école vers ses
@@ -522,6 +523,55 @@ Deno.serve(async (req) => {
         details: {},
       });
       return json({ ok: true, tokenHash });
+    }
+
+    // Départ d'un enseignant (desactivation.ts) : la Direction ferme son
+    // compte sans rien effacer, et peut le rouvrir.
+    if (action === "desactiver_compte" || action === "reactiver_compte") {
+      const desactiver = action === "desactiver_compte";
+      if (!peutDesactiverCompte(caller.role)) {
+        return json({ error: "Désactiver ou réactiver un compte est réservé à la Direction." }, 403);
+      }
+      const { data: cible } = await admin.from("comptes").select("*").eq("id", String(body.compteId || "")).maybeSingle();
+      const refus = refusDesactivation(caller, cible, ecoleId, desactiver);
+      if (refus) return json({ error: refus.error }, refus.status);
+      // 1. La connexion, côté Supabase Auth. Les jetons déjà délivrés ne se
+      //    renouvellent plus : une session ouverte tombe dans l'heure.
+      const bloquer = (oui: boolean) => admin.auth.admin.updateUserById(cible.user_id, { ban_duration: oui ? DUREE_BLOCAGE : "none" });
+      const { error: banErr } = await bloquer(desactiver);
+      if (banErr) return json({ error: banErr.message }, 500);
+      // 2. Le compte : statut et trace. En échec, la connexion revient à
+      //    l'état d'avant.
+      const le = new Date().toISOString();
+      const { data: maj, error: mErr } = await admin.from("comptes")
+        .update({ statut: desactiver ? "Inactif" : "Actif", extra: extraApres(cible.extra, desactiver, le, caller.login) })
+        .eq("id", cible.id).select("*").single();
+      if (mErr || !maj) {
+        await bloquer(!desactiver);
+        return json({ error: mErr?.message || "Compte non mis à jour." }, 500);
+      }
+      // 3. Ses classes : retirées d'un coup au départ ; recalculées au retour
+      //    (emploi du temps, fiches). Un compte inactif n'en reçoit jamais
+      //    (perimetrePourCompte), même si son nom traîne encore quelque part.
+      let classes: number | null = null;
+      if (desactiver) {
+        const { error: dErr } = await admin.from("enseignant_classes").delete().eq("compte_id", cible.id);
+        if (dErr) console.error("account-manage: classes non retirées", dErr.message);
+        else classes = 0;
+      } else {
+        try {
+          classes = (await mettreAJourPerimetre(admin, maj))?.classes.length ?? 0;
+        } catch (e) {
+          console.error("account-manage: périmètre au retour", (e as Error)?.message || e);
+        }
+      }
+      await admin.from("audit").insert({
+        ecole_id: ecoleId, action,
+        auteur: { compteId: caller.id, login: caller.login, role: caller.role },
+        cible: { compteId: cible.id, login: cible.login, role: cible.role },
+        details: { classes },
+      });
+      return json({ ok: true, statut: maj.statut, classes });
     }
 
     if (action === "reset_password") {

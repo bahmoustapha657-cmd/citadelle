@@ -63,6 +63,10 @@ function AdminPanel({ annee, setAnnee, verrous = {}, schoolId, userRole }) {
           comptes={a.comptes} chargement={a.chargement} initEnCours={a.initEnCours}
           peutResetCompte={a.peutResetCompte} setForm={a.setForm} setModal={a.setModal}
           allerAuxPostes={() => ouvrir("postes")}
+          acces={{
+            peutDesactiver: a.peutDesactiver, actionAcces: a.actionAcces,
+            basculerActivation: a.basculerActivation, activationEnCours: a.activationEnCours,
+          }}
         />
       ))}
 

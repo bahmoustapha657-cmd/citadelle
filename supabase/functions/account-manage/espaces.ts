@@ -11,6 +11,7 @@ export type CompteLie = {
   user_id?: string | null;
   role: string;
   personne_id?: string | null;
+  statut?: string | null;
   extra?: Record<string, unknown> | null;
 };
 
@@ -55,6 +56,9 @@ export function refusChangement(appelant: CompteLie, cible: CompteLie | null, en
   }
   if (!cible.user_id) return { error: "Cet espace n'a pas d'accès de connexion.", status: 409 };
   if (cible.extra?.fusionneDans) return { error: "Cet espace n'est plus actif.", status: 409 };
+  // Compte désactivé par la Direction (desactivation.ts) : sa connexion est
+  // bloquée, on le dit au lieu d'échouer plus loin.
+  if (cible.statut && cible.statut !== "Actif") return { error: "Cet espace est désactivé par la direction.", status: 409 };
   return null;
 }
 

@@ -110,6 +110,9 @@ export async function lireCollection(sb, ecoleId, nom) {
 export async function perimetrePourCompte(sb, ecoleId, compte, cache = new Map()) {
   const u = profilCompte(compte);
   const section = sectionDuProfil(u);
+  // Compte désactivé par la Direction (départ de l'enseignant) : aucune
+  // classe, même si son nom traîne encore dans l'emploi du temps.
+  if (compte?.statut && compte.statut !== "Actif") return { section, classes: [] };
   const C = teacherCollectionSlug(section);
   const lire = (nom) => {
     if (!cache.has(nom)) cache.set(nom, lireCollection(sb, ecoleId, nom));
