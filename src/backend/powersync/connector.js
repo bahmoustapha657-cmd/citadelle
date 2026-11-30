@@ -10,6 +10,8 @@ import { envoyerOperation, estErreurPassagere, exigerSession } from "./envoi-ope
 import { signalerEcritureRefusee } from "../ecritures-refusees";
 import { garderRefus } from "./garde-refus";
 import { compterSaisiesDeCote, renvoyerSaisiesDeCote } from "./saisies-de-cote";
+import { envoyerTransaction } from "./envoi-transaction";
+import { rafraichirPerimetre } from "../perimetre-supabase";
 
 const POWERSYNC_URL = String(import.meta.env?.VITE_POWERSYNC_URL || "").trim();
 
@@ -82,24 +84,29 @@ export class SupabaseConnector {
     if (!transaction) return;
 
     const sb = getSupabase();
-    let enCours = null;
-    try {
-      // Sans session valide, supabase-js enverrait la file avec la clé
-      // anonyme : la RLS la refuserait et chaque écriture serait jetée comme
-      // « refus définitif ». On attend plutôt la reconnexion (cf. exigerSession).
-      await exigerSession(sb);
-      for (const op of transaction.crud) {
-        enCours = op;
-        await envoyerOperation(sb, op, donneesEnvoi(op));
-      }
-      await transaction.complete();
-    } catch (err) {
-      // PowerSync retentera à la reconnexion.
-      if (estErreurPassagere(err, { enLigne: navigator.onLine })) throw err;
-      // Refus définitif (RLS, fiche supprimée entre-temps, validation) : on
-      // abandonne la transaction plutôt que de bloquer la file à l'infini.
-      await signalerRefus(database, enCours, err);
-      await transaction.complete();
-    }
+    const estPassagere = (err) => estErreurPassagere(err, { enLigne: navigator.onLine });
+    // Sans session valide, supabase-js enverrait la file avec la clé
+    // anonyme : la RLS la refuserait et chaque écriture serait jetée comme
+    // « refus définitif ». On attend plutôt la reconnexion (cf. exigerSession :
+    // l'erreur levée est passagère, PowerSync rejouera la transaction).
+    await exigerSession(sb);
+    // Refus définitif (RLS, fiche supprimée entre-temps, validation) : gardé
+    // et signalé, puis abandonné plutôt que de bloquer la file à l'infini.
+    // Incident passager : levé, PowerSync retentera à la reconnexion.
+    await envoyerTransaction(transaction.crud, {
+      envoyer: (op) => envoyerOperation(sb, op, donneesEnvoi(op)),
+      estPassagere,
+      surRefus: (op, err) => signalerRefus(database, op, err),
+      reparer: reparerPerimetre,
+    });
+    await transaction.complete();
   }
+}
+
+// Note ou absence d'enseignant refusée : souvent un périmètre
+// (enseignant_classes) en retard sur l'emploi du temps ou la fiche. Le serveur
+// le recalcule ; s'il y a gagné des classes, l'écriture vaut d'être retentée.
+async function reparerPerimetre() {
+  const r = await rafraichirPerimetre({ force: true });
+  return (r?.ajouts || 0) > 0;
 }

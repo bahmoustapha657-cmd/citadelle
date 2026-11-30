@@ -43,14 +43,20 @@ export const champsNature = (form = {}) => ({ nature: natureMatiere(form), ratta
 // Même comparaison que la RLS : lower(btrim(…)).
 const cleNom = (valeur) => String(valeur || "").trim().toLowerCase();
 
+// Matière d'un enseignant sans le numéro que l'école ajoute pour distinguer
+// deux professeurs d'une même matière (« Mathématiques 1 », « Physique 2 ») :
+// aucune matière ne porte ce nom. Même expression que la RLS :
+// regexp_replace(lower(btrim(…)), '\s+[0-9]+$', '').
+export const sansNumero = (valeur) => cleNom(valeur).replace(/\s+[0-9]+$/, "");
+
 // Matières qu'un enseignant du secondaire peut noter : les matières évaluées
-// qui portent le nom de SA matière, ou qui lui sont rattachées (professeur
-// de Français → Dictée et Questions, Rédaction). Mêmes règles que
-// teacher_can_write_note, pour ne jamais proposer une saisie que la base
-// refuserait.
+// qui portent le nom de SA matière (numéro de professeur ôté), ou qui lui sont
+// rattachées (professeur de Français → Dictée et Questions, Rédaction). Mêmes
+// règles que teacher_can_write_note, pour ne jamais proposer une saisie que la
+// base refuserait.
 export function matieresNotablesPar(matieres = [], matiereEnseignant = "") {
-  const cle = cleNom(matiereEnseignant);
-  if (!cle) return [];
+  const cles = new Set([cleNom(matiereEnseignant), sansNumero(matiereEnseignant)].filter(Boolean));
+  if (!cles.size) return [];
   return matieres.filter((m) => estEvaluee(m)
-    && (cleNom(m.nom) === cle || cleNom(m.rattachement) === cle));
+    && (cles.has(cleNom(m.nom)) || cles.has(cleNom(m.rattachement))));
 }

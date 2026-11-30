@@ -36,6 +36,8 @@ export const ENTREES = [
   // Rappel des non réinscrits (fonction rappel-reinscriptions).
   "src/ecartes-non-reinscrits.js",
   "src/rappel-reinscriptions.js",
+  // Périmètre d'écriture des enseignants (account-manage, action « perimetre »).
+  "src/backend/perimetre-enseignant.js",
 ];
 
 const IMPORTS = /((?:import|export)\s[^;]*?from\s+|import\(\s*)(["'])(\.{1,2}\/[^"']+)\2/g;

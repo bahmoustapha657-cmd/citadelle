@@ -29,7 +29,7 @@ for (const ec of ecoles) {
     // calcule d'abord, on n'écrit qu'ensuite.
     try {
       const perimetre = await perimetrePourCompte(sb, ec.id, c, cache);
-      total += await ecrirePerimetre(sb, ec.id, c, perimetre);
+      total += (await ecrirePerimetre(sb, ec.id, c, perimetre)).classes;
       const { section, classes } = perimetre;
       console.log(`${ec.code}/${c.login.padEnd(24)} → ${classes.length ? `${classes.join(", ")} (${section})` : "(aucune classe)"}`);
     } catch (e) {

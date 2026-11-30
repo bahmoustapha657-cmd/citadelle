@@ -11,6 +11,8 @@ import { peutGererRole } from "../supabase/functions/account-manage/droits.ts";
 import {
   classesDuPerimetre, ecrirePerimetre, perimetrePourCompte, profilCompte, repriseMaternelle,
 } from "../supabase/_comptes-enseignants.mjs";
+import { classesBrutes, predicatClasse } from "../src/backend/perimetre-enseignant.js";
+import { mettreAJourPerimetre } from "../supabase/functions/account-manage/perimetre.ts";
 
 // La maternelle (« prescolaire ») de bout en bout dans le portail enseignant :
 // section et collections lues (teacher-scope.js, teacher-portal-supabase.js),
@@ -119,13 +121,16 @@ test("reprise : seuls les comptes « primaire » rattachés à une fiche de mate
   assert.equal(mele.section, undefined);
 });
 
-// Client Supabase simulé : filtres eq, pagination range, delete, insert.
+// Client Supabase simulé : filtres eq, pagination range, lecture simple,
+// upsert et delete appliqués aux tables (l'écriture suivante les voit).
 function faussebase(tables) {
   const lectures = [];
   const ecritures = [];
+  const correspond = (filtres) => (r) => Object.entries(filtres).every(([k, v]) => r[k] === v);
   return {
     lectures,
     ecritures,
+    tables,
     from(table) {
       const filtres = {};
       let suppression = false;
@@ -135,18 +140,26 @@ function faussebase(tables) {
         eq: (colonne, valeur) => { filtres[colonne] = valeur; return q; },
         range: (de, a) => {
           lectures.push({ table, ...filtres, de });
-          const lignes = (tables[table] || [])
-            .filter((r) => Object.entries(filtres).every(([k, v]) => r[k] === v));
+          const lignes = (tables[table] || []).filter(correspond(filtres));
           return Promise.resolve({ data: lignes.slice(de, a + 1), error: null });
         },
         delete: () => { suppression = true; return q; },
-        insert: (lignes) => {
-          ecritures.push({ table, insert: lignes });
+        upsert: (lignes, options) => {
+          ecritures.push({ table, upsert: lignes, options });
+          const cles = options.onConflict.split(",");
+          const cle = (r) => cles.map((k) => r[k]).join("|");
+          const nouvelles = new Map(lignes.map((l) => [cle(l), l]));
+          tables[table] = [...(tables[table] || []).filter((r) => !nouvelles.has(cle(r))), ...lignes];
           return Promise.resolve({ error: null });
         },
-        then: (resoudre) => {
-          if (suppression) ecritures.push({ table, delete: { ...filtres } });
-          resoudre({ error: null });
+        then: (resoudre, rejeter) => {
+          if (suppression) {
+            ecritures.push({ table, delete: { ...filtres } });
+            tables[table] = (tables[table] || []).filter((r) => !correspond(filtres)(r));
+            return Promise.resolve({ error: null }).then(resoudre, rejeter);
+          }
+          const lignes = (tables[table] || []).filter(correspond(filtres));
+          return Promise.resolve({ data: lignes, error: null }).then(resoudre, rejeter);
         },
       };
       return q;
@@ -184,11 +197,12 @@ test("reprise : le nouveau périmètre est lu dans la maternelle, pages au-delà
   assert.ok(sb.lectures.every((l) => l.section === "prescolaire"), "uniquement des lignes de la maternelle");
   assert.ok(sb.lectures.some((l) => l.table === "eleves" && l.de === 1000), "deuxième page lue");
 
-  await ecrirePerimetre(sb, ecoleId, repris, perimetre);
-  const [suppression, ajout] = sb.ecritures;
-  assert.deepEqual(suppression, { table: "enseignant_classes", delete: { compte_id: "c1" } });
-  assert.deepEqual(ajout.insert.map((l) => l.classe).sort(), ["Petite Section A", "Petite Section B"]);
-  for (const ligne of ajout.insert) {
+  assert.deepEqual(await ecrirePerimetre(sb, ecoleId, repris, perimetre), { classes: 2, ajouts: 2, retraits: 0 });
+  const [ajout, ...reste] = sb.ecritures;
+  assert.deepEqual(reste, [], "rien à retirer : aucune ligne avant");
+  assert.deepEqual(ajout.options, { onConflict: "compte_id,section,classe" });
+  assert.deepEqual(ajout.upsert.map((l) => l.classe).sort(), ["Petite Section A", "Petite Section B"]);
+  for (const ligne of ajout.upsert) {
     assert.deepEqual({ ...ligne, classe: undefined }, {
       compte_id: "c1", ecole_id: ecoleId, section: "prescolaire", classe: undefined, user_id: "u1",
     });
@@ -202,4 +216,75 @@ test("périmètre : la fiche titulaire se résout en classes réelles d'élèves
     eleves: [{ classe: "Grande Section A" }, { classe: "Grande Section B" }, { classe: "Moyenne Section A" }],
   });
   assert.deepEqual(classes.sort(), ["Grande Section A", "Grande Section B"]);
+});
+
+// ── Périmètre tenu à jour par le serveur (account-manage, action « perimetre ») ──
+
+test("périmètre : ajoute d'abord ce qui manque, retire ensuite ce qui n'y est plus", async () => {
+  const ecoleId = "ec1";
+  const compte = { id: "c1", user_id: "u1", role: "enseignant" };
+  const sb = faussebase({
+    enseignant_classes: [
+      { compte_id: "c1", ecole_id: ecoleId, section: "college", classe: "7ème A", user_id: "u1" },
+      // Ligne écrite avant que user_id ne soit dupliqué : réécrite.
+      { compte_id: "c1", ecole_id: ecoleId, section: "college", classe: "7ème B", user_id: null },
+      { compte_id: "c1", ecole_id: ecoleId, section: "college", classe: "9ème A", user_id: "u1" },
+      // Un autre compte : jamais touché.
+      { compte_id: "c2", ecole_id: ecoleId, section: "college", classe: "9ème A", user_id: "u2" },
+    ],
+  });
+  const r = await ecrirePerimetre(sb, ecoleId, compte, { section: "college", classes: ["7ème A", "7ème B", "8ème A"] });
+  assert.deepEqual(r, { classes: 3, ajouts: 2, retraits: 1 });
+  assert.deepEqual(sb.ecritures.map((e) => (e.upsert ? "upsert" : "delete")), ["upsert", "delete"],
+    "ajout AVANT retrait : une note envoyée entre-temps n'est jamais refusée");
+  assert.deepEqual(sb.ecritures[0].upsert.map((l) => l.classe), ["7ème B", "8ème A"]);
+  assert.deepEqual(sb.ecritures[1].delete, { compte_id: "c1", section: "college", classe: "9ème A" });
+  const lignes = (id) => sb.tables.enseignant_classes.filter((l) => l.compte_id === id).map((l) => l.classe).sort();
+  assert.deepEqual(lignes("c1"), ["7ème A", "7ème B", "8ème A"]);
+  assert.deepEqual(lignes("c2"), ["9ème A"]);
+
+  // Déjà à jour : aucune écriture.
+  sb.ecritures.length = 0;
+  assert.deepEqual(await ecrirePerimetre(sb, ecoleId, compte, { section: "college", classes: ["7ème A", "7ème B", "8ème A"] }),
+    { classes: 3, ajouts: 0, retraits: 0 });
+  assert.deepEqual(sb.ecritures, []);
+});
+
+test("périmètre : emploi du temps, fiche, fiche de classe et rattachement comptent tous", () => {
+  const u = profilCompte({
+    nom: "prof.x", enseignant_id: "f1", enseignant_nom: "Prof X", section: "college", matiere: "Mathématiques 1",
+    extra: { classesRattachees: ["10ème A"] },
+  });
+  const brutes = classesBrutes(u, {
+    emplois: [{ enseignant: "Prof X", classe: "7ème A" }, { enseignant: "Autre Prof", classe: "7ème B" }],
+    enseignements: [{ enseignantNom: "Prof X", classe: "8ème A" }],
+    roster: [{ _id: "f1", nom: "X", prenom: "Prof", classe: "9ème A" }],
+    classes: [{ nom: "11ème A", enseignantId: "f1" }, { nom: "11ème B", enseignantId: "f2" }],
+  });
+  assert.deepEqual(brutes.sort(), ["10ème A", "11ème A", "7ème A", "8ème A", "9ème A"]);
+});
+
+test("périmètre : une classe saisie couvre ses divisions, jamais une autre classe", () => {
+  const dans = predicatClasse(["4ème Année", "7ème A"]);
+  for (const classe of ["4ème Année", "4ème année A", " 4ème Année B ", "7ème A"]) assert.equal(dans(classe), true, classe);
+  for (const classe of ["4ème Années", "14ème Année A", "3ème Année A", "7ème AB", "7ème", ""]) assert.equal(dans(classe), false, classe);
+});
+
+test("Edge account-manage : le périmètre du compte enseignant est recalculé côté serveur", async () => {
+  const ecoleId = "ec1";
+  const sb = faussebase({
+    eleves: [
+      { id: "e1", ecole_id: ecoleId, section: "college", classe: "7ème A", nom: "N", prenom: "P" },
+      { id: "e2", ecole_id: ecoleId, section: "college", classe: "8ème A", nom: "N", prenom: "P" },
+    ],
+    emplois: [{ id: "x1", ecole_id: ecoleId, section: "college", classe: "7ème A", enseignant: "Prof X" }],
+  });
+  const compte = {
+    id: "c1", user_id: "u1", ecole_id: ecoleId, role: "enseignant",
+    nom: "prof.x", enseignant_nom: "Prof X", section: "college", matiere: "Mathématiques", extra: {},
+  };
+  assert.equal(await mettreAJourPerimetre(sb, { ...compte, role: "comptable" }), null, "pas un enseignant");
+  assert.equal(await mettreAJourPerimetre(sb, { ...compte, ecole_id: null }), null, "sans école");
+  assert.deepEqual(await mettreAJourPerimetre(sb, compte), { section: "college", classes: 1, ajouts: 1, retraits: 0 });
+  assert.deepEqual(sb.tables.enseignant_classes.map((l) => l.classe), ["7ème A"]);
 });
