@@ -307,8 +307,10 @@ export async function ouvrirSessionParJeton(tokenHash, schoolCode) {
 }
 
 // Connexion d'un utilisateur d'école. La saisie peut être l'identifiant
-// interne OU l'e-mail réel du compte (résolu via la RPC publique
-// login_pour_email — l'authentification reste l'e-mail synthétique).
+// interne, l'e-mail réel du compte (résolu via la RPC publique
+// login_pour_email) OU, pour un enseignant, le numéro de téléphone de sa
+// fiche (RPC publique login_pour_telephone) — l'authentification reste
+// l'e-mail synthétique de l'identifiant.
 export async function ecoleLogin({ login, mdp, schoolId: saisi }) {
   // École désactivée ou supprimée : la base refuse déjà tout accès à ses
   // comptes (ecole-hors-service.sql) — on le dit clairement plutôt que de
@@ -341,9 +343,23 @@ export async function ecoleLogin({ login, mdp, schoolId: saisi }) {
   // chiffres. L'identifiant exact passe toujours en premier, pour qu'aucun
   // compte existant ne change de comportement.
   const numero = identifiantConnexion(identifiant);
-  if (r.ok || r.data?.regroupe) return r;
+  // Numéro de téléphone saisi : un compte bloqué à ce numéro (doublon
+  // désactivé par la Direction) ne doit pas fermer la porte au compte actif
+  // de l'enseignant qui porte ce numéro sur sa fiche (plus bas).
+  const telephone = /^6[0-9]{8}$/.test(numero);
+  if (r.ok || (r.data?.regroupe && !telephone)) return r;
   const r2 = numero === identifiant ? r : await connexionParEmail(emailFor(numero, schoolId), mdp, schoolId);
-  if (r2.ok || r2.data?.regroupe) return r2;
+  if (r2.ok || (r2.data?.regroupe && !telephone)) return r2;
+  const bloque = [r, r2].find((x) => x.data?.regroupe);
+  // Enseignant à ancien identifiant (« prenom.nom ») qui tape le numéro de
+  // sa fiche : connexion à son compte, l'identifiant ne change pas.
+  if (telephone) {
+    const alias = await loginParTelephone(schoolId, numero);
+    if (alias) {
+      const r4 = await connexionParEmail(emailFor(alias, schoolId), mdp, schoolId);
+      if (r4.ok || r4.data?.regroupe) return r4;
+    }
+  }
   // Enseignant dont les classes ont été rattachées à cette école : son
   // compte d'école n'a pas de mot de passe à lui. Son numéro et son mot de
   // passe habituels passent par son espace personnel.
@@ -355,7 +371,20 @@ export async function ecoleLogin({ login, mdp, schoolId: saisi }) {
       if (r3) return r3;
     }
   }
-  return r2;
+  return bloque || r2;
+}
+
+// Identifiant du seul compte enseignant actif de l'école dont la fiche porte
+// ce numéro (RPC publique login_pour_telephone), sinon null. Une erreur (base
+// pas encore migrée, réseau) vaut null : la connexion continue comme avant.
+async function loginParTelephone(schoolId, numero) {
+  try {
+    const { data, error } = await getSupabase()
+      .rpc("login_pour_telephone", { p_code: schoolId, p_numero: numero });
+    return !error && typeof data === "string" && data ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 // Connexion superadmin (transversal, sans école).
