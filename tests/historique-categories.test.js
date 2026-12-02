@@ -61,6 +61,10 @@ test("chaque libellé du journal trouve sa catégorie", () => {
 test("une trace de suppression ou de refus se reconnaît à son contenu, quel que soit le libellé", () => {
   assert.equal(categorieDe({ action: "Ancien libellé", suppression: { collection: "bons" } }), "suppressions");
   assert.equal(categorieDe({ action: "Ancien libellé", refus: { table: "eleves" } }), "refus");
+  // Notes et absences refusées, puis leur issue (a-renvoyer.js) : même catégorie.
+  assert.equal(categorieDe({ action: "Note refusée par le serveur", refus: { table: "notes" } }), "refus");
+  assert.equal(categorieDe({ action: "Note renvoyée et enregistrée", refus: { table: "notes", renvoi: "acceptee" } }), "refus");
+  assert.equal(categorieDe({ action: "Suppression d'absence refusée, retirée de l'appareil", refus: { table: "absences", renvoi: "retiree" } }), "refus");
 });
 
 test("date de l'action : nombre, chaîne ou absente", () => {

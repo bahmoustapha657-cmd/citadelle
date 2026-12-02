@@ -50,6 +50,9 @@ async function monter() {
       SupabaseConnector: class {},
       // Renvoi des saisies de côté : noté, et réputé réussi.
       envoyerSaisiesDeCote: async (uid) => { appels.push(["renvoi", uid]); stock.delete("LC_saisies_de_cote"); return 0; },
+      // Notes et absences refusées gardées (a-renvoyer.js) : aucune ici.
+      renvoyerSaisiesRefusees: async () => null,
+      retirerSaisieRefusee: async () => false,
     },
   });
   mock.module(url("../src/backend/powersync/tables.js"), { namedExports: { powerSyncConfigured: true } });

@@ -8,7 +8,11 @@ import { getSupabase } from "../../supabaseClient";
 import { parseJsonCols } from "./tables";
 import { envoyerOperation, estErreurPassagere, exigerSession } from "./envoi-operation";
 import { signalerEcritureRefusee } from "../ecritures-refusees";
-import { garderRefus } from "./garde-refus";
+import { ligneJournalRenvoi, motifRefus } from "../refus-ecriture";
+import { garderRefus, tracerAuJournal } from "./garde-refus";
+import {
+  compterARenvoyer, garderARenvoyer, renvoyerARenvoyer, retirerARenvoyer, verifierSaisie,
+} from "./a-renvoyer";
 import { compterSaisiesDeCote, renvoyerSaisiesDeCote } from "./saisies-de-cote";
 import { envoyerTransaction } from "./envoi-transaction";
 import { rafraichirPerimetre } from "../perimetre-supabase";
@@ -32,12 +36,60 @@ const donneesEnvoi = (op) => ({
 // suivante. Elle est donc GARDÉE avant (garde-refus.js) — trace dans le
 // journal de l'école et, pour une inscription ou un encaissement, bandeau
 // « à régulariser » sur cet appareil —, en plus de l'avertissement immédiat.
-async function signalerRefus(database, op, err) {
-  const motif = await garderRefus(database, op, err);
+// Une note ou une absence est en plus gardée sur l'appareil, au nom de son
+// auteur `uid`, pour être renvoyée seule (a-renvoyer.js).
+async function signalerRefus(database, op, err, uid = null) {
+  const motif = await garderRefus(database, op, err, {
+    aRenvoyer: ({ donnees, resume, motif: m }) => garderARenvoyer(uid, op, { donnees, resume, motif: m }),
+  });
   signalerEcritureRefusee({
     table: op?.table, operation: op?.op, id: op?.id,
     message: motif || err?.message || String(err), horsLigne: true,
   });
+}
+
+// ── Renvoi des notes et absences gardées (a-renvoyer.js) ─────────────────────
+// Une ligne du journal par issue (acceptée, ou retirée par son auteur), pour
+// que la Direction voie le refus réglé. Ne lève jamais.
+async function tracerIssue(database, entree, issue) {
+  try {
+    await tracerAuJournal(database, null, ligneJournalRenvoi({
+      table: entree.table, operation: entree.op, id: entree.id, resume: entree.resume, issue,
+    }));
+  } catch (e) {
+    console.warn("[powersync] issue d'une saisie renvoyée non tracée :", e?.message || e);
+  }
+}
+
+// Renvoie les notes et absences refusées que `uid` a laissées sur l'appareil,
+// avec SA session seulement. Les classes de l'enseignant sont d'abord remises
+// à jour côté serveur (cause la plus fréquente d'un refus). Résultat de
+// renvoyerARenvoyer, ou null si rien n'a été tenté.
+export async function renvoyerSaisiesRefusees(uid, database) {
+  if (!uid || !compterARenvoyer(uid)) return null;
+  const sb = getSupabase();
+  const { data } = await sb.auth.getSession().catch(() => ({ data: null }));
+  const session = data?.session;
+  if (!session?.access_token || session.user?.id !== uid) return null;
+  await rafraichirPerimetre({ force: true }).catch(() => null);
+  const resultat = await renvoyerARenvoyer(uid, {
+    verifier: (entree) => verifierSaisie(database, entree),
+    envoyer: (entree) => envoyerOperation(sb, entree, donneesEnvoi(entree)),
+    estPassagere: (err) => estErreurPassagere(err, { enLigne: navigator.onLine }),
+    motifDe: (err, entree) => motifRefus(err, entree.table),
+  });
+  for (const entree of resultat.acceptees) await tracerIssue(database, entree, "acceptee");
+  for (const entree of resultat.remplacees) await tracerIssue(database, entree, "remplacee");
+  return resultat;
+}
+
+// L'utilisateur retire lui-même une saisie gardée (bandeau) : elle ne sera
+// plus renvoyée, et le journal le dit.
+export async function retirerSaisieRefusee(uid, entree, database) {
+  if (!uid || !entree?.id) return false;
+  const retiree = retirerARenvoyer(uid, [entree.id]);
+  if (retiree) await tracerIssue(database, entree, "retiree");
+  return retiree;
 }
 
 // Saisies que `uid` avait laissées sur l'appareil avant qu'un autre compte
@@ -53,7 +105,7 @@ export async function envoyerSaisiesDeCote(uid, database) {
   const { restantes } = await renvoyerSaisiesDeCote(uid, {
     envoyer: (op) => envoyerOperation(sb, op, donneesEnvoi(op)),
     estPassagere: (err) => estErreurPassagere(err, { enLigne: navigator.onLine }),
-    surRefus: (op, err) => signalerRefus(database, op, err),
+    surRefus: (op, err) => signalerRefus(database, op, err, uid),
   });
   return restantes;
 }
@@ -96,7 +148,7 @@ export class SupabaseConnector {
     await envoyerTransaction(transaction.crud, {
       envoyer: (op) => envoyerOperation(sb, op, donneesEnvoi(op)),
       estPassagere,
-      surRefus: (op, err) => signalerRefus(database, op, err),
+      surRefus: (op, err) => signalerRefus(database, op, err, this.uid),
       reparer: reparerPerimetre,
     });
     await transaction.complete();

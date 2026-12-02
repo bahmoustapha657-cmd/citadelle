@@ -29,8 +29,10 @@ export const normaliser = (v) => String(v ?? "").normalize("NFD").replace(/[̀-�
 // « Encaissement refusé par le serveur » est un refus, pas un encaissement ;
 // « Demande de dispense refusée » est une dispense, pas un refus du serveur ;
 // « Élève rattaché compte parent » relève des comptes, pas des élèves.
+// « refus » = toute ligne qui porte un `refus` (refus-ecriture.js) : saisies
+// refusées par le serveur ET issue des notes/absences renvoyées.
 const REGLES = [
-  ["refus", (a, h) => !!h.refus || /refusee? par le serveur/.test(a)],
+  ["refus", (a, h) => (!!h.refus && typeof h.refus === "object") || /refusee? par le serveur/.test(a)],
   ["suppressions", (a, h) => !!h.suppression || /^suppression\b/.test(a) || /retire par l'enseignant/.test(a)],
   ["dispenses", (a) => /dispense/.test(a)],
   ["annulations", (a) => /rembourse|erreur de saisie|frais annexe retire/.test(a)],

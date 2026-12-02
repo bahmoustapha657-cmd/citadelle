@@ -3389,6 +3389,26 @@
     "masquer": "Réduire",
     "afficher": "Voir le détail"
   },
+  "aRenvoyer": {
+    "titre": "Saisies refusées par le serveur, gardées sur cet appareil : {{nombre}}",
+    "consigne": "Rien n'est perdu : elles sont renvoyées toutes seules à l'ouverture, au retour du réseau et toutes les 15 minutes, jusqu'à ce que le serveur les accepte. Ne les ressaisissez pas. Si elles restent ici, montrez le motif à la direction.",
+    "renvoyer": "Renvoyer maintenant",
+    "enCours": "Renvoi…",
+    "retirer": "Retirer",
+    "retirerAide": "Ne plus renvoyer cette saisie (elle ne sera pas enregistrée)",
+    "confirmRetirer": "Retirer « {{saisie}} » ? Elle ne sera plus renvoyée et ne sera PAS enregistrée : il faudra la ressaisir. Le journal de l'école en garde la trace.",
+    "note": "{{eleve}} · {{matiere}} · {{evaluation}} : {{note}}",
+    "absence": "{{eleve}} · {{type}} du {{date}}",
+    "absenceHeure": "{{eleve}} · {{type}} du {{date}} à {{heure}}",
+    "modification": "Modification : {{saisie}}",
+    "suppression": "Suppression : {{saisie}}",
+    "motif": "Motif du serveur : {{motif}}",
+    "essais": "Essais : {{nombre}} — dernier le {{date}}",
+    "resultat": "Renvoyées et enregistrées : {{acceptees}}. Encore refusées : {{restantes}}.",
+    "resultatRien": "Renvoi impossible pour l'instant (pas de réseau ou session à renouveler) : nouvel essai automatique plus tard.",
+    "masquer": "Réduire",
+    "afficher": "Voir le détail"
+  },
   "rattachement": {
     "errRequest": "Envoi de la demande impossible.",
     "errCancel": "Annulation de la demande impossible.",
@@ -3892,7 +3912,7 @@
       "salaires": "Salaires et personnel",
       "comptes": "Comptes et accès",
       "connexions": "Connexions",
-      "refus": "Refus du serveur",
+      "refus": "Saisies refusées",
       "autres": "Autres"
     },
     "affichees": "{{n}} affichée(s) sur {{total}}",

@@ -11,6 +11,7 @@ import { useMesFiches } from "./portail-enseignant/use-mes-fiches";
 import { useEstMobile } from "../hooks/use-est-mobile";
 import { BandeauPremiereSynchro } from "./app/BandeauPremiereSynchro";
 import { BandeauLectureSeule } from "./app/BandeauLectureSeule";
+import { BandeauARenvoyer } from "./app/BandeauARenvoyer";
 import { MessagerieProvider } from "./messagerie/MessagerieContext";
 import { BandeauAnnonces } from "./messagerie/BandeauAnnonces";
 import { BandeauReunions } from "./messagerie/BandeauReunions";
@@ -54,6 +55,7 @@ function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premie
         )}
         <BandeauPremiereSynchro premiereSynchro={premiereSynchro} estHorsLigne={estHorsLigne} t={t} />
         <BandeauLectureSeule />
+        <BandeauARenvoyer t={t} />
         {!ongletMessages && <BandeauAnnonces />}
         <BandeauReunions />
 

@@ -51,9 +51,28 @@ export function libellePaiement(d = {}) {
   return String(d.libelle || d.mois || d.type || "");
 }
 
-// Ce que la donnée refusée représente pour l'école.
-export function resumeRefus({ table, operation, donnees } = {}) {
+const texte = (v) => String(v ?? "").trim();
+const SORTES = { PUT: "ajout", PATCH: "modification", DELETE: "suppression" };
+
+// Ce que la donnée refusée représente pour l'école. `eleve` : la fiche de
+// l'élève lue sur l'appareil ({ nom, prenom, classe }), pour une note ou une
+// absence qui ne porte que son identifiant.
+export function resumeRefus({ table, operation, donnees, eleve = null } = {}) {
   const d = donnees || {};
+  if (table === "notes" || table === "absences") {
+    const commun = {
+      sorte: SORTES[operation] || "modification",
+      eleveId: d.eleve_id || "", nom: nomEleve(eleve), classe: texte(eleve?.classe),
+      matiere: texte(d.matiere), type: texte(d.type),
+    };
+    if (table === "notes") {
+      return {
+        genre: "note", ...commun, periode: texte(d.periode), mois: texte(d.mois),
+        note: d.note === null || d.note === undefined ? "" : texte(d.note),
+      };
+    }
+    return { genre: "absence", ...commun, date: texte(d.date), heure: texte(d.heure_debut) };
+  }
   if (table === "eleves") {
     const genre = operation === "PUT" ? "inscription" : operation === "DELETE" ? "suppression" : "modification";
     return { genre, eleveId: d.id || "", nom: nomEleve(d), classe: d.classe || "", matricule: d.matricule || "" };
@@ -89,15 +108,77 @@ function alleger(donnees) {
   return sortie;
 }
 
+// ── Notes et absences : libellés du journal ──────────────────────────────────
+// Sujet de la ligne, selon ce qui a été refusé (tous féminins : « refusée »,
+// « renvoyée » s'accordent).
+const SUJETS = {
+  note: { ajout: "Note", modification: "Modification de note", suppression: "Suppression de note" }, // i18n-ignore
+  absence: { ajout: "Absence", modification: "Modification d'absence", suppression: "Suppression d'absence" }, // i18n-ignore
+};
+const sujetSaisie = (r) => SUJETS[r.genre]?.[r.sorte] || SUJETS[r.genre]?.ajout || "";
+
+// « 2026-11-12 » → « 12/11/2026 » ; une date d'une autre forme reste telle quelle.
+const dateLisible = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(texte(iso));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : texte(iso);
+};
+
+// « NOM Prénom (7ème Année A) · ECM · Devoir S1 Oct : 14,5 »,
+// « NOM Prénom (CM1) · Absence du 12/11/2026 à 08:00 · Français ».
+export function libelleSaisie(r = {}) {
+  const eleve = `${r.nom || "?"}${r.classe ? ` (${r.classe})` : ""}`;
+  if (r.genre === "note") {
+    const evaluation = [r.type, r.periode, r.mois].filter(Boolean).join(" ");
+    const note = r.note !== "" && r.note !== undefined ? ` : ${String(r.note).replace(".", ",")}` : "";
+    return [eleve, r.matiere, `${evaluation}${note}`].filter(Boolean).join(" · ");
+  }
+  if (r.genre === "absence") {
+    // i18n-ignore
+    const quand = `${r.type || "Absence"} du ${dateLisible(r.date)}${r.heure ? ` à ${r.heure}` : ""}`;
+    return [eleve, quand, r.matiere].filter(Boolean).join(" · ");
+  }
+  return eleve;
+}
+
+// Ligne du journal quand une note ou absence gardée sur l'appareil
+// (powersync/a-renvoyer.js) trouve son issue : acceptée au renvoi, remplacée
+// par une saisie plus récente déjà en place, ou retirée par son auteur sans
+// avoir été enregistrée. `refus` reste un objet : c'est la seule ligne du
+// journal qu'un enseignant a le droit d'écrire.
+const ISSUES = {
+  acceptee: { action: "renvoyée et enregistrée", suite: "" }, // i18n-ignore
+  remplacee: { action: "refusée, remplacée par une saisie plus récente", suite: "" }, // i18n-ignore
+  retiree: { action: "refusée, retirée de l'appareil", suite: " — retirée par son auteur : elle N'EST PAS dans la base." }, // i18n-ignore
+};
+export function ligneJournalRenvoi({ table, operation, id = null, resume = {}, issue = "acceptee" } = {}) {
+  const r = { genre: table === "absences" ? "absence" : "note", sorte: SORTES[operation] || "ajout", ...resume };
+  const cle = ISSUES[issue] ? issue : "retiree";
+  return {
+    action: `${sujetSaisie(r)} ${ISSUES[cle].action}`,
+    details: `${libelleSaisie(r)}${ISSUES[cle].suite}`,
+    refus: { table, operation, id, renvoi: cle },
+  };
+}
+
 // Contenu `extra` de la ligne du journal (sans auteur ni date, posés par
 // l'appelant). Les textes restent en français : c'est une donnée de l'école,
-// comme toutes les lignes du journal.
-export function ligneJournalRefus({ table, operation, id = null, donnees = null, motif = "" } = {}) {
-  const r = resumeRefus({ table, operation, donnees });
+// comme toutes les lignes du journal. `eleve` et `garde` : note ou absence
+// (élève lu sur l'appareil ; vrai si elle y est gardée pour être renvoyée).
+export function ligneJournalRefus({ table, operation, id = null, donnees = null, motif = "", eleve = null, garde = false } = {}) {
+  const r = resumeRefus({ table, operation, donnees, eleve });
   const classe = r.classe ? ` (${r.classe}${r.matricule ? `, ${r.matricule}` : ""})` : "";
   let action;
   let details;
-  if (r.genre === "inscription") {
+  if (r.genre === "note" || r.genre === "absence") {
+    // i18n-ignore
+    action = `${sujetSaisie(r)} refusée par le serveur`;
+    const suite = garde
+      // i18n-ignore
+      ? "Gardée sur l'appareil de son auteur : elle sera renvoyée automatiquement dès que la cause sera réglée."
+      // i18n-ignore
+      : "Non gardée sur l'appareil : à ressaisir.";
+    details = `${libelleSaisie(r)} — ${motif} ${suite}`;
+  } else if (r.genre === "inscription") {
     action = ACTIONS.inscription;
     // i18n-ignore
     details = `${r.nom || "?"}${classe} — ${motif} L'élève N'EST PAS enregistré, ni ses encaissements : le réinscrire puis réencaisser le reçu.`;

@@ -73,7 +73,9 @@ const heure = (ts) => (ts ? new Date(ts).toLocaleTimeString(localeCourante(), { 
 export function HistoriqueLigne({ ligne, ouvert, basculer, libelleCategorie }) {
   const { t } = useTranslation();
   const { h, ts, categorie } = ligne;
-  const detaillable = !!(h.suppression || h.refus);
+  // Une ligne de renvoi (« Note renvoyée et enregistrée », a-renvoyer.js)
+  // porte un `refus` sans motif ni donnée : tout est déjà dans ses détails.
+  const detaillable = !!(h.suppression || (h.refus && (h.refus.motif || h.refus.donnees)));
   const rouge = categorie === "suppressions" || categorie === "refus";
   return (
     <div
