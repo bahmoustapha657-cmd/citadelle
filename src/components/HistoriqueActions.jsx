@@ -1,133 +1,167 @@
-import React, { useState, useContext } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SchoolContext } from "../contexts/SchoolContext";
 import { useFirestore } from "../hooks/useFirestore";
+import { localeCourante } from "../i18n";
 import { C } from "../constants";
-import { Card, Chargement, Vide } from "./ui";
+import { Btn, Card, Chargement } from "./ui";
+import { HistoriqueLigne } from "./historique/HistoriqueLigne";
+import {
+  CATEGORIES, auteursDe, compterParCategorie, filtrerHistorique, grouperParJour, jourLocal, preparerHistorique,
+} from "./historique/historique-categories";
 
 // ══════════════════════════════════════════════════════════════
-//  Journal des actions. Les entrées de suppression embarquent le
-//  contenu intégral du document supprimé (champ `suppression`) :
-//  cliquer sur l'entrée déplie le détail complet.
+//  Journal des actions, rangé par catégories (encaissements,
+//  suppressions, connexions…) avec recherche, personne et période.
+//  Tout le journal est lu ; l'écran en affiche 100 à la fois, et
+//  « Afficher plus » / « Tout afficher » donnent accès au reste.
+//  Logique : historique/historique-categories.js.
 // ══════════════════════════════════════════════════════════════
 
-// Rend une valeur de champ lisible (objets imbriqués → JSON court).
-function valeurLisible(valeur) {
-  if (valeur === null || valeur === undefined || valeur === "") return "—";
-  if (typeof valeur === "object") {
-    const json = JSON.stringify(valeur);
-    return json.length > 220 ? json.slice(0, 220) + "…" : json;
-  }
-  return String(valeur);
-}
+const PAR_PAGE = 100;
 
-function DetailSuppression({ suppression }) {
-  const donnees = suppression?.donnees || {};
-  const cles = Object.keys(donnees).sort();
-  return (
-    <div style={{marginTop:10,background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:10,padding:"12px 14px"}}>
-      <div style={{fontSize:11,fontWeight:800,color:"#b91c1c",textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:8}}>
-        🗑 Document supprimé — {suppression.collection} · id {suppression.docId}
-      </div>
-      {cles.length === 0
-        ? <div style={{fontSize:12,color:"#9ca3af",fontStyle:"italic"}}>Contenu non capturé (document inconnu au moment de la suppression).</div>
-        : (
-          <div style={{display:"grid",gridTemplateColumns:"minmax(110px,max-content) 1fr",gap:"4px 14px"}}>
-            {cles.map((cle) => (
-              <React.Fragment key={cle}>
-                <div style={{fontSize:11,fontWeight:700,color:"#64748b"}}>{cle}</div>
-                <div style={{fontSize:12,color:"#1f2937",wordBreak:"break-word"}}>{valeurLisible(donnees[cle])}</div>
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-    </div>
-  );
+const puce = (actif) => ({
+  padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+  border: `1.5px solid ${actif ? C.blue : "var(--lc-border, #e2e8f0)"}`,
+  background: actif ? C.blue : "var(--lc-surface, #fff)", color: actif ? "#fff" : "var(--lc-text, #1f2937)",
+});
+
+const champ = {
+  padding: "7px 10px", borderRadius: 8, border: "1.5px solid #cbd5e1", fontSize: 12,
+  background: "var(--lc-input-bg, #fff)", color: "var(--lc-text, #1f2937)",
+};
+
+function libelleJour(jour, t) {
+  if (!jour) return t("historiqueActions.sansDate");
+  if (jour === jourLocal(Date.now())) return t("historiqueActions.aujourdhui");
+  const hier = new Date();
+  hier.setDate(hier.getDate() - 1);
+  if (jour === jourLocal(hier.getTime())) return t("historiqueActions.hier");
+  const [a, m, j] = jour.split("-").map(Number);
+  const texte = new Date(a, m - 1, j).toLocaleDateString(localeCourante(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return texte.charAt(0).toUpperCase() + texte.slice(1); // « Mercredi 25 novembre 2026 »
 }
 
 function HistoriqueActions() {
-  useContext(SchoolContext);
   const { t } = useTranslation();
-  // Saisies refusées par le serveur (inscriptions, encaissements, notes,
-  // absences…) et leur issue : toutes les lignes qui portent un `refus`
-  // (refus-ecriture.js).
-  const [seulementRefus, setSeulementRefus] = useState(false);
-  const {items:historique, chargement} = useFirestore("historique");
-  const [filtre, setFiltre] = useState("");
-  const [ouvert, setOuvert] = useState(null); // _id de l'entrée dépliée
+  const { items, chargement } = useFirestore("historique");
+  const [categorie, setCategorie] = useState("tout");
+  const [recherche, setRecherche] = useState("");
+  const [auteur, setAuteur] = useState("");
+  const [du, setDu] = useState("");
+  const [au, setAu] = useState("");
+  const [limite, setLimite] = useState(PAR_PAGE);
+  const [ouvert, setOuvert] = useState(null); // _id de la ligne dépliée
 
-  const sorted = [...historique].sort((a,b)=>(b.date||0)-(a.date||0));
-  const filtres = sorted.filter(h=>
-    (!seulementRefus || (h.refus && typeof h.refus === "object")) && (
-    !filtre ||
-    (h.action||"").toLowerCase().includes(filtre.toLowerCase()) ||
-    (h.details||"").toLowerCase().includes(filtre.toLowerCase()))
-  );
+  const lignes = useMemo(() => preparerHistorique(items), [items]);
+  const auteurs = useMemo(() => auteursDe(lignes), [lignes]);
+  // Les compteurs des catégories suivent la recherche, la personne et la
+  // période : « combien d'encaissements par cette personne ce mois-ci ».
+  const filtrees = useMemo(() => filtrerHistorique(lignes, { recherche, auteur, du, au }), [lignes, recherche, auteur, du, au]);
+  const nombres = useMemo(() => compterParCategorie(filtrees), [filtrees]);
+  const visibles = useMemo(() => (categorie === "tout" ? filtrees : filtrees.filter((l) => l.categorie === categorie)),
+    [filtrees, categorie]);
+  const blocs = useMemo(() => grouperParJour(visibles.slice(0, limite)), [visibles, limite]);
 
-  const fmtDate = (ts) => {
-    if(!ts) return "—";
-    const d = new Date(ts);
-    return d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  };
+  // Tout changement de filtre repart des plus récentes.
+  const changer = (setter) => (valeur) => { setter(valeur); setLimite(PAR_PAGE); };
+  const filtresActifs = !!(recherche || auteur || du || au);
+  const effacer = () => { setRecherche(""); setAuteur(""); setDu(""); setAu(""); setLimite(PAR_PAGE); };
 
-  const ICONS = {
-    "Suppression": "🗑", "Salaires": "📋", "Compte": "👤", "EDT": "📅", "Connexion": "🔑",
-    "Mensualité": "💰", "Frais": "💰",
-  };
-  const getIcon = (action) => {
-    for(const [key,icon] of Object.entries(ICONS)) if(action.includes(key)) return icon;
-    return "📝";
-  };
+  const libelle = (id) => t(`historiqueActions.categories.${id}`);
+  // Catégories vides masquées (sauf celle choisie) : une puce « 0 » ne sert à rien.
+  const puces = CATEGORIES.filter((c) => nombres[c.id] > 0 || c.id === categorie);
+  const restantes = visibles.length - Math.min(limite, visibles.length);
 
   return (
-    <div style={{padding:"22px 26px",maxWidth:900}}>
-      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:20,flexWrap:"wrap"}}>
-        <div style={{flex:1}}>
-          <h1 style={{margin:0,fontSize:18,fontWeight:900,color:C.blue}}>Historique des actions</h1>
-          <p style={{margin:"3px 0 0",fontSize:12,color:"#6b7280"}}>Journal des opérations enregistrées dans le système — cliquez sur une suppression pour voir le détail</p>
-        </div>
-        <button type="button" onClick={()=>setSeulementRefus(v=>!v)} aria-pressed={seulementRefus}
-          style={{border:"1px solid "+(seulementRefus?"#b91c1c":"#b0c4d8"),background:seulementRefus?"#fef2f2":"#fff",
-            color:seulementRefus?"#b91c1c":C.blue,borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,cursor:"pointer"}}>
-          ⚠️ {t("historique.saisiesRefusees")}
-        </button>
-        <input value={filtre} onChange={e=>setFiltre(e.target.value)}
-          placeholder="Rechercher une action..."
-          style={{border:"1px solid #b0c4d8",borderRadius:8,padding:"7px 12px",fontSize:12,minWidth:200,color:C.blue}}/>
+    <div style={{ padding: "22px 26px", maxWidth: 980, textAlign: "start" }}>
+      <div style={{ marginBottom: 14 }}>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: C.blue }}>{t("historiqueActions.titre")}</h1>
+        <p style={{ margin: "3px 0 0", fontSize: 12, color: "#6b7280" }}>{t("historiqueActions.intro")}</p>
       </div>
-      {chargement ? <Chargement type="liste" rows={6}/> : filtres.length===0 ? (
-        <Vide icone="📋" msg={filtre?"Aucun résultat":"Aucune action enregistrée — les actions importantes apparaîtront ici."}/>
-      ) : (
-        <Card>
-          <div style={{padding:"0"}}>
-            {filtres.slice(0,100).map((h,i)=>{
-              const id = h._id||String(i);
-              const detaillable = !!h.suppression;
-              const estOuvert = ouvert === id;
-              return (
-                <div key={id}
-                  onClick={detaillable ? ()=>setOuvert(estOuvert?null:id) : undefined}
-                  style={{padding:"12px 18px",borderBottom:"1px solid #f1f5f9",cursor:detaillable?"pointer":"default",
-                    background:estOuvert?"#fef2f2":"transparent"}}>
-                  <div style={{display:"flex",alignItems:"flex-start",gap:12}}>
-                    <div style={{fontSize:20,flexShrink:0,marginTop:1}}>{getIcon(h.action||"")}</div>
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:13,fontWeight:800,color:h.suppression?"#b91c1c":C.blue}}>
-                        {h.action||"Action"}
-                        {detaillable&&<span style={{marginLeft:8,fontSize:11,fontWeight:700,color:"#9ca3af"}}>{estOuvert?"▲ replier":"▼ détail"}</span>}
-                      </div>
-                      {h.details&&<div style={{fontSize:12,color:"#6b7280",marginTop:2}}>{h.details}</div>}
-                      {h.auteur&&<div style={{fontSize:11,color:"#9ca3af",marginTop:2}}>Par : {h.auteur}</div>}
-                    </div>
-                    <div style={{fontSize:11,color:"#9ca3af",flexShrink:0,marginTop:2,textAlign:"right"}}>{fmtDate(h.date)}</div>
-                  </div>
-                  {estOuvert&&detaillable&&<DetailSuppression suppression={h.suppression}/>}
-                </div>
-              );
-            })}
-            {filtres.length > 100 && <div style={{padding:"10px 18px",fontSize:11,color:"#9ca3af",textAlign:"center"}}>+{filtres.length-100} entrées supplémentaires...</div>}
-          </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+        <input value={recherche} onChange={(e) => changer(setRecherche)(e.target.value)} type="search"
+          placeholder={t("historiqueActions.recherche")} aria-label={t("historiqueActions.rechercheAria")}
+          style={{ ...champ, flex: 1, minWidth: 200, maxWidth: 340, fontSize: 13 }} />
+        <select value={auteur} onChange={(e) => changer(setAuteur)(e.target.value)} aria-label={t("historiqueActions.personneAria")}
+          style={{ ...champ, maxWidth: 220 }}>
+          <option value="">{t("historiqueActions.personneToutes")}</option>
+          {auteurs.map((a) => <option key={a.nom} value={a.nom}>{a.nom} ({a.total})</option>)}
+        </select>
+        <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#64748b", fontWeight: 700 }}>
+          {t("historiqueActions.du")}
+          <input type="date" value={du} max={au || undefined} onChange={(e) => changer(setDu)(e.target.value)} style={champ} />
+        </label>
+        <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#64748b", fontWeight: 700 }}>
+          {t("historiqueActions.au")}
+          <input type="date" value={au} min={du || undefined} onChange={(e) => changer(setAu)(e.target.value)} style={champ} />
+        </label>
+        {filtresActifs && <Btn sm v="ghost" onClick={effacer}>{t("historiqueActions.effacer")}</Btn>}
+      </div>
+
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }} role="group">
+        <button type="button" style={puce(categorie === "tout")} aria-pressed={categorie === "tout"}
+          onClick={() => changer(setCategorie)("tout")}>
+          {libelle("tout")} ({nombres.tout})
+        </button>
+        {puces.map((c) => (
+          <button key={c.id} type="button" style={puce(categorie === c.id)} aria-pressed={categorie === c.id}
+            onClick={() => changer(setCategorie)(c.id)}>
+            {c.icone} {libelle(c.id)} ({nombres[c.id]})
+          </button>
+        ))}
+      </div>
+
+      {chargement ? <Chargement type="liste" rows={6} /> : visibles.length === 0 ? (
+        <Card style={{ padding: "22px 20px", textAlign: "center" }}>
+          <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+            {lignes.length === 0 ? t("historiqueActions.aucune") : t("historiqueActions.aucunResultat")}
+          </p>
+          {categorie !== "tout" && nombres.tout > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <Btn sm v="ghost" onClick={() => changer(setCategorie)("tout")}>
+                {t("historiqueActions.chercherPartout", { n: nombres.tout })}
+              </Btn>
+            </div>
+          )}
         </Card>
+      ) : (
+        <>
+          <div style={{ fontSize: 11, color: "#9ca3af", marginBottom: 6 }}>
+            {t("historiqueActions.affichees", { n: visibles.length - restantes, total: visibles.length })}
+          </div>
+          <Card>
+            {blocs.map((bloc) => (
+              <div key={bloc.jour || "sans-date"}>
+                <div style={{
+                  display: "flex", alignItems: "center", gap: 8, padding: "7px 18px",
+                  background: "#f1f5f9", borderBottom: "1px solid #e2e8f0", fontSize: 11, fontWeight: 800, color: "#475569",
+                }}>
+                  <span>{libelleJour(bloc.jour, t)}</span>
+                  <span style={{ background: "rgba(100,116,139,0.18)", borderRadius: 999, padding: "1px 8px", fontSize: 10 }}>{bloc.lignes.length}</span>
+                </div>
+                {bloc.lignes.map((ligne, i) => {
+                  const id = ligne.h._id || `${bloc.jour}-${i}`;
+                  return (
+                    <HistoriqueLigne key={id} ligne={ligne} ouvert={ouvert === id}
+                      basculer={() => setOuvert(ouvert === id ? null : id)}
+                      libelleCategorie={categorie === "tout" ? libelle(ligne.categorie) : ""} />
+                  );
+                })}
+              </div>
+            ))}
+          </Card>
+          {restantes > 0 && (
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 12 }}>
+              <Btn sm v="ghost" onClick={() => setLimite((n) => n + PAR_PAGE)}>
+                {t("historiqueActions.voirPlus", { n: Math.min(PAR_PAGE, restantes) })}
+              </Btn>
+              <Btn sm v="ghost" onClick={() => setLimite(visibles.length)}>
+                {t("historiqueActions.toutAfficher", { total: visibles.length })}
+              </Btn>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

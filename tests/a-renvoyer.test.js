@@ -244,7 +244,8 @@ test("branchements : le connecteur garde au nom de l'auteur, le client renvoie, 
   assert.match(client, /addEventListener\("online", ecouteReseau\)/);
   assert.match(lire("../src/components/app/AppShell.jsx"), /<BandeauARenvoyer t=\{p\.t\} \/>/);
   assert.match(lire("../src/components/PortailEnseignant.jsx"), /<BandeauARenvoyer t=\{t\} \/>/);
-  assert.match(lire("../src/components/HistoriqueActions.jsx"), /h\.refus && typeof h\.refus === "object"/);
+  // Journal : la catégorie « Saisies refusées » regroupe toutes les lignes qui portent un `refus`.
+  assert.match(lire("../src/components/historique/historique-categories.js"), /h\.refus && typeof h\.refus === "object"/);
 });
 
 test("textes : le bandeau et le filtre du journal existent dans les trois langues", () => {
@@ -253,7 +254,7 @@ test("textes : le bandeau et le filtre du journal existent dans les trois langue
   for (const langue of ["fr", "en", "ar"]) {
     const l = JSON.parse(lire(`../src/i18n/locales/${langue}.json`));
     for (const k of cles) assert.ok(l.aRenvoyer?.[k], `${langue} : aRenvoyer.${k}`);
-    assert.ok(l.historique?.saisiesRefusees, `${langue} : historique.saisiesRefusees`);
+    assert.ok(l.historiqueActions?.categories?.refus, `${langue} : historiqueActions.categories.refus`);
     assert.match(l.aRenvoyer.titre, /\{\{nombre\}\}/);
     assert.match(l.aRenvoyer.note, /\{\{eleve\}\}.*\{\{note\}\}/);
   }

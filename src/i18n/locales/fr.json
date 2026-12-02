@@ -3409,9 +3409,6 @@
     "masquer": "Réduire",
     "afficher": "Voir le détail"
   },
-  "historique": {
-    "saisiesRefusees": "Saisies refusées"
-  },
   "rattachement": {
     "errRequest": "Envoi de la demande impossible.",
     "errCancel": "Annulation de la demande impossible.",
@@ -3894,5 +3891,46 @@
         "tous": "Tous"
       }
     }
+  },
+  "historiqueActions": {
+    "titre": "Historique des actions",
+    "intro": "Toutes les opérations de l'école, rangées par catégorie. Cliquez sur une suppression ou un refus pour voir le détail.",
+    "recherche": "Rechercher : élève, montant, action…",
+    "rechercheAria": "Rechercher dans l'historique",
+    "personneToutes": "Toutes les personnes",
+    "personneAria": "Filtrer par personne",
+    "du": "Du",
+    "au": "Au",
+    "effacer": "Effacer les filtres",
+    "categories": {
+      "tout": "Tout",
+      "encaissements": "Encaissements",
+      "annulations": "Annulations et remboursements",
+      "dispenses": "Dispenses",
+      "suppressions": "Suppressions",
+      "eleves": "Élèves et scolarité",
+      "salaires": "Salaires et personnel",
+      "comptes": "Comptes et accès",
+      "connexions": "Connexions",
+      "refus": "Saisies refusées",
+      "autres": "Autres"
+    },
+    "affichees": "{{n}} affichée(s) sur {{total}}",
+    "voirPlus": "Afficher {{n}} de plus",
+    "toutAfficher": "Tout afficher ({{total}})",
+    "aucune": "Aucune action enregistrée — les actions importantes apparaîtront ici.",
+    "aucunResultat": "Aucune action ne correspond à ces filtres.",
+    "chercherPartout": "Chercher dans toutes les catégories ({{n}})",
+    "aujourdhui": "Aujourd'hui",
+    "hier": "Hier",
+    "sansDate": "Date inconnue",
+    "actionDefaut": "Action",
+    "par": "Par : {{auteur}}",
+    "detail": "▼ détail",
+    "replier": "▲ replier",
+    "docSupprime": "Document supprimé — {{collection}} · id {{id}}",
+    "nonCapture": "Contenu non capturé (document inconnu au moment de la suppression).",
+    "donneeRefusee": "Donnée refusée — {{table}}",
+    "motif": "Motif : {{motif}}"
   }
 }

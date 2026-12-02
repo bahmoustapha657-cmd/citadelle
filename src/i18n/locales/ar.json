@@ -3409,9 +3409,6 @@
     "masquer": "طيّ",
     "afficher": "عرض التفاصيل"
   },
-  "historique": {
-    "saisiesRefusees": "الإدخالات المرفوضة"
-  },
   "rattachement": {
     "errRequest": "تعذّر إرسال الطلب.",
     "errCancel": "تعذّر إلغاء الطلب.",
@@ -3894,5 +3891,46 @@
         "tous": "الكل"
       }
     }
+  },
+  "historiqueActions": {
+    "titre": "سجل الإجراءات",
+    "intro": "جميع عمليات المدرسة مرتبة حسب الفئة. انقر على حذف أو رفض لرؤية التفاصيل.",
+    "recherche": "بحث: تلميذ، مبلغ، إجراء…",
+    "rechercheAria": "البحث في السجل",
+    "personneToutes": "جميع الأشخاص",
+    "personneAria": "التصفية حسب الشخص",
+    "du": "من",
+    "au": "إلى",
+    "effacer": "مسح عوامل التصفية",
+    "categories": {
+      "tout": "الكل",
+      "encaissements": "المقبوضات",
+      "annulations": "الإلغاءات والاستردادات",
+      "dispenses": "الإعفاءات",
+      "suppressions": "عمليات الحذف",
+      "eleves": "التلاميذ والتمدرس",
+      "salaires": "الرواتب والموظفون",
+      "comptes": "الحسابات والوصول",
+      "connexions": "تسجيلات الدخول",
+      "refus": "الإدخالات المرفوضة",
+      "autres": "أخرى"
+    },
+    "affichees": "{{n}} معروضة من {{total}}",
+    "voirPlus": "عرض {{n}} أخرى",
+    "toutAfficher": "عرض الكل ({{total}})",
+    "aucune": "لا توجد إجراءات مسجلة — ستظهر الإجراءات المهمة هنا.",
+    "aucunResultat": "لا يوجد إجراء يطابق عوامل التصفية هذه.",
+    "chercherPartout": "البحث في جميع الفئات ({{n}})",
+    "aujourdhui": "اليوم",
+    "hier": "أمس",
+    "sansDate": "تاريخ غير معروف",
+    "actionDefaut": "إجراء",
+    "par": "بواسطة: {{auteur}}",
+    "detail": "▼ التفاصيل",
+    "replier": "▲ طي",
+    "docSupprime": "مستند محذوف — {{collection}} · المعرف {{id}}",
+    "nonCapture": "لم يتم حفظ المحتوى (المستند غير معروف وقت الحذف).",
+    "donneeRefusee": "بيانات مرفوضة — {{table}}",
+    "motif": "السبب: {{motif}}"
   }
 }
