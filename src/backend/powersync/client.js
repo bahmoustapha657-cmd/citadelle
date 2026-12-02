@@ -5,11 +5,14 @@
 // continue de fonctionner normalement (comportement actuel inchangé).
 import { PowerSyncDatabase } from "@powersync/web";
 import { AppSchema } from "./schema";
-import { SupabaseConnector, envoyerSaisiesDeCote } from "./connector";
+import {
+  SupabaseConnector, envoyerSaisiesDeCote, renvoyerSaisiesRefusees, retirerSaisieRefusee,
+} from "./connector";
 import { attendreFileVide } from "./file-envoi";
 import { powerSyncConfigured } from "./tables";
 import { ecrireProprietaire, lireProprietaire, miroirAutreCompte, oublierProprietaire } from "./proprietaire";
 import { SAISIES_NON_GARDEES, compterSaisiesDeCote, mettreDeCote } from "./saisies-de-cote";
+import { compterARenvoyer } from "./a-renvoyer";
 import { ajouterGarde } from "../../mise-a-jour/travail-en-cours";
 
 export { powerSyncConfigured };
@@ -81,6 +84,54 @@ function programmerRenvoi(uid) {
   essayer();
 }
 
+// Notes et absences refusées, gardées sur l'appareil (a-renvoyer.js) :
+// renvoyées peu après l'ouverture (le temps que la synchro livre le miroir),
+// puis toutes les 15 minutes et au retour du réseau, tant que ce compte est
+// connecté. Chaque renvoi remet d'abord à jour, côté serveur, les classes de
+// l'enseignant : dès que la cause est réglée, la saisie passe.
+export const DELAI_PREMIER_RENVOI_REFUS = 20_000;
+export const INTERVALLE_RENVOI_REFUS = 15 * 60_000;
+let minuterieRefus = null;
+let ecouteReseau = null;
+
+const renvoyerSiBesoin = (uid) => (uid && compterARenvoyer(uid)
+  ? renvoyerSaisiesRefusees(uid, getPowerSync()).catch(() => null)
+  : Promise.resolve(null));
+
+// unref (Node seulement) : la minuterie ne retient pas un processus de test.
+const plusTard = (fn, delai) => {
+  const m = setTimeout(fn, delai);
+  m?.unref?.();
+  return m;
+};
+
+function programmerRenvoiRefus(uid) {
+  clearTimeout(minuterieRefus);
+  const essayer = async () => {
+    minuterieRefus = null;
+    if (connecte !== uid) return;
+    await renvoyerSiBesoin(uid);
+    if (connecte === uid) minuterieRefus = plusTard(essayer, INTERVALLE_RENVOI_REFUS);
+  };
+  minuterieRefus = plusTard(essayer, DELAI_PREMIER_RENVOI_REFUS);
+  if (!ecouteReseau && typeof window !== "undefined") {
+    ecouteReseau = () => { renvoyerSiBesoin(connecte); };
+    window.addEventListener("online", ecouteReseau);
+  }
+}
+
+// Bouton « Renvoyer maintenant » du bandeau : résultat du renvoi
+// ({ acceptees, remplacees, refusees, restantes }), ou null si rien n'a été
+// tenté (aucune synchro ouverte, session d'un autre compte, rien à renvoyer).
+export const renvoyerRefusMaintenant = () => renvoyerSiBesoin(connecte);
+
+// Bouton « Retirer » du bandeau : la saisie n'est plus renvoyée (trace au
+// journal). Seulement pour le compte dont la synchro est ouverte.
+export function retirerRefus(entree) {
+  if (!connecte) return Promise.resolve(false);
+  return retirerSaisieRefusee(connecte, entree, getPowerSync()).catch(() => false);
+}
+
 // Ouvre la synchro pour le compte `uid`. Le miroir est gardé d'une session à
 // l'autre (cf. proprietaire.js) : on ne le vide que s'il appartient à un
 // autre compte. La connexion réseau elle-même n'est pas attendue — PowerSync
@@ -98,6 +149,7 @@ export function connectPowerSync(uid) {
       console.warn("[powersync] connexion échouée :", err?.message || err);
     });
     programmerRenvoi(uid);
+    programmerRenvoiRefus(uid);
   }).catch((err) => {
     connecte = null;
     console.warn("[powersync] ouverture du miroir :", err?.message || err);
@@ -123,6 +175,7 @@ export function disconnectPowerSync() {
   if (!db) return Promise.resolve();
   return enFile(async () => {
     connecte = null;
+    clearTimeout(minuterieRefus);
     await db.disconnect();
   }).catch((err) => {
     console.warn("[powersync] déconnexion :", err?.message || err);

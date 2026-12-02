@@ -9,6 +9,7 @@ import { Sidebar } from "./Sidebar";
 import { AppHeader } from "./AppHeader";
 import { BandeauPremiereSynchro } from "./BandeauPremiereSynchro";
 import { BandeauARegulariser } from "./BandeauARegulariser";
+import { BandeauARenvoyer } from "./BandeauARenvoyer";
 import { PageRouter } from "./PageRouter";
 import { ModuleHorsLignePlaceholder } from "./ModuleHorsLignePlaceholder";
 import { AppShellOverlays } from "./app-shell/AppShellOverlays";
@@ -95,6 +96,7 @@ export function AppShell(p) {
           />
           <BandeauPremiereSynchro premiereSynchro={p.premiereSynchro} estHorsLigne={p.estHorsLigne} t={p.t} />
           <BandeauARegulariser t={p.t} />
+          <BandeauARenvoyer t={p.t} />
           <BandeauRattachements utilisateur={p.utilisateur} schoolInfo={p.schoolInfo} estHorsLigne={p.estHorsLigne} />
           {!pageMessagerie && <BandeauAnnonces />}
           <BandeauReunions />
