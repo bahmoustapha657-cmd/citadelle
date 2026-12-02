@@ -7,6 +7,7 @@ import { EnrolFormChamps } from "./EnrolFormChamps";
 import { PhotoEleveChamp } from "./PhotoEleveChamp";
 import { useEnrolPhoto } from "./use-enrol-photo";
 import { RetourChoix } from "./RetourChoix";
+import { InscritPar } from "../../InscritPar";
 import { aujourdhuiIso } from "../../../depart-utils";
 import { changerSectionFormulaire, matriculeSaisieRapide, sectionsSaisieRapide } from "./rapide-enrol";
 
@@ -52,6 +53,7 @@ export function EnrolModale({
   });
 
   return (<Modale large titre={modal==="add_enrol"?t("accounting.enrol.newTitle"):t("accounting.enrol.editTitle")} fermer={()=>setModal(null)}>
+    {modal==="edit_enrol"&&<InscritPar eleve={form} style={{marginBottom:12}}/>}
     {sections.length>1&&<div style={{marginBottom:12,maxWidth:260}}>
       <Selec label={t("accounting.enrol.sectionField")} value={section} onChange={changerSection}>
         {sections.map(s=><option key={s} value={s}>{libelleSection(s)}</option>)}

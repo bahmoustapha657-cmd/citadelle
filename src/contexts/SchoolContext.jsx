@@ -53,5 +53,8 @@ export const SchoolContext = createContext({
   logAction: () => {},
   // Nom de la personne connectée — signe les entrées du journal des actions.
   auteur: "",
+  // Son compte (comptes.id) : distingue deux comptes au même nom affiché
+  // (auteur d'une fiche élève, cf. inscription-auteur.js).
+  compteId: null,
   envoyerPush: () => {},
 });
