@@ -3871,5 +3871,46 @@
         "tous": "All"
       }
     }
+  },
+  "historiqueActions": {
+    "titre": "Action history",
+    "intro": "Every operation of the school, sorted by category. Click a deletion or a rejection to see the details.",
+    "recherche": "Search: student, amount, action…",
+    "rechercheAria": "Search the history",
+    "personneToutes": "Everyone",
+    "personneAria": "Filter by person",
+    "du": "From",
+    "au": "To",
+    "effacer": "Clear filters",
+    "categories": {
+      "tout": "All",
+      "encaissements": "Payments received",
+      "annulations": "Cancellations and refunds",
+      "dispenses": "Exemptions",
+      "suppressions": "Deletions",
+      "eleves": "Students and schooling",
+      "salaires": "Salaries and staff",
+      "comptes": "Accounts and access",
+      "connexions": "Sign-ins",
+      "refus": "Rejected by the server",
+      "autres": "Other"
+    },
+    "affichees": "{{n}} shown of {{total}}",
+    "voirPlus": "Show {{n}} more",
+    "toutAfficher": "Show all ({{total}})",
+    "aucune": "No action recorded yet — important actions will appear here.",
+    "aucunResultat": "No action matches these filters.",
+    "chercherPartout": "Search all categories ({{n}})",
+    "aujourdhui": "Today",
+    "hier": "Yesterday",
+    "sansDate": "Unknown date",
+    "actionDefaut": "Action",
+    "par": "By: {{auteur}}",
+    "detail": "▼ details",
+    "replier": "▲ collapse",
+    "docSupprime": "Deleted document — {{collection}} · id {{id}}",
+    "nonCapture": "Content not captured (document unknown at the time of deletion).",
+    "donneeRefusee": "Rejected data — {{table}}",
+    "motif": "Reason: {{motif}}"
   }
 }
