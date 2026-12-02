@@ -5,12 +5,14 @@ import { genererMatricule, getAnnee, getClassesForSection, getSystemeScolaire } 
 import { situationAuDepart } from "./situation-depart";
 import { classesAccueil, dossierTransfert, normaliserToken } from "./dossier-transfert";
 import { apiAccepterTransfert, apiGenererToken, apiListerTransferts, apiVerifierToken } from "./transferts-api";
+import { ajouterDoc } from "../../backend/data-supabase";
+import { ligneJournalInscription } from "../../inscription-auteur";
 
 // État et logique du panneau de transferts : datasets élèves/tarifs, sous-onglet
 // courant, et les appels API (génération/vérification/acceptation de token).
 // Les appels réseau bruts vivent dans transferts-api.js.
 export function useTransferts({ userRole }) {
-  const { schoolId, schoolInfo, moisAnnee, toast } = useContext(SchoolContext);
+  const { schoolId, schoolInfo, moisAnnee, toast, auteur, compteId } = useContext(SchoolContext);
   const { items: elevesC } = useFirestore("elevesCollege");
   const { items: elevesP } = useFirestore("elevesPrimaire");
   const { items: elevesL } = useFirestore("elevesLycee");
@@ -115,6 +117,12 @@ export function useTransferts({ userRole }) {
       });
       if (data.ok) {
         const snap = transfertData.eleveSnapshot || {};
+        // La fiche est créée par le serveur (qui en garde l'auteur,
+        // eleves.cree_par) : l'inscription entre au journal comme les autres.
+        ajouterDoc(schoolId, "historique", ligneJournalInscription({
+          ...snap, _id: data.eleveId, classe: classeAccueil, matricule: matriculeAccueil,
+          typeInscription: "Réinscription", etablissementOrigine: snap.schoolNom, // i18n-ignore
+        }, { nom: auteur, compteId })).catch(() => {});
         toast(`${snap.prenom || ""} ${snap.nom || ""} accueilli(e) en ${classeAccueil} (code élève ${matriculeAccueil})`, "success");
         setTransfertData(null); setTokenInput(""); setClasseAccueil("");
       } else {

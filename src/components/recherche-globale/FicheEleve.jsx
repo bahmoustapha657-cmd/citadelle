@@ -1,3 +1,5 @@
+import { InscritPar } from "../InscritPar";
+
 // Fiche détaillée d'un élève (identité, famille, mensualités).
 export function FicheEleve({ data, section, moisAnnee, onNaviguer, onFermer }) {
   const mens = data.mens || {};
@@ -76,6 +78,7 @@ export function FicheEleve({ data, section, moisAnnee, onNaviguer, onFermer }) {
             })}
           </div>
         </div>}
+        <InscritPar eleve={data} />
         {/* Bouton naviguer */}
         <button onClick={() => { onNaviguer(section === "primaire" ? "primaire" : "secondaire"); onFermer(); }}
           style={{ width: "100%", background: "#0A1628", color: "#fff", border: "none", borderRadius: 10, padding: "11px", fontSize: 13, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>

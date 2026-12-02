@@ -16,6 +16,9 @@ export const CHAMPS_HORS_FORMULAIRE = new Set([
   ...CHAMPS_SCOLARITE.filter((c) => c !== "typeInscription"),
   // Archives des années clôturées (cloture-annee-utils).
   "historique",
+  // Auteur de la fiche, posé à sa création (inscription-auteur.js) : une
+  // modification ne le change jamais.
+  "creePar",
 ]);
 
 // `{ _id, ...champs }` → champs à fusionner dans la fiche.

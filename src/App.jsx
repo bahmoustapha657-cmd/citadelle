@@ -85,7 +85,8 @@ export default function App() {
   // `auteur` : nom de la personne connectée. Le journal des actions le laissait
   // vide (152 entrées anonymes sur 203 à La Citadelle, dont 53 suppressions
   // d'élèves et de classes) — on ne pouvait pas savoir qui avait supprimé quoi.
-  const schoolContextValue = { schoolId, setSchoolId, schoolInfo, setSchoolInfo, moisAnnee, moisSalaire, toast, logAction, envoyerPush, planInfo, auteur: utilisateur?.nom || "" };
+  // `compteId` : son compte (comptes.id), gardé sur les fiches élèves qu'il crée.
+  const schoolContextValue = { schoolId, setSchoolId, schoolInfo, setSchoolInfo, moisAnnee, moisSalaire, toast, logAction, envoyerPush, planInfo, auteur: utilisateur?.nom || "", compteId: utilisateur?.compteDocId || null };
 
   // Signataire des documents imprimés pendant la session : poste du compte
   // connecté et nom qu'il imprime. Sur un poste à plusieurs comptes (deux

@@ -12,6 +12,7 @@ import {
 } from "../backend/data-supabase";
 import { subscribeCollection } from "../backend/realtime-supabase";
 import { creerRelectureGroupee } from "./relecture-groupee";
+import { preparerCreation } from "../inscription-auteur";
 
 const initialState = {
   items: [],
@@ -102,7 +103,7 @@ export function firestoreReducer(state, action) {
 }
 
 export function useFirestore(nomCollection, options = {}) {
-  const { schoolId, auteur, toast } = useContext(SchoolContext);
+  const { schoolId, auteur, compteId, toast } = useContext(SchoolContext);
   const [{ items, chargement, erreur }, dispatch] = useReducer(firestoreReducer, initialState);
   // `toast` change à chaque rendu de l'app : via une ref, pour ne pas
   // relancer le chargement à chaque fois.
@@ -240,8 +241,15 @@ export function useFirestore(nomCollection, options = {}) {
     };
   }, [schoolId, nomCollection, anneeFiltre, charger]);
 
+  // Toute fiche élève naît ici (inscription, saisie rapide, imports Excel et
+  // DGECS, module École) : elle garde son auteur et l'heure du geste, et
+  // l'inscription entre au journal (cf. inscription-auteur.js).
   const ajouter = async (item) => {
-    const cree = await ajouterDoc(schoolId, nomCollection, item);
+    const { item: aEcrire, journal } = preparerCreation(nomCollection, item, { nom: auteur, compteId });
+    const cree = await ajouterDoc(schoolId, nomCollection, aEcrire);
+    // Best-effort, comme la trace des suppressions : la fiche est déjà
+    // enregistrée, un échec du journal ne doit pas faire croire le contraire.
+    if (journal) ajouterDoc(schoolId, "historique", journal(cree._id)).catch(() => {});
     await relireApresEcriture();
     return { id: cree._id, ...cree };
   };
