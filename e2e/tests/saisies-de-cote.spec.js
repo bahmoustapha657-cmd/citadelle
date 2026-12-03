@@ -1,7 +1,8 @@
-// Poste partagé (PowerSync) : une saisie pas encore envoyée ne disparaît plus
-// quand un AUTRE compte se connecte sur l'appareil. Elle est mise de côté au
-// nom de son auteur, jamais envoyée avec la session de l'autre compte, puis
-// arrive en base quand son auteur se reconnecte ici.
+// Poste partagé (PowerSync) : une saisie pas encore envoyée ne disparaît pas
+// quand un AUTRE compte se connecte sur l'appareil. Chaque compte a sa propre
+// base locale (proprietaire.js) : la saisie reste dans celle de son auteur,
+// dans sa file d'envoi, rien n'est mis de côté ; la session de l'autre compte
+// ne l'envoie jamais ; elle arrive en base quand son auteur revient ici.
 //
 // Note en Français pour CAMARA : hors-ligne.spec.js (qui passe avant) ne
 // compte que ses notes de Mathématiques.
@@ -16,7 +17,8 @@ const MATIERE = MATIERES[1].nom;
 // Écritures de notes vers le serveur (PostgREST), pas les lectures.
 const ecritureNotes = (url) => url.pathname.endsWith("/rest/v1/notes");
 
-// Saisies mises de côté sur l'appareil, tous comptes confondus.
+// Saisies mises de côté sur l'appareil, tous comptes confondus (ancienne
+// version : il ne doit plus y en avoir).
 const saisiesDeCote = (page) => page.evaluate(() => {
   const tout = JSON.parse(localStorage.getItem("LC_saisies_de_cote") || "{}");
   return Object.values(tout).flat();
@@ -30,7 +32,7 @@ async function seDeconnecter(page) {
     { timeout: 20_000 }).toBe(false);
 }
 
-test("saisie non envoyée sur un poste partagé : mise de côté, puis envoyée par son auteur", async ({ page, context }) => {
+test("saisie non envoyée sur un poste partagé : gardée dans la base de son auteur, puis envoyée à son retour", async ({ page, context }) => {
   const { id } = await lireEleve(ELEVE_HORS_LIGNE.matricule);
   const notesMatiere = async () => (await lireNotes(id)).filter((n) => n.matiere === MATIERE);
   expect(await notesMatiere()).toHaveLength(0);
@@ -58,19 +60,17 @@ test("saisie non envoyée sur un poste partagé : mise de côté, puis envoyée 
   await context.unroute(ecritureNotes);
   await seConnecter(page, COMPTABLE);
 
-  // La saisie de la direction est gardée à part (avec, derrière elle, ce qui
-  // attendait dans la même file : lignes du journal…)…
-  const gardees = await saisiesDeCote(page);
-  expect(gardees.filter((e) => e.table === "notes").map((e) => e.op)).toEqual(["PUT"]);
-  // …et la session du comptable ne l'envoie jamais.
+  // La saisie de la direction reste dans SA base, fermée : rien n'est mis de
+  // côté, et la session du comptable (sa propre base) ne l'envoie jamais.
+  expect(await saisiesDeCote(page)).toEqual([]);
   await page.waitForTimeout(5_000);
   expect(await notesMatiere()).toHaveLength(0);
 
-  // ── La direction revient sur ce poste : sa saisie part ──
+  // ── La direction revient sur ce poste : elle retrouve sa base, sa saisie part ──
   await seDeconnecter(page);
   await seConnecter(page, DIRECTION);
   await expect.poll(async () => (await notesMatiere()).map((n) => Number(n.note)), { timeout: 60_000 }).toEqual([14]);
-  await expect.poll(() => saisiesDeCote(page), { timeout: 15_000 }).toEqual([]);
+  expect(await saisiesDeCote(page)).toEqual([]);
 
   // Une seule note : rien n'est reparti en double.
   await page.waitForTimeout(3_000);
