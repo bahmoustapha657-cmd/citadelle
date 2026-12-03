@@ -12,7 +12,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { AppSchema } from "../src/backend/powersync/schema.js";
-import { ANNEE_TABLES, PERIODE_TABLES, clauseLectureLocale } from "../src/backend/filtres-lecture.js";
+import { ANNEE_TABLES, PERIODE_TABLES, TABLES_ANNEE_EN_COURS, clauseLectureLocale, trancheDansLeMiroir } from "../src/backend/filtres-lecture.js";
 
 const sqlite = await import("node:sqlite").catch(() => null);
 const sansSqlite = !sqlite && "node:sqlite indisponible sur cette version de Node";
@@ -156,4 +156,20 @@ test("toute table du miroir filtrée par année ou par période porte la colonne
     if (PERIODE_TABLES.has(t.name) && !cols.has("periode")) manquantes.push(`${t.name}.periode`);
   }
   assert.deepEqual(manquantes, []);
+});
+
+// Notes : le miroir ne garde que l'année en cours de l'école (règles
+// staff_notes / teacher_notes) ; une école sans année enregistrée les garde
+// toutes. Toute autre tranche se lit sur le serveur (data-supabase.js).
+test("notes : seule l'année en cours est dans le miroir, sauf école sans année", () => {
+  assert.deepEqual([...TABLES_ANNEE_EN_COURS], ["notes"]);
+  for (const t of TABLES_ANNEE_EN_COURS) assert.ok(ANNEE_TABLES.has(t), `${t} : filtrable par année`);
+  assert.equal(trancheDansLeMiroir("notes", "2026-2027", "2026-2027"), true);
+  assert.equal(trancheDansLeMiroir("notes", "2025-2026", "2026-2027"), false, "année close");
+  assert.equal(trancheDansLeMiroir("notes", undefined, "2026-2027"), false, "toutes les années");
+  assert.equal(trancheDansLeMiroir("notes", "2025-2026", null), true, "école sans année : tout est là");
+  assert.equal(trancheDansLeMiroir("notes", undefined, null), true);
+  // Les autres tables gardent toutes leurs années.
+  assert.equal(trancheDansLeMiroir("appreciations", "2025-2026", "2026-2027"), true);
+  assert.equal(trancheDansLeMiroir("paiements", undefined, "2026-2027"), true);
 });

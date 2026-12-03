@@ -15,6 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { AppSchema } from "../src/backend/powersync/schema.js";
+import { TABLES_ANNEE_EN_COURS } from "../src/backend/filtres-lecture.js";
 
 const lire = (nom) => readFileSync(new URL(`../supabase/${nom}`, import.meta.url), "utf8").replace(/\r/g, "");
 const commente = lire("powersync-sync-rules.yaml");
@@ -108,8 +109,10 @@ test("contenu des flux figé (un déplacement de table doit être délibéré)",
   const releve = Object.fromEntries(Object.entries(flux).map(([nom, def]) => [nom, tablesDe(def)]));
   assert.deepEqual(releve, {
     school_data: ["eleves", "classes", "matieres", "enseignants", "emplois", "enseignements", "appreciations", "ecoles", "annonces", "postes"],
-    teacher_notes: ["notes", "absences"],
-    staff_notes: ["notes", "absences"],
+    // Notes en deux requêtes depuis le 2026-12-03 : l'année en cours, ou
+    // toutes celles d'une école sans année enregistrée. Même flux qu'avant.
+    teacher_notes: ["notes", "notes", "absences"],
+    staff_notes: ["notes", "notes", "absences"],
     // paiements (journal des encaissements) ajouté le 2026-10-06 : nouvelle
     // table du miroir, aucune autre ne change de bucket.
     // presences (registre des absences du personnel) ajouté le 2026-10-10.
@@ -129,11 +132,21 @@ test("contenu des flux figé (un déplacement de table doit être délibéré)",
 // ne font que la refléter.
 test("périmètre de chaque compte = celui des anciennes Sync Rules", () => {
   const compte = (condition) => `SELECT ecole_id FROM comptes WHERE user_id = auth.user_id() AND ${condition}`;
+  const staff = compte("role != 'parent' AND role != 'enseignant'");
+  const classesEnseignant = "SELECT ecole_id FROM enseignant_classes WHERE user_id = auth.user_id()";
   const gardes = Object.fromEntries(Object.entries(flux).map(([nom, def]) => [nom, def.ctes]));
   assert.deepEqual(gardes, {
     school_data: { ecole_du_compte: compte("role != 'parent'") },
-    teacher_notes: { sections_enseignant: "SELECT section, ecole_id FROM enseignant_classes WHERE user_id = auth.user_id()" },
-    staff_notes: { ecole_du_compte: compte("role != 'parent' AND role != 'enseignant'") },
+    teacher_notes: {
+      sections_enseignant: "SELECT section, ecole_id FROM enseignant_classes WHERE user_id = auth.user_id()",
+      annee_enseignant: `SELECT json_extract(extra, '$.anneeScolaire') AS annee FROM ecoles WHERE id IN (${classesEnseignant})`,
+      ecole_sans_annee_enseignant: `SELECT id FROM ecoles WHERE id IN (${classesEnseignant}) AND json_extract(extra, '$.anneeScolaire') IS NULL`,
+    },
+    staff_notes: {
+      ecole_du_compte: staff,
+      annee_ecole: `SELECT id AS ecole_id, json_extract(extra, '$.anneeScolaire') AS annee FROM ecoles WHERE id IN (${staff})`,
+      ecole_sans_annee: `SELECT id FROM ecoles WHERE id IN (${staff}) AND json_extract(extra, '$.anneeScolaire') IS NULL`,
+    },
     compta_data: { ecole_du_compte: compte("perm_compta = true") },
     calendrier_data: { ecole_du_compte: compte("perm_calendrier = true") },
     examens_data: { ecole_du_compte: compte("perm_examens = true") },
@@ -143,9 +156,22 @@ test("périmètre de chaque compte = celui des anciennes Sync Rules", () => {
     admin_data: { ecole_du_compte: compte("perm_admin_panel = true") },
   });
 
+  // Notes : année en cours, ou école sans année (voir le test suivant).
+  const NOTES = {
+    teacher_notes: [
+      "SELECT notes.* FROM notes, sections_enseignant AS ec WHERE notes.ecole_id = ec.ecole_id AND notes.section = ec.section AND notes.annee IN annee_enseignant",
+      "SELECT notes.* FROM notes, sections_enseignant AS ec WHERE notes.ecole_id = ec.ecole_id AND notes.section = ec.section AND notes.ecole_id IN ecole_sans_annee_enseignant",
+    ],
+    staff_notes: [
+      "SELECT notes.* FROM notes, annee_ecole AS a WHERE notes.ecole_id = a.ecole_id AND notes.annee = a.annee",
+      "SELECT * FROM notes WHERE ecole_id IN ecole_sans_annee",
+    ],
+  };
   for (const [nom, def] of Object.entries(flux)) {
-    for (const [i, requete] of def.requetes.entries()) {
-      const t = tablesDe(def)[i];
+    const autres = def.requetes.filter((r, i) => !(NOTES[nom] && tablesDe(def)[i] === "notes"));
+    if (NOTES[nom]) assert.deepEqual(def.requetes.filter((r) => !autres.includes(r)), NOTES[nom], nom);
+    for (const requete of autres) {
+      const t = requete.match(/ FROM ([a-z_]+)/)[1];
       // Enseignant : jointure sur le COUPLE (école, section) de chacune de
       // ses lignes d'enseignant_classes — deux `IN` séparés croiseraient
       // écoles et sections.
@@ -154,6 +180,33 @@ test("périmètre de chaque compte = celui des anciennes Sync Rules", () => {
         : `SELECT * FROM ${t} WHERE ${t === "ecoles" ? "id" : "ecole_id"} IN ecole_du_compte`;
       assert.equal(requete, attendue, nom);
     }
+  }
+});
+
+// Le miroir ne garde, des tables de TABLES_ANNEE_EN_COURS, que l'année en
+// cours : l'app lit les autres années sur le serveur (data-supabase.js). Les
+// deux côtés doivent parler de la même table et de la même année — celle que
+// lireAnneeDuMiroir (local-data.js) lit dans la copie locale de l'école.
+test("notes : le miroir ne garde que l'année en cours, comme l'app l'attend", () => {
+  const filtrees = new Set(Object.values(flux).flatMap((def) => def.requetes
+    .filter((r) => /\.annee (IN|=) |sans_annee/.test(r))
+    .map((r) => r.match(/ FROM ([a-z_]+)/)[1])));
+  assert.deepEqual([...filtrees], [...TABLES_ANNEE_EN_COURS]);
+
+  // Chaque requête de notes est filtrée : par l'année, ou école sans année.
+  for (const [nom, def] of Object.entries(flux)) {
+    for (const [i, requete] of def.requetes.entries()) {
+      if (tablesDe(def)[i] !== "notes") continue;
+      assert.match(requete, /notes\.annee (IN annee_enseignant|= a\.annee)|IN ecole_sans_annee/, nom);
+    }
+  }
+  // Même chemin d'année que l'app : ecoles.extra.anneeScolaire.
+  const local = readFileSync(new URL("../src/backend/powersync/local-data.js", import.meta.url), "utf8");
+  assert.match(local, /json_extract\(extra, '\$\.anneeScolaire'\) AS annee FROM ecoles WHERE id = \?/);
+  for (const def of [flux.teacher_notes, flux.staff_notes]) {
+    const annee = Object.values(def.ctes).filter((c) => c.includes("anneeScolaire"));
+    assert.equal(annee.length, 2);
+    for (const c of annee) assert.match(c, /json_extract\(extra, '\$\.anneeScolaire'\)/);
   }
 });
 
