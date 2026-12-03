@@ -116,7 +116,7 @@ export function recalculerFicheSecondaire(salaire, ctx = {}) {
   };
 }
 
-const CHAMPS_SUIVIS = ["montantBrut", "nonExecute", "primeHoraire", "retenueAbsences"];
+const CHAMPS_SUIVIS = ["montantBrut", "nonExecute", "primeHoraire", "revision", "retenueAbsences"];
 export const ficheModifiee = (avant, apres) =>
   CHAMPS_SUIVIS.some((k) => Number(avant[k] || 0) !== Number(apres[k] || 0))
   || (avant.detailAbsences || "") !== (apres.detailAbsences || "");

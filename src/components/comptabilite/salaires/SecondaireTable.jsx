@@ -63,11 +63,13 @@ export function SecondaireTable({ salairesSec, canEdit, readOnly, calcExecute, c
                   <td style={{padding:"7px 10px",textAlign:"right",fontSize:12,border:"1px solid #e8f0e8"}}>{fmtN(calcMontant(s))}</td>
                   <td style={{padding:"7px 10px",textAlign:"right",fontSize:12,color:"#b91c1c",border:"1px solid #e8f0e8"}}>{fmtN(s.bon||0)}</td>
                   <td style={{padding:"7px 10px",textAlign:"right",fontSize:12,color:"#b91c1c",border:"1px solid #e8f0e8"}} title={s.detailAbsences||""}>{Number(s.retenueAbsences||0)?`-${fmtN(s.retenueAbsences)}`:"—"}</td>
-                  <td style={{padding:"4px 6px",textAlign:"center",border:"1px solid #e8f0e8",background:"#fffbeb"}}>
+                  <td style={{padding:"4px 6px",textAlign:"center",border:"1px solid #e8f0e8",background:"#fffbeb"}}
+                    title={Number(s.revisionEdt||0)>0?t("accounting.sal.revisionEdt",{amount:fmtN(s.revisionEdt)}):""}>
                     {canEdit
                       ?<input type="number" value={s.revision||0} onChange={e=>modS({...s,revision:Number(e.target.value)})}
                         style={{width:80,border:"1px solid #fbbf24",borderRadius:5,padding:"3px 5px",fontSize:11,textAlign:"right"}}/>
                       :<span style={{fontSize:12}}>{fmtN(s.revision||0)}</span>}
+                    {Number(s.revisionEdt||0)>0&&<div style={{fontSize:9,color:"#9a3412",marginTop:2,whiteSpace:"nowrap"}}>📝 {fmtN(s.revisionEdt)}</div>}
                   </td>
                   <td style={{padding:"7px 10px",textAlign:"right",fontWeight:800,fontSize:13,color:C.greenDk,background:"#eaf4e0",border:"1px solid #b0c4d8"}}>{fmtN(calcNet(s))}</td>
                   <td

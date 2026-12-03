@@ -2,7 +2,7 @@
 
 import type { Teacher, Person, SalaryRecord, SalaryTotals } from "./types";
 import { normalizeText, stripLegacyTeacherSuffix, normalizeSalaryName } from "./names";
-import { getSalaryMontantBrut, getSalaryNet, getForfaitNet, getRetenueAbsences, hasFifthWeekApplied } from "./records";
+import { getSalaryMontantBrut, getSalaryNet, getForfaitNet, getRetenueAbsences, getRevisionManuelle, hasFifthWeekApplied } from "./records";
 
 export type MissingSalaryProfilesOptions = {
   ensCollege?: Teacher[];
@@ -37,12 +37,25 @@ export function getMissingSalaryProfiles({
   return { secMissing, primMissing, persMissing };
 }
 
+// Colonne « Révision » d'une fiche recalculée : la part saisie à la main est
+// gardée, la part des créneaux de révision de l'EDT est remplacée par la
+// nouvelle. Sans créneau de révision (avant comme après), rien ne change.
+function mergeRevision(existingSalary: SalaryRecord, computedSalary: SalaryRecord): number {
+  const avant = Number(existingSalary.revision || 0);
+  if (computedSalary.revisionEdt === undefined) return avant;
+  const edtAvant = Number(existingSalary.revisionEdt || 0);
+  const edt = Number(computedSalary.revisionEdt || 0);
+  if (edt === 0 && edtAvant === 0) return avant;
+  // Une baisse faite à la main ne peut pas rendre la révision négative.
+  return Math.max(0, getRevisionManuelle(existingSalary) + edt);
+}
+
 export function mergeSalaryWithManualFields(existingSalary: SalaryRecord = {}, computedSalary: SalaryRecord = {}): SalaryRecord {
   return {
     ...existingSalary,
     ...computedSalary,
     bon: Number(existingSalary.bon || 0),
-    revision: Number(existingSalary.revision || 0),
+    revision: mergeRevision(existingSalary, computedSalary),
     retenueAbsences: Number(existingSalary.retenueAbsences || 0),
     detailAbsences: existingSalary.detailAbsences || "",
   };
@@ -141,15 +154,16 @@ export function findExistingSalaryDuplicates(salaries: SalaryRecord[] = []): Map
 }
 
 // Choisit la fiche à conserver dans un groupe de doublons. Priorité :
-//   1. Une fiche avec saisie manuelle (bon ou revision > 0) — ne pas
-//      perdre le travail du comptable.
+//   1. Une fiche avec saisie manuelle (bon, révision ajoutée à la main ou
+//      retenue) — ne pas perdre le travail du comptable. La révision
+//      venue des créneaux de l'EDT n'est pas une saisie.
 //   2. Sinon la fiche la plus récente (updatedAt > createdAt > 0).
 //   3. Sinon la première (stable, déterministe).
 export function pickBestSalaryFromGroup(group: SalaryRecord[] = []): SalaryRecord | null {
   if (group.length === 0) return null;
   if (group.length === 1) return group[0];
   const withManual = group.filter(
-    (s) => Number(s.bon || 0) > 0 || Number(s.revision || 0) > 0 || Number(s.retenueAbsences || 0) > 0,
+    (s) => Number(s.bon || 0) > 0 || getRevisionManuelle(s) > 0 || Number(s.retenueAbsences || 0) > 0,
   );
   const pool = withManual.length > 0 ? withManual : group;
   return [...pool].sort((a, b) => {

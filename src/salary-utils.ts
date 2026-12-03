@@ -37,6 +37,8 @@ export {
   getTeacherAbsenceHours,
   getTeacherAbsenceAmount,
   getWeightedPrimeHoraire,
+  isRevisionSlot,
+  splitTeachingEntriesByRevision,
   getFifthWeekDays,
 } from "./salary/schedule";
 
@@ -46,6 +48,7 @@ export {
   getSalaryNet,
   getForfaitNet,
   getRetenueAbsences,
+  getRevisionManuelle,
   hasFifthWeekApplied,
   buildSecondarySalaryObservation,
   buildSecondarySalaryRecord,

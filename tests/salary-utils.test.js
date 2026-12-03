@@ -133,8 +133,11 @@ test("salary record builders keep business rules outside the UI", () => {
 
   assert.equal(secondary.section, "Secondaire");
   assert.equal(secondary.nom, "Aminata Diallo");
-  assert.equal(secondary.cinqSem, 2);
+  // Le vendredi est un créneau de révision : sa 5ᵉ semaine va dans la révision.
+  assert.equal(secondary.cinqSem, 0);
   assert.equal(secondary.nonExecute, 2);
+  assert.equal(secondary.montantBrut, 180000);
+  assert.equal(secondary.revisionEdt, 350000);
   assert.equal(secondary.primesVariables, true);
   assert.match(secondary.observation, /Prime pondérée par classe/);
 
@@ -230,7 +233,7 @@ test("getFifthWeekDays detects fifth weekdays inside the school year calendar", 
 
 test("SALARY_ALGO_VERSION est un entier ≥ 1", () => {
   assert.equal(typeof SALARY_ALGO_VERSION, "number");
-  assert.equal(SALARY_ALGO_VERSION, 1);
+  assert.equal(SALARY_ALGO_VERSION, 2);
 });
 
 test("buildSecondarySalaryRecord stocke algoVersion + paramSnapshot pour reproductibilité", () => {

@@ -28,7 +28,8 @@ async function upsertSalaire(salaireCalcule, { resync, annee, trouverExistant, n
     await modS(mergeSalaryWithManualFields(existant, salaireCalcule));
     return { cree: 0, resync: 1 };
   }
-  const record = { ...salaireCalcule, bon: 0, revision: 0, annee };
+  // Révision d'une nouvelle fiche : celle des créneaux de révision de l'EDT.
+  const record = { ...salaireCalcule, bon: 0, revision: Number(salaireCalcule.revisionEdt || 0), annee };
   const ref = await ajS(record);
   noterCree(record, ref);
   return { cree: 1, resync: 0 };

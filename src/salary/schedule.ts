@@ -18,6 +18,12 @@ export function getTeacherScheduleSlots(emplois: ScheduleSlot[] = [], teacher: T
   return emplois.filter((slot) => matchesTeacherName(slot.enseignant, teacher));
 }
 
+// Créneau « 📝 Révision » de l'emploi du temps : payé à part, colonne
+// « Révision » de l'état de salaire (pas dans le volume horaire des cours).
+export function isRevisionSlot(slot: ScheduleSlot = {}): boolean {
+  return slot.type === "revision";
+}
+
 export function getSlotPrimeForTeacher(teacher: Teacher = {}, slot: ScheduleSlot = {}, primeDefaut: number | string = 0): number {
   if (slot.type === "revision" && slot.primeRevision) return Number(slot.primeRevision);
 
@@ -122,6 +128,19 @@ function findTeachingEntrySlot(entry: TeachingEntry = {}, teacherSlots: Schedule
   }
 
   return null;
+}
+
+// Sépare les entrées d'Enseignements selon le créneau retrouvé : une heure
+// « Absent » sur un créneau de révision se retire de la révision, pas des
+// cours. Une entrée sans créneau reconnu reste du côté des cours.
+export function splitTeachingEntriesByRevision(enseignements: TeachingEntry[] = [], teacherSlots: ScheduleSlot[] = []): { cours: TeachingEntry[]; revision: TeachingEntry[] } {
+  const cours: TeachingEntry[] = [];
+  const revision: TeachingEntry[] = [];
+  enseignements.forEach((entry) => {
+    const slot = findTeachingEntrySlot(entry, teacherSlots);
+    (slot && isRevisionSlot(slot) ? revision : cours).push(entry);
+  });
+  return { cours, revision };
 }
 
 export function getTeacherAbsenceHours(enseignements: TeachingEntry[] = [], teacher: Teacher = {}, teacherSlots: ScheduleSlot[] = []): number {
