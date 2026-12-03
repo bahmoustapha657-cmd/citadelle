@@ -3935,6 +3935,35 @@
     "docSupprime": "Deleted document — {{collection}} · id {{id}}",
     "nonCapture": "Content not captured (document unknown at the time of deletion).",
     "donneeRefusee": "Rejected data — {{table}}",
-    "motif": "Reason: {{motif}}"
+    "motif": "Reason: {{motif}}",
+    "impression": {
+      "imprimerListe": "Print the list ({{n}})",
+      "imprimerSelection": "Print the selection ({{n}})",
+      "astuce": "Tick actions to print only those.",
+      "cocherListe": "Tick the whole list ({{n}})",
+      "decocher": "Untick all ({{n}})",
+      "cocherLigne": "Choose this action for printing",
+      "avecDetails": "Include the details of deletions and rejections",
+      "confirmerGros": "Print {{n}} actions? The document will run to many pages.",
+      "titre": "ACTION HISTORY",
+      "colN": "No.",
+      "colHeure": "Time",
+      "colCategorie": "Category",
+      "colAction": "Action",
+      "colDetails": "Details",
+      "colPar": "By",
+      "nbActions": "{{n}} action(s)",
+      "noteListe": "{{n}} action(s), most recent first.",
+      "noteSelection": "Selection of {{n}} action(s), most recent first.",
+      "perimetreSelection": "Actions chosen one by one",
+      "perimetreCategorie": "Category: {{categorie}}",
+      "perimetrePersonne": "Person: {{personne}}",
+      "periodeDuAu": "From {{du}} to {{au}}",
+      "periodeDepuis": "Since {{du}}",
+      "periodeJusquau": "Until {{au}}",
+      "perimetreRecherche": "Search: “{{recherche}}”",
+      "imprimeLe": "Printed on {{date}}",
+      "visa": "Approved by the Management"
+    }
   }
 }

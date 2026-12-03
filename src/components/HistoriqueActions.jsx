@@ -1,12 +1,14 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SchoolContext } from "../contexts/SchoolContext";
 import { useFirestore } from "../hooks/useFirestore";
 import { localeCourante } from "../i18n";
 import { C } from "../constants";
+import { imprimerHistorique, perimetreHistorique } from "../reports/historique-actions";
 import { Btn, Card, Chargement } from "./ui";
 import { HistoriqueLigne } from "./historique/HistoriqueLigne";
 import {
-  CATEGORIES, auteursDe, compterParCategorie, filtrerHistorique, grouperParJour, jourLocal, preparerHistorique,
+  CATEGORIES, auteursDe, compterParCategorie, filtrerHistorique, grouperParJour, jourLocal, lignesCochees, preparerHistorique,
 } from "./historique/historique-categories";
 
 // ══════════════════════════════════════════════════════════════
@@ -14,10 +16,15 @@ import {
 //  suppressions, connexions…) avec recherche, personne et période.
 //  Tout le journal est lu ; l'écran en affiche 100 à la fois, et
 //  « Afficher plus » / « Tout afficher » donnent accès au reste.
+//  Impression : la liste affichée (toutes ses lignes), ou les seules
+//  lignes cochées (reports/historique-actions.js).
 //  Logique : historique/historique-categories.js.
 // ══════════════════════════════════════════════════════════════
 
 const PAR_PAGE = 100;
+// Au-delà, l'impression de toute la liste demande confirmation : des
+// dizaines de pages.
+const IMPRESSION_LOURDE = 1000;
 
 const puce = (actif) => ({
   padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
@@ -43,6 +50,7 @@ function libelleJour(jour, t) {
 
 function HistoriqueActions() {
   const { t } = useTranslation();
+  const { schoolInfo } = useContext(SchoolContext);
   const { items, chargement } = useFirestore("historique");
   const [categorie, setCategorie] = useState("tout");
   const [recherche, setRecherche] = useState("");
@@ -51,6 +59,10 @@ function HistoriqueActions() {
   const [au, setAu] = useState("");
   const [limite, setLimite] = useState(PAR_PAGE);
   const [ouvert, setOuvert] = useState(null); // _id de la ligne dépliée
+  // Lignes cochées pour l'impression : gardées quand on change de catégorie
+  // ou de filtre, pour composer une sélection venue de plusieurs endroits.
+  const [coches, setCoches] = useState(() => new Set());
+  const [avecDetails, setAvecDetails] = useState(true);
 
   const lignes = useMemo(() => preparerHistorique(items), [items]);
   const auteurs = useMemo(() => auteursDe(lignes), [lignes]);
@@ -71,6 +83,26 @@ function HistoriqueActions() {
   // Catégories vides masquées (sauf celle choisie) : une puce « 0 » ne sert à rien.
   const puces = CATEGORIES.filter((c) => nombres[c.id] > 0 || c.id === categorie);
   const restantes = visibles.length - Math.min(limite, visibles.length);
+
+  // Une ligne sans _id (très ancienne) ne peut pas être cochée.
+  const basculerCoche = (id) => setCoches((avant) => {
+    const apres = new Set(avant);
+    if (apres.has(id)) apres.delete(id); else apres.add(id);
+    return apres;
+  });
+  const cocherListe = () => setCoches((avant) => new Set([...avant, ...visibles.map((l) => l.h._id).filter(Boolean)]));
+  const imprimerListe = () => {
+    if (visibles.length > IMPRESSION_LOURDE && !window.confirm(t("historiqueActions.impression.confirmerGros", { n: visibles.length }))) return;
+    imprimerHistorique(visibles, {
+      schoolInfo, avecDetails, perimetre: perimetreHistorique({ categorie, auteur, du, au, recherche }),
+    });
+  };
+  // Ce que la sélection imprimera vraiment (une ligne cochée disparue du
+  // journal n'y compte plus).
+  const cochees = useMemo(() => lignesCochees(lignes, coches), [lignes, coches]);
+  const imprimerSelection = () => imprimerHistorique(cochees, {
+    schoolInfo, avecDetails, selection: true, perimetre: perimetreHistorique({ selection: true }),
+  });
 
   return (
     <div style={{ padding: "22px 26px", maxWidth: 980, textAlign: "start" }}>
@@ -112,6 +144,36 @@ function HistoriqueActions() {
         ))}
       </div>
 
+      {!chargement && lignes.length > 0 && (
+        <div style={{
+          display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12, padding: "9px 12px",
+          border: "1px dashed var(--lc-border, #cbd5e1)", borderRadius: 10,
+        }}>
+          <Btn sm onClick={imprimerListe} disabled={visibles.length === 0}>
+            🖨️ {t("historiqueActions.impression.imprimerListe", { n: visibles.length })}
+          </Btn>
+          {cochees.length > 0 ? (
+            <>
+              <Btn sm v="vert" onClick={imprimerSelection}>
+                🖨️ {t("historiqueActions.impression.imprimerSelection", { n: cochees.length })}
+              </Btn>
+              <Btn sm v="ghost" onClick={() => setCoches(new Set())}>
+                {t("historiqueActions.impression.decocher", { n: cochees.length })}
+              </Btn>
+            </>
+          ) : (
+            <span style={{ fontSize: 11, color: "#64748b" }}>{t("historiqueActions.impression.astuce")}</span>
+          )}
+          {visibles.length > 0 && (
+            <Btn sm v="ghost" onClick={cocherListe}>☑ {t("historiqueActions.impression.cocherListe", { n: visibles.length })}</Btn>
+          )}
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569", cursor: "pointer", marginInlineStart: "auto" }}>
+            <input type="checkbox" checked={avecDetails} onChange={(e) => setAvecDetails(e.target.checked)} style={{ accentColor: C.blue }} />
+            {t("historiqueActions.impression.avecDetails")}
+          </label>
+        </div>
+      )}
+
       {chargement ? <Chargement type="liste" rows={6} /> : visibles.length === 0 ? (
         <Card style={{ padding: "22px 20px", textAlign: "center" }}>
           <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
@@ -145,6 +207,7 @@ function HistoriqueActions() {
                   return (
                     <HistoriqueLigne key={id} ligne={ligne} ouvert={ouvert === id}
                       basculer={() => setOuvert(ouvert === id ? null : id)}
+                      coche={coches.has(ligne.h._id)} cocher={ligne.h._id ? () => basculerCoche(ligne.h._id) : undefined}
                       libelleCategorie={categorie === "tout" ? libelle(ligne.categorie) : ""} />
                   );
                 })}
