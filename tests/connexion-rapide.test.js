@@ -38,8 +38,6 @@ function raz() {
     getSession: async () => ({ data: { session: session() }, error: null }),
     ligne: LIGNE,
     reseauCoupe: false,
-    // Saisies non envoyées de l'autre compte impossibles à mettre de côté.
-    purgeImpossible: false,
     // Révocation de session retenue (déconnexion lente) ; ordre des appels d'auth.
     revocation: null,
     ordre: [],
@@ -105,13 +103,12 @@ async function monter() {
     },
   });
   mock.module(url("../src/backend/powersync/tables.js"), { namedExports: { powerSyncConfigured: true } });
+  // Une base locale par compte : la connexion n'a plus rien à vider. Le
+  // moteur réel n'est jamais chargé ; toute purge serait notée.
   mock.module(url("../src/backend/powersync/client.js"), {
     namedExports: {
-      effacerMiroir: async () => {
-        etat.appels.push("effacerMiroir");
-        if (etat.purgeImpossible) throw Object.assign(new Error("miroir gardé"), { code: "saisies-non-gardees" });
-        stock.delete("LC_powersync_proprietaire");
-      },
+      synchroOuverte: () => false,
+      getPowerSync: () => { etat.appels.push("getPowerSync"); return {}; },
     },
   });
   return import("../src/backend/auth-supabase.js");
@@ -231,35 +228,22 @@ test("connexion sur réseau faible", { skip: ignore }, async (t) => {
     assert.equal(JSON.parse(stock.get("LC_compte_session")).premiereCo, false);
   });
 
-  await t.test("connexion d'un autre compte sur l'appareil : miroir purgé AVANT l'ouverture", async () => {
+  await t.test("connexion d'un autre compte sur l'appareil : rien n'est vidé, il ouvre sa propre base", async () => {
     raz();
     stock.set("LC_powersync_proprietaire", "u0");
     const r = await ecoleLogin({ login: "dg", mdp: "x", schoolId: "citadelle" });
     assert.equal(r.ok, true);
-    assert.deepEqual(etat.appels, ["effacerMiroir"]);
+    assert.deepEqual(etat.appels, []);
     assert.ok(stock.has("LC_compte_session"), "compte mémorisé pour le prochain démarrage");
   });
 
-  await t.test("saisies de l'autre compte impossibles à mettre de côté : connexion refusée, rien d'effacé", async () => {
-    raz();
-    stock.set("LC_powersync_proprietaire", "u0");
-    etat.purgeImpossible = true;
-    const r = await ecoleLogin({ login: "dg", mdp: "x", schoolId: "citadelle" });
-    assert.equal(r.ok, false);
-    assert.match(r.data.error, /autre compte/);
-    assert.deepEqual(etat.appels, ["effacerMiroir", "signOut"]);
-    assert.equal(stock.get("LC_powersync_proprietaire"), "u0", "miroir toujours à l'autre compte");
-    assert.equal(stock.has("LC_compte_session"), false, "rien de mémorisé");
-  });
-
-  await t.test("même cas au démarrage (session déjà ouverte) : écran de connexion", async () => {
+  await t.test("même cas au démarrage (session déjà ouverte) : l'app s'ouvre", async () => {
     raz(); memoriser();
     stock.set("LC_powersync_proprietaire", "u0");
-    etat.purgeImpossible = true;
     const { recus, cb } = suivre();
     await watchAuthState(cb); await tic();
-    assert.deepEqual(recus, [null]);
-    assert.ok(etat.appels.includes("signOut"));
+    assert.deepEqual(recus, [COMPTE]);
+    assert.equal(etat.appels.includes("signOut"), false);
   });
 
   await t.test("connexion pendant une déconnexion lente : la révocation passe AVANT, pas sur la nouvelle session", async () => {
@@ -299,13 +283,5 @@ test("connexion sur réseau faible", { skip: ignore }, async (t) => {
     await signOut();
     assert.deepEqual(etat.portees, ["local"], "le PC reste connecté quand on se déconnecte du téléphone");
     assert.equal(stock.has("LC_compte_session"), false);
-  });
-
-  await t.test("connexion refusée sur l'appareil : les autres appareils restent connectés", async () => {
-    raz();
-    stock.set("LC_powersync_proprietaire", "u0");
-    etat.purgeImpossible = true;
-    await ecoleLogin({ login: "dg", mdp: "x", schoolId: "citadelle" });
-    assert.deepEqual(etat.portees, ["local"]);
   });
 });

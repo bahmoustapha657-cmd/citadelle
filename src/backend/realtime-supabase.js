@@ -171,9 +171,9 @@ export function surveillerTable(schoolCode, table, onChange) {
   if (powerSyncConfigured && estCouvertHorsLigne(table)) {
     let annule = false;
     let detacher = null;
-    import("./powersync/client").then(({ getPowerSync }) => {
+    import("./powersync/client").then(({ surBaseLocale }) => {
       if (annule) return;
-      detacher = getPowerSync().onChangeWithCallback({ onChange: () => onChange() }, { tables: [table] });
+      detacher = surBaseLocale((base) => base.onChangeWithCallback({ onChange: () => onChange() }, { tables: [table] }));
     }).catch(() => { /* miroir indisponible : pas de mise à jour instantanée */ });
     return () => { annule = true; detacher?.(); };
   }

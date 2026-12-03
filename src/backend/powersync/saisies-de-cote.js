@@ -1,25 +1,21 @@
 // ── Saisies hors ligne mises de côté ────────────────────────────────────────
-// Le miroir PowerSync est vidé quand un AUTRE compte se connecte sur
-// l'appareil (proprietaire.js), et sa file d'envoi partait avec lui : les
-// saisies faites hors ligne par le compte précédent, pas encore envoyées,
-// étaient perdues sans trace. Cas typique : le comptable encaisse sans
+// Du temps où l'appareil n'avait qu'UN miroir PowerSync, il était vidé quand
+// un AUTRE compte s'y connectait. Les saisies du compte précédent pas encore
+// envoyées étaient alors MISES DE CÔTÉ ici, au nom de leur auteur, et
+// renvoyées quand il se reconnectait sur l'appareil, avec SA session
+// (connector.js) : la RLS juge chaque écriture au nom de celui qui l'a faite,
+// jamais au nom du compte suivant. Cas typique : le comptable encaisse sans
 // réseau, se déconnecte, puis le directeur se connecte sur le même poste.
 //
-// Elles sont désormais MISES DE CÔTÉ avant la purge, au nom de leur auteur,
-// et renvoyées quand il se reconnecte sur cet appareil, avec SA session
-// (connector.js) : la RLS juge chaque écriture au nom de celui qui l'a faite,
-// jamais au nom du compte suivant.
+// Chaque compte a désormais sa propre base (proprietaire.js) : ses saisies
+// restent dans SA file d'envoi et plus rien n'est mis de côté. Ce module
+// renvoie encore celles qu'une version précédente a gardées.
 //
 // localStorage : il survit au rechargement et aux mises à jour (le service
 // worker supprime les caches qu'il ne connaît pas), et il est protégé avec
 // le reste par protegerDonneesLocales(). Module sans dépendance, testé seul.
 
 const CLE = "LC_saisies_de_cote";
-
-// Code de l'erreur levée quand le miroir garde des saisies non envoyées qui
-// n'ont pas pu être mises de côté (stockage plein ou indisponible) : il n'est
-// alors PAS vidé, et l'autre compte ne doit pas ouvrir l'app sur l'appareil.
-export const SAISIES_NON_GARDEES = "saisies-non-gardees";
 
 function lireTout() {
   try {
