@@ -3956,6 +3956,35 @@
     "docSupprime": "Document supprimé — {{collection}} · id {{id}}",
     "nonCapture": "Contenu non capturé (document inconnu au moment de la suppression).",
     "donneeRefusee": "Donnée refusée — {{table}}",
-    "motif": "Motif : {{motif}}"
+    "motif": "Motif : {{motif}}",
+    "impression": {
+      "imprimerListe": "Imprimer la liste ({{n}})",
+      "imprimerSelection": "Imprimer la sélection ({{n}})",
+      "astuce": "Cochez des actions pour n'imprimer qu'elles.",
+      "cocherListe": "Cocher toute la liste ({{n}})",
+      "decocher": "Tout décocher ({{n}})",
+      "cocherLigne": "Choisir cette action pour l'imprimer",
+      "avecDetails": "Joindre le détail des suppressions et refus",
+      "confirmerGros": "Imprimer {{n}} actions ? Le document comptera de nombreuses pages.",
+      "titre": "HISTORIQUE DES ACTIONS",
+      "colN": "N°",
+      "colHeure": "Heure",
+      "colCategorie": "Catégorie",
+      "colAction": "Action",
+      "colDetails": "Détails",
+      "colPar": "Par",
+      "nbActions": "{{n}} action(s)",
+      "noteListe": "{{n}} action(s), des plus récentes aux plus anciennes.",
+      "noteSelection": "Sélection de {{n}} action(s), des plus récentes aux plus anciennes.",
+      "perimetreSelection": "Actions choisies une à une",
+      "perimetreCategorie": "Catégorie : {{categorie}}",
+      "perimetrePersonne": "Personne : {{personne}}",
+      "periodeDuAu": "Du {{du}} au {{au}}",
+      "periodeDepuis": "Depuis le {{du}}",
+      "periodeJusquau": "Jusqu'au {{au}}",
+      "perimetreRecherche": "Recherche : « {{recherche}} »",
+      "imprimeLe": "Imprimé le {{date}}",
+      "visa": "Visa de la Direction"
+    }
   }
 }

@@ -122,6 +122,41 @@ export function auteursDe(lignes = []) {
     .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom, "fr"));
 }
 
+// Valeur d'un champ du détail (document supprimé, donnée refusée), lisible à
+// l'écran comme sur papier : objets imbriqués → JSON court.
+export function valeurLisible(valeur) {
+  if (valeur === null || valeur === undefined || valeur === "") return "—";
+  if (typeof valeur === "object") {
+    const json = JSON.stringify(valeur);
+    return json.length > 220 ? json.slice(0, 220) + "…" : json;
+  }
+  return String(valeur);
+}
+
+// Ce qu'une ligne a à déplier : le document supprimé, ou la donnée refusée
+// et son motif. null pour une ligne sans détail — dont les lignes de renvoi
+// (« Note renvoyée et enregistrée », a-renvoyer.js), qui portent un `refus`
+// sans motif ni donnée : tout est déjà dans leurs détails.
+export function detailDe(h = {}) {
+  if (h.suppression) {
+    return {
+      genre: "suppression", collection: h.suppression.collection || "?", id: h.suppression.docId || "?",
+      donnees: h.suppression.donnees || {},
+    };
+  }
+  if (h.refus && typeof h.refus === "object" && (h.refus.motif || h.refus.donnees)) {
+    return { genre: "refus", table: h.refus.table || "?", motif: h.refus.motif || "", donnees: h.refus.donnees || {} };
+  }
+  return null;
+}
+
+// Les lignes à imprimer parmi toutes : celles cochées (`ids`), dans l'ordre
+// du journal (les plus récentes d'abord), quels que soient les filtres
+// affichés au moment de l'impression.
+export function lignesCochees(lignes = [], ids = new Set()) {
+  return lignes.filter((l) => ids.has(l.h._id));
+}
+
 // Lignes déjà triées → blocs par jour, dans le même ordre.
 export function grouperParJour(lignes = []) {
   const blocs = [];

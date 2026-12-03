@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  auteursDe, categorieDe, compterParCategorie, filtrerHistorique, grouperParJour, horodatage, jourLocal, preparerHistorique,
+  auteursDe, categorieDe, compterParCategorie, detailDe, filtrerHistorique, grouperParJour, horodatage, jourLocal,
+  lignesCochees, preparerHistorique, valeurLisible,
 } from "../src/components/historique/historique-categories.js";
 
 // Heures LOCALES : le test ne dépend pas du fuseau de la machine.
@@ -32,6 +33,7 @@ test("chaque libellé du journal trouve sa catégorie", () => {
     "Suppression — Élève (Collège)": "suppressions",
     "Élève retiré par l'enseignant": "suppressions",
     "Élèves inscrits": "eleves",
+    "Élève inscrit": "eleves",
     "Réintégration d'un élève": "eleves",
     "Passage Primaire → Collège": "eleves",
     "Signalement de départ refusé par la comptabilité": "eleves",
@@ -127,4 +129,28 @@ test("blocs par jour dans l'ordre des lignes", () => {
   assert.deepEqual(blocs.map((b) => [b.jour, b.lignes.length]), [
     ["2026-12-03", 2], ["2026-12-02", 2], ["2026-12-01", 2],
   ]);
+});
+
+test("détail d'une ligne : document supprimé, donnée refusée, ou rien", () => {
+  assert.deepEqual(detailDe(JOURNAL[2]), { genre: "suppression", collection: "recettes", id: "r9", donnees: { montant: 5000 } });
+  assert.deepEqual(detailDe({ refus: { table: "notes", motif: "hors périmètre", donnees: { note: 12 } } }),
+    { genre: "refus", table: "notes", motif: "hors périmètre", donnees: { note: 12 } });
+  // Ligne de renvoi : un `refus` sans motif ni donnée, rien à déplier.
+  assert.equal(detailDe({ refus: { table: "notes", renvoi: "acceptee" } }), null);
+  assert.equal(detailDe(JOURNAL[0]), null);
+});
+
+test("valeur lisible d'un champ", () => {
+  assert.equal(valeurLisible(""), "—");
+  assert.equal(valeurLisible(null), "—");
+  assert.equal(valeurLisible(0), "0");
+  assert.equal(valeurLisible({ a: 1 }), "{\"a\":1}");
+  assert.ok(valeurLisible({ x: "y".repeat(400) }).endsWith("…"));
+});
+
+test("lignes cochées : dans l'ordre du journal, quels que soient les filtres", () => {
+  const lignes = preparerHistorique(JOURNAL);
+  // Cochées depuis deux catégories différentes, dans le désordre.
+  assert.deepEqual(lignesCochees(lignes, new Set(["c1", "s1", "inconnue"])).map((l) => l.h._id), ["s1", "c1"]);
+  assert.deepEqual(lignesCochees(lignes, new Set()), []);
 });

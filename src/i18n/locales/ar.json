@@ -3956,6 +3956,35 @@
     "docSupprime": "مستند محذوف — {{collection}} · المعرف {{id}}",
     "nonCapture": "لم يتم حفظ المحتوى (المستند غير معروف وقت الحذف).",
     "donneeRefusee": "بيانات مرفوضة — {{table}}",
-    "motif": "السبب: {{motif}}"
+    "motif": "السبب: {{motif}}",
+    "impression": {
+      "imprimerListe": "طباعة القائمة ({{n}})",
+      "imprimerSelection": "طباعة المحدد ({{n}})",
+      "astuce": "حدد الإجراءات لطباعتها وحدها.",
+      "cocherListe": "تحديد القائمة كلها ({{n}})",
+      "decocher": "إلغاء تحديد الكل ({{n}})",
+      "cocherLigne": "اختيار هذا الإجراء للطباعة",
+      "avecDetails": "إرفاق تفاصيل عمليات الحذف والرفض",
+      "confirmerGros": "طباعة {{n}} إجراء؟ سيتكون المستند من صفحات كثيرة.",
+      "titre": "سجل الإجراءات",
+      "colN": "الرقم",
+      "colHeure": "الساعة",
+      "colCategorie": "الفئة",
+      "colAction": "الإجراء",
+      "colDetails": "التفاصيل",
+      "colPar": "بواسطة",
+      "nbActions": "{{n}} إجراء",
+      "noteListe": "{{n}} إجراء، من الأحدث إلى الأقدم.",
+      "noteSelection": "تحديد {{n}} إجراء، من الأحدث إلى الأقدم.",
+      "perimetreSelection": "إجراءات مختارة واحدًا تلو الآخر",
+      "perimetreCategorie": "الفئة: {{categorie}}",
+      "perimetrePersonne": "الشخص: {{personne}}",
+      "periodeDuAu": "من {{du}} إلى {{au}}",
+      "periodeDepuis": "منذ {{du}}",
+      "periodeJusquau": "حتى {{au}}",
+      "perimetreRecherche": "البحث: «{{recherche}}»",
+      "imprimeLe": "طُبع في {{date}}",
+      "visa": "تأشيرة الإدارة"
+    }
   }
 }

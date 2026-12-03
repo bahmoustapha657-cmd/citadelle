@@ -2,21 +2,12 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { localeCourante } from "../../i18n";
 import { C } from "../../constants";
-import { ICONES } from "./historique-categories";
+import { ICONES, detailDe, valeurLisible } from "./historique-categories";
 
 // Une ligne de l'historique. Les traces de suppression embarquent le document
 // supprimé (champ `suppression`), celles d'un refus du serveur la donnée
 // refusée et son motif (champ `refus`) : cliquer sur la ligne déplie le tout.
-
-// Valeur de champ lisible (objets imbriqués → JSON court).
-function valeurLisible(valeur) {
-  if (valeur === null || valeur === undefined || valeur === "") return "—";
-  if (typeof valeur === "object") {
-    const json = JSON.stringify(valeur);
-    return json.length > 220 ? json.slice(0, 220) + "…" : json;
-  }
-  return String(valeur);
-}
+// La case à cocher choisit la ligne pour l'impression.
 
 function Champs({ donnees }) {
   const { t } = useTranslation();
@@ -43,25 +34,25 @@ const titreDetail = {
   fontSize: 11, fontWeight: 800, color: "#b91c1c", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8,
 };
 
-function Detail({ h }) {
+function Detail({ detail }) {
   const { t } = useTranslation();
-  if (h.suppression) {
+  if (detail.genre === "suppression") {
     return (
       <div style={cadreDetail}>
         <div style={titreDetail}>
-          🗑 {t("historiqueActions.docSupprime", { collection: h.suppression.collection, id: h.suppression.docId })}
+          🗑 {t("historiqueActions.docSupprime", { collection: detail.collection, id: detail.id })}
         </div>
-        <Champs donnees={h.suppression.donnees} />
+        <Champs donnees={detail.donnees} />
       </div>
     );
   }
   return (
     <div style={cadreDetail}>
-      <div style={titreDetail}>⛔ {t("historiqueActions.donneeRefusee", { table: h.refus.table || "?" })}</div>
-      {h.refus.motif && (
-        <div style={{ fontSize: 12, color: "#7f1d1d", marginBottom: 8 }}>{t("historiqueActions.motif", { motif: h.refus.motif })}</div>
+      <div style={titreDetail}>⛔ {t("historiqueActions.donneeRefusee", { table: detail.table })}</div>
+      {detail.motif && (
+        <div style={{ fontSize: 12, color: "#7f1d1d", marginBottom: 8 }}>{t("historiqueActions.motif", { motif: detail.motif })}</div>
       )}
-      <Champs donnees={h.refus.donnees} />
+      <Champs donnees={detail.donnees} />
     </div>
   );
 }
@@ -70,21 +61,26 @@ const heure = (ts) => (ts ? new Date(ts).toLocaleTimeString(localeCourante(), { 
 
 // `libelleCategorie` : affiché seulement dans la vue « Tout », où les
 // catégories se mêlent.
-export function HistoriqueLigne({ ligne, ouvert, basculer, libelleCategorie }) {
+export function HistoriqueLigne({ ligne, ouvert, basculer, libelleCategorie, coche, cocher }) {
   const { t } = useTranslation();
   const { h, ts, categorie } = ligne;
-  // Une ligne de renvoi (« Note renvoyée et enregistrée », a-renvoyer.js)
-  // porte un `refus` sans motif ni donnée : tout est déjà dans ses détails.
-  const detaillable = !!(h.suppression || (h.refus && (h.refus.motif || h.refus.donnees)));
+  const detail = detailDe(h);
   const rouge = categorie === "suppressions" || categorie === "refus";
   return (
     <div
-      onClick={detaillable ? basculer : undefined}
+      onClick={detail ? basculer : undefined}
       style={{
-        padding: "11px 18px", borderBottom: "1px solid #f1f5f9", cursor: detaillable ? "pointer" : "default",
-        background: ouvert ? "#fef2f2" : "transparent",
+        padding: "11px 18px", borderBottom: "1px solid #f1f5f9", cursor: detail ? "pointer" : "default",
+        background: ouvert ? "#fef2f2" : coche ? "rgba(59,130,246,0.07)" : "transparent",
       }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+        {/* La case ne déplie pas la ligne : son clic s'arrête à elle. Une
+            ligne sans identifiant (très ancienne) ne se coche pas. */}
+        {cocher ? (
+          <input type="checkbox" checked={!!coche} onChange={cocher} onClick={(e) => e.stopPropagation()}
+            aria-label={t("historiqueActions.impression.cocherLigne")}
+            style={{ width: 16, height: 16, marginTop: 3, flexShrink: 0, cursor: "pointer", accentColor: C.blue }} />
+        ) : <span style={{ width: 16, flexShrink: 0 }} />}
         <div style={{ fontSize: 19, flexShrink: 0, marginTop: 1 }} aria-hidden="true">{ICONES[categorie]}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 800, color: rouge ? "#b91c1c" : C.blue, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 8px" }}>
@@ -94,7 +90,7 @@ export function HistoriqueLigne({ ligne, ouvert, basculer, libelleCategorie }) {
                 {libelleCategorie}
               </span>
             )}
-            {detaillable && (
+            {detail && (
               <span style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af" }}>
                 {ouvert ? t("historiqueActions.replier") : t("historiqueActions.detail")}
               </span>
@@ -105,7 +101,7 @@ export function HistoriqueLigne({ ligne, ouvert, basculer, libelleCategorie }) {
         </div>
         <div style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0, marginTop: 2 }}>{heure(ts)}</div>
       </div>
-      {ouvert && detaillable && <Detail h={h} />}
+      {ouvert && detail && <Detail detail={detail} />}
     </div>
   );
 }
