@@ -27,16 +27,17 @@ export function usePowerSyncStatus() {
   useEffect(() => {
     if (!powerSyncConfigured) return;
     let actif = true;
-    let unsub = null;
+    let arreterBase = null;
     let timer = null;
     let retirerEcoutes = null;
 
-    import("../backend/powersync/client").then(({ getPowerSync }) => {
+    import("../backend/powersync/client").then(({ surBaseLocale }) => {
       if (!actif) return;
-      const ps = getPowerSync();
+      // Base du compte connecté : une par compte, rebranchée au changement.
+      let ps = null;
 
       const rafraichir = async () => {
-        if (!actif) return;
+        if (!actif || !ps) return;
         const statut = ps.currentStatus;
         // hasSynced vaut undefined tant que la base locale s'ouvre : on
         // n'affiche rien plutôt qu'une fausse alerte.
@@ -68,8 +69,12 @@ export function usePowerSyncStatus() {
         } catch { /* base locale pas encore prête */ }
       };
 
-      unsub = ps.registerListener?.({ statusChanged: rafraichir });
-      rafraichir();
+      arreterBase = surBaseLocale((base) => {
+        ps = base;
+        const unsub = base.registerListener?.({ statusChanged: rafraichir });
+        rafraichir();
+        return unsub;
+      });
       timer = window.setInterval(rafraichir, 5000);
       window.addEventListener("offline", rafraichir);
       document.addEventListener("visibilitychange", rafraichir);
@@ -80,7 +85,7 @@ export function usePowerSyncStatus() {
     });
 
     return () => {
-      actif = false; unsub?.(); retirerEcoutes?.();
+      actif = false; arreterBase?.(); retirerEcoutes?.();
       if (timer) window.clearInterval(timer);
     };
   }, []);

@@ -112,7 +112,13 @@ async function monter() {
   };
 
   const url = (chemin) => new URL(chemin, import.meta.url).href;
-  mock.module(url("../src/backend/powersync/client.js"), { namedExports: { getPowerSync: () => ps } });
+  mock.module(url("../src/backend/powersync/client.js"), {
+    namedExports: {
+      getPowerSync: () => ps,
+      // Une seule base ici (un seul compte) : branchée une fois.
+      surBaseLocale: (brancher) => { const debrancher = brancher(ps); return () => debrancher?.(); },
+    },
+  });
   mock.module(url("../src/backend/powersync/tables.js"), {
     namedExports: {
       powerSyncConfigured: true,

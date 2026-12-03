@@ -10,32 +10,61 @@ import {
 } from "./connector";
 import { attendreFileVide } from "./file-envoi";
 import { powerSyncConfigured } from "./tables";
-import { ecrireProprietaire, lireProprietaire, miroirAutreCompte, oublierProprietaire } from "./proprietaire";
-import { SAISIES_NON_GARDEES, compterSaisiesDeCote, mettreDeCote } from "./saisies-de-cote";
+import { ecrireProprietaire, fichierMiroir, lireProprietaire } from "./proprietaire";
+import { compterSaisiesDeCote } from "./saisies-de-cote";
 import { compterARenvoyer } from "./a-renvoyer";
 import { ajouterGarde } from "../../mise-a-jour/travail-en-cours";
 
 export { powerSyncConfigured };
 
+// Base locale ouverte : celle du compte connecté (une par compte,
+// proprietaire.js), ou, avant toute connexion, celle du dernier compte
+// synchronisé sur l'appareil.
 let db = null;
-export function getPowerSync() {
-  if (!db) {
-    db = new PowerSyncDatabase({
-      schema: AppSchema,
-      database: { dbFilename: "edugest.sqlite" },
-    });
+let fichierOuvert = null;
+let gardeAjoutee = false;
+const branchements = new Set();
+
+function ouvrirBase(fichier) {
+  db = new PowerSyncDatabase({ schema: AppSchema, database: { dbFilename: fichier } });
+  fichierOuvert = fichier;
+  if (!gardeAjoutee) {
+    gardeAjoutee = true;
     // Pas de mise à jour automatique (rechargement) pendant un envoi : la
     // file d'envoi survit au rechargement, mais un lot coupé en plein vol
     // serait renvoyé pour rien.
     ajouterGarde(() => (db?.currentStatus?.dataFlowStatus?.uploading ? "envoi-hors-ligne" : null));
   }
+  for (const brancher of branchements) brancher(db);
   return db;
 }
 
-// Purge, ouverture et fermeture s'exécutent dans l'ordre d'appel : une
-// déconnexion suivie d'une connexion rapprochées (changement de compte) ne
-// doivent jamais se croiser — la purge du miroir de l'ancien compte doit
-// être finie avant que le suivant ne s'y connecte.
+export function getPowerSync() {
+  return db || ouvrirBase(fichierMiroir(lireProprietaire()));
+}
+
+// Branche `brancher(base)` sur la base locale ouverte, puis la rebranche sur
+// celle d'un autre compte quand il se connecte. `brancher` peut renvoyer sa
+// fonction de débranchement. Renvoie l'arrêt.
+export function surBaseLocale(brancher) {
+  let debrancher = null;
+  const appliquer = (base) => {
+    try { debrancher?.(); } catch { /* base déjà fermée */ }
+    debrancher = brancher(base) || null;
+  };
+  branchements.add(appliquer);
+  appliquer(getPowerSync());
+  return () => {
+    branchements.delete(appliquer);
+    try { debrancher?.(); } catch { /* base déjà fermée */ }
+    debrancher = null;
+  };
+}
+
+// Changement de base, ouverture et fermeture s'exécutent dans l'ordre
+// d'appel : une déconnexion suivie d'une connexion rapprochées (changement de
+// compte) ne doivent jamais se croiser — la base de l'ancien compte doit être
+// fermée avant que le suivant n'ouvre la sienne.
 let enchainement = Promise.resolve();
 function enFile(tache) {
   const etape = enchainement.then(tache, tache);
@@ -50,26 +79,12 @@ let connecte = null; // uid du compte dont la synchro est ouverte
 // d'envoi attendrait en vain (changement d'espace, espaces-supabase.js).
 export const synchroOuverte = () => connecte !== null;
 
-// Plafond de lecture de la file d'envoi : elle tient toujours en un lot.
-const LIMITE_FILE = 1_000_000;
-
-// Vide le miroir pour un autre compte, APRÈS avoir mis de côté les saisies
-// que son propriétaire n'a pas encore envoyées (saisies-de-cote.js) : elles
-// repartiront quand il se reconnectera sur l'appareil. Si elles ne peuvent
-// pas être gardées, le miroir n'est PAS vidé (erreur SAISIES_NON_GARDEES).
-async function viderMiroir(ps) {
-  const lot = await ps.getCrudBatch(LIMITE_FILE);
-  if (lot?.crud?.length && !mettreDeCote(lireProprietaire(), lot.crud)) {
-    // i18n-ignore — erreur interne, traduite par auth-supabase.js
-    throw Object.assign(new Error(`${lot.crud.length} saisie(s) non envoyée(s) impossibles à mettre de côté : miroir gardé`), { code: SAISIES_NON_GARDEES });
-  }
-  await ps.disconnectAndClear();
-}
-
-// Saisies que ce compte avait laissées sur l'appareil avant qu'un autre ne
-// s'y connecte : envoyées tout de suite, puis toutes les minutes tant qu'il
-// en reste (réseau absent, session à renouveler). Le connecteur les envoie
-// aussi, en premier, dès qu'une nouvelle saisie part.
+// Saisies que ce compte avait laissées sur l'appareil, mises de côté avant
+// qu'un autre ne s'y connecte, du temps où l'appareil n'avait qu'une base
+// (saisies-de-cote.js) : envoyées tout de suite, puis toutes les minutes tant
+// qu'il en reste (réseau absent, session à renouveler). Le connecteur les
+// envoie aussi, en premier, dès qu'une nouvelle saisie part. Aujourd'hui,
+// chaque compte retrouve les siennes dans la file de SA base.
 const DELAI_RENVOI = 60_000;
 let minuterieRenvoi = null;
 function programmerRenvoi(uid) {
@@ -132,17 +147,27 @@ export function retirerRefus(entree) {
   return retirerSaisieRefusee(connecte, entree, getPowerSync()).catch(() => false);
 }
 
-// Ouvre la synchro pour le compte `uid`. Le miroir est gardé d'une session à
-// l'autre (cf. proprietaire.js) : on ne le vide que s'il appartient à un
-// autre compte. La connexion réseau elle-même n'est pas attendue — PowerSync
-// réessaie seul tant que le réseau manque, sans bloquer la file.
+// Ouvre la synchro pour le compte `uid`, sur SA base locale (proprietaire.js) :
+// celle d'un autre compte est fermée, jamais vidée — il la retrouvera, file
+// d'envoi comprise, à son retour. La connexion réseau elle-même n'est pas
+// attendue — PowerSync réessaie seul tant que le réseau manque, sans bloquer
+// la file.
 export function connectPowerSync(uid) {
   if (!powerSyncConfigured) return Promise.resolve();
   return enFile(async () => {
     if (connecte && connecte === uid) return;
-    const ps = getPowerSync();
-    if (miroirAutreCompte(uid)) await viderMiroir(ps);
+    const fichier = fichierMiroir(uid);
+    // Propriétaire écrit AVANT de fermer : une lecture qui rouvrirait une
+    // base pendant la fermeture ouvre déjà celle de ce compte.
     ecrireProprietaire(uid);
+    if (db && fichierOuvert !== fichier) {
+      const ancienne = db;
+      db = null;
+      fichierOuvert = null;
+      await ancienne.disconnect().catch(() => {});
+      await ancienne.close().catch(() => {});
+    }
+    const ps = db && fichierOuvert === fichier ? db : ouvrirBase(fichier);
     connecte = uid;
     ps.connect(new SupabaseConnector(uid)).catch((err) => {
       if (connecte === uid) connecte = null;
@@ -168,9 +193,8 @@ export const attendreRemontee = (delaiMs = 15000) =>
 
 // Appelé à la déconnexion : coupe la synchro mais GARDE le miroir et la file
 // d'envoi. Au retour du même compte, seuls les changements voyagent, et les
-// saisies hors ligne pas encore envoyées partent à la reconnexion au lieu
-// d'être perdues (elles étaient effacées avec le miroir jusqu'ici). Un autre
-// compte qui se connecte ensuite déclenche la purge (effacerMiroir).
+// saisies hors ligne pas encore envoyées partent à la reconnexion. Un autre
+// compte qui se connecte ensuite ouvre sa propre base.
 export function disconnectPowerSync() {
   if (!db) return Promise.resolve();
   return enFile(async () => {
@@ -182,21 +206,9 @@ export function disconnectPowerSync() {
   });
 }
 
-// Vide le miroir (données + file d'envoi, mise de côté d'abord) : un autre
-// compte va ouvrir l'app sur cet appareil et ne doit pas y trouver les
-// données du précédent. Lève SAISIES_NON_GARDEES si la file n'a pas pu être
-// gardée (miroir intact).
-export function effacerMiroir() {
-  return enFile(async () => {
-    connecte = null;
-    await viderMiroir(getPowerSync());
-    oublierProprietaire();
-  });
-}
-
 // Changements du miroir local sur ces tables : données livrées par la
 // synchro (première synchro après connexion, saisies d'un autre poste) ou
-// écriture locale. Renvoie la fonction d'arrêt.
+// écriture locale. Suit la base du compte connecté. Renvoie l'arrêt.
 export function ecouterTables(tables, rappel) {
-  return getPowerSync().onChange({ onChange: () => rappel() }, { tables, throttleMs: 500 });
+  return surBaseLocale((base) => base.onChange({ onChange: () => rappel() }, { tables, throttleMs: 500 }));
 }

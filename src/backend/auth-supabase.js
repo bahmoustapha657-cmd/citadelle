@@ -11,8 +11,8 @@ import { creerClientEphemere, getSupabase, uidSessionEnregistree } from "../supa
 import { emailFor, superadminEmailFor } from "../backend";
 import { identifiantConnexion } from "../comptes-parents";
 import { powerSyncConfigured } from "./powersync/tables";
-import { lireProprietaire, miroirAutreCompte } from "./powersync/proprietaire";
-import { SAISIES_NON_GARDEES, compterSaisiesDeCote } from "./powersync/saisies-de-cote";
+import { lireProprietaire } from "./powersync/proprietaire";
+import { compterSaisiesDeCote } from "./powersync/saisies-de-cote";
 import { seDesabonnerDesPush } from "./push-supabase";
 import i18n from "../i18n";
 
@@ -65,32 +65,6 @@ function oublierCompte() {
 export function ajusterCompteMemorise(uid, champs) {
   const compte = lireCompteMemorise(uid);
   if (compte) memoriserCompte({ ...compte, ...champs });
-}
-
-// Le miroir hors ligne (PowerSync) porte les données d'un AUTRE compte : on
-// le vide AVANT d'ouvrir l'app pour celui-ci, sinon ses premiers écrans
-// liraient les données du précédent. Le moteur SQLite n'est chargé que dans
-// ce cas (poste partagé) — le test lui-même est une simple lecture locale.
-// Les saisies que l'autre compte n'a pas encore envoyées sont mises de côté
-// pour lui (saisies-de-cote.js). Renvoie false si c'était impossible : le
-// miroir est gardé et ce compte ne doit pas ouvrir l'app sur l'appareil.
-async function libererMiroirPour(uid) {
-  if (!powerSyncConfigured || !miroirAutreCompte(uid)) return true;
-  try {
-    const { effacerMiroir } = await import("./powersync/client");
-    await effacerMiroir();
-  } catch (err) {
-    if (err?.code === SAISIES_NON_GARDEES) return false;
-    // connectPowerSync refera la purge avant de synchroniser ce compte.
-    console.warn("[powersync] purge du miroir :", err?.message || err);
-  }
-  return true;
-}
-
-// Connexion refusée sur l'appareil : session fermée, message lisible.
-async function refuserSaisiesNonGardees(sb) {
-  await sb.auth.signOut(CET_APPAREIL).catch(() => {});
-  return { ok: false, data: { error: i18n.t("auth.errUnsentOtherAccount") } };
 }
 
 // État public d'une école (avant connexion) via la RPC publique `etat_ecole`.
@@ -278,7 +252,6 @@ async function connexionParEmail(email, mdp, schoolCode) {
     if (compte?.regroupe) return { ok: false, data: { error: msgCompteRegroupe(), regroupe: true } };
     return { ok: false, data: { error: i18n.t(compte?.desactive ? "auth.errAccountDisabled" : "auth.errAccountNotFound") } };
   }
-  if (!(await libererMiroirPour(compte.uid))) return refuserSaisiesNonGardees(sb);
   memoriserCompte(compte);
   return { ok: true, data: { compte } };
 }
@@ -301,7 +274,6 @@ export async function ouvrirSessionParJeton(tokenHash, schoolCode) {
     await sb.auth.signOut(CET_APPAREIL).catch(() => {});
     return { ok: false, data: { error: i18n.t(compte?.desactive ? "auth.errSpaceDisabled" : "auth.errSpaceNotFound") } };
   }
-  if (!(await libererMiroirPour(compte.uid))) return refuserSaisiesNonGardees(sb);
   memoriserCompte(compte);
   return { ok: true, data: { compte } };
 }
@@ -407,12 +379,6 @@ export async function watchAuthState(callback) {
   // N'appelle cb que si l'état change : un compte identique renvoyé par la
   // vérification ne re-déclenche ni rendu ni rechargement.
   const transmettre = async (compte) => {
-    // Miroir d'un autre compte dont les saisies non envoyées n'ont pas pu
-    // être mises de côté : ce compte n'ouvre pas l'app sur l'appareil.
-    if (compte && !(await libererMiroirPour(compte.uid))) {
-      await sb.auth.signOut(CET_APPAREIL).catch(() => {});
-      compte = null;
-    }
     const json = JSON.stringify(compte);
     if (json === dernier) return;
     dernier = json;
