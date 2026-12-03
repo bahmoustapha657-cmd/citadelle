@@ -22,7 +22,8 @@ import { PhotoEleve } from "./PhotoEleve";
 // au choix) et, avec `avecBadges`, badges (toutes les classes,
 // BadgesModale) — fermés par défaut : les enseignants ne les impriment pas.
 // `onSeancePhoto(classe, eleveId)` et `enregistrer(id, champs)` (retouche
-// d'une photo, fond de toute une classe) : présents seulement pour qui peut
+// d'une photo, fond de toute une classe, nombre de badges gardé sur la
+// fiche) : présents seulement pour qui peut
 // modifier les photos — direction, chef de section (pas le portail
 // enseignant).
 export function Trombinoscope({
@@ -139,7 +140,7 @@ export function Trombinoscope({
         onValider={(photo, memoire) => enregistrerRetouche(retouche, photo, memoire)}
         onClose={() => setRetouche(null)}/>}
       {badges && <BadgesModale eleves={badges} schoolInfo={schoolInfo} annee={annee} section={section}
-        fermer={() => setBadges(null)}/>}
+        enregistrer={enregistrer} toast={toast} fermer={() => setBadges(null)}/>}
       {choixImpression && (
         <Modale titre={t("trombinoscope.printTitle")} fermer={() => setChoixImpression(false)}>
           <div style={{ textAlign: "start" }}>

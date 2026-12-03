@@ -88,6 +88,7 @@ export function ElevesTab({
         toast={toast} logAction={logAction} fermer={() => setACorriger(null)}
       />}
       {badges && <BadgesModale eleves={badges} schoolInfo={schoolInfo} annee={annee} section={section}
+        enregistrer={peutPhotographier ? modChampE : null} toast={toast}
         fermer={() => setBadges(null)}/>}
       {seance && <SeancePhotoModale
         eleves={visibles(eleves)} classeInitiale={seance.classe} eleveInitial={seance.eleveId}

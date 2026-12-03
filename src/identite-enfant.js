@@ -81,6 +81,14 @@ export const grouperParClasse = (eleves = []) => {
 
 export const aUnePhoto = (eleve = {}) => !!texte(eleve.photo);
 
+// Nombre de badges d'un élève : un par tenue. Gardé sur sa fiche
+// (`nbTenues`, rangé dans extra) ; 1 tant que rien n'est dit.
+export const NB_BADGES_MAX = 10;
+export const nbBadgesEleve = (eleve = {}) => {
+  const n = Math.round(Number(eleve.nbTenues));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, NB_BADGES_MAX) : 1;
+};
+
 // Impression d'un lot (trombinoscope, badges) : tout le monde, ou seulement
 // les enfants qui ont déjà leur photo — au choix de qui imprime.
 export const elevesAImprimer = (eleves = [], avecSansPhoto = true) =>

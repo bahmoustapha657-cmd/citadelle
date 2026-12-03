@@ -13,7 +13,8 @@
 // Aucun téléphone sur un badge : porté par un enfant, il se lit dans la rue.
 
 import {
-  aUnePhoto, couleurClasse, familleEnfant, grouperParClasse, identifiantBadge, initiales, nomAppel, nomOfficiel,
+  aUnePhoto, couleurClasse, familleEnfant, grouperParClasse, identifiantBadge, initiales, nbBadgesEleve, nomAppel,
+  nomOfficiel,
 } from "../identite-enfant.js";
 import { EDUGEST_SITE, PRINT_NOTICE, PRINT_TRIGGER, edugestEmbleme, printResetFor, tr } from "./print-helpers.js";
 
@@ -177,6 +178,34 @@ export function grilleBadges(format = "portrait", taille = "normale") {
 }
 export const BADGES_PAR_PAGE = grilleBadges("portrait").parPage;
 
+// Badges d'un élève sur ce tirage : `exemplaires[_id]` (choisi avant
+// d'imprimer), sinon le nombre gardé sur sa fiche (un par tenue).
+export const exemplairesEleve = (eleve = {}, exemplaires = null) => {
+  const choisi = exemplaires?.[eleve._id];
+  if (choisi === undefined || choisi === null) return nbBadgesEleve(eleve);
+  const n = Math.round(Number(choisi));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+// Remplissage des feuilles par une suite de badges : `nombres` = badges de
+// chaque élève, dans l'ordre d'impression (les badges d'un même élève se
+// suivent). Feuilles utilisées, badges sur la dernière, cases restées
+// libres — du papier transfert payé pour rien —, et pour chaque élève ses
+// feuilles [première, dernière] (null s'il n'a aucun badge).
+export function remplissageFeuilles(nombres = [], parPage = 1) {
+  const cases = Math.max(1, parPage);
+  let total = 0;
+  const feuilles = nombres.map((n) => {
+    if (!(n > 0)) return null;
+    const premiere = Math.floor(total / cases) + 1;
+    total += n;
+    return [premiere, Math.floor((total - 1) / cases) + 1];
+  });
+  const nbFeuilles = Math.ceil(total / cases);
+  const surDerniere = nbFeuilles ? total - (nbFeuilles - 1) * cases : 0;
+  return { total, nbFeuilles, surDerniere, casesLibres: nbFeuilles ? cases - surDerniere : 0, feuilles };
+}
+
 const PAGE_CSS = `
 .page{display:grid;justify-content:center;align-content:start;break-after:page;page-break-after:always}
 .page:last-child{break-after:auto;page-break-after:auto}
@@ -317,16 +346,25 @@ const badgePoche = (eleve, { schoolInfo, annee, photo, k = 1 }) => {
 // impression inversée pour le papier transfert. Un badge porte la photo de
 // l'élève ou, à défaut, le logo de l'école : un élève qui n'a pas encore sa
 // photo a son badge au logo, jamais un cadre « Photo à prendre ».
+// `exemplaires` : { [_id]: nombre de badges } — un par tenue ; sans lui, le
+// nombre gardé sur la fiche (exemplairesEleve). Les badges d'un même élève
+// se suivent, et tous s'enchaînent sur les feuilles sans case perdue.
 export function badgesHTML(eleves = [], {
   schoolInfo = {}, annee = "", format = "portrait", taille = "normale", photo = true, miroir = false,
+  exemplaires = null,
 } = {}) {
   const f = FORMATS_BADGE[format] || FORMATS_BADGE.portrait;
   const g = grilleBadges(format, taille);
   const dessiner = f === FORMATS_BADGE.poche ? badgePoche : badgePortrait;
-  const ordre = grouperParClasse(eleves).flatMap(([, enfants]) => enfants);
+  const ordre = grouperParClasse(eleves).flatMap(([, enfants]) => enfants).flatMap((eleve) => {
+    const n = exemplairesEleve(eleve, exemplaires);
+    if (!n) return [];
+    const badge = dessiner(eleve, { schoolInfo, annee, photo: photo && aUnePhoto(eleve), k: g.echelle });
+    return Array(n).fill(badge);
+  });
   const grille = `grid-template-columns:repeat(${g.colonnes},${g.largeur}mm);grid-auto-rows:${g.hauteur}mm;gap:${g.ecart}mm`;
   const pages = decouper(ordre, g.parPage)
-    .map((paquet) => `<div class="page" style="${grille}">${paquet.map((eleve) => dessiner(eleve, { schoolInfo, annee, photo: photo && aUnePhoto(eleve), k: g.echelle })).join("")}</div>`);
+    .map((paquet) => `<div class="page" style="${grille}">${paquet.join("")}</div>`);
   const avis = miroir
     ? `<div class="avis no-print">🔁 Impression en <strong>miroir</strong> pour papier transfert sur tissu clair : le texte apparaît à l'envers ici, il sera à l'endroit une fois repassé. Faites d'abord un essai sur une feuille ordinaire.</div>`
     : "";

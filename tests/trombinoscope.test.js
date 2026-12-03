@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import {
-  BADGES_PAR_PAGE, TAILLES_BADGE, TROMBI_PAR_PAGE, badgesHTML, echelonner, grilleBadges, taillePoliceAppel,
+  BADGES_PAR_PAGE, TAILLES_BADGE, TROMBI_PAR_PAGE, badgesHTML, echelonner, exemplairesEleve, grilleBadges,
+  remplissageFeuilles, taillePoliceAppel,
   trombinoscopeHTML,
 } from "../src/reports/trombinoscope.js";
 
@@ -244,4 +245,48 @@ test("taille du nom d'appel sur le badge selon sa longueur", () => {
   assert.equal(taillePoliceAppel("Néné", 45), 17);
   assert.equal(taillePoliceAppel("Mamadou Saliou Diallo", 45), 9);
   assert.equal(taillePoliceAppel("Néné", 70), 22);
+});
+
+test("badges : autant de badges que de tenues, à la suite, sans case perdue entre élèves", () => {
+  const ordre = (html) => [...html.matchAll(/<div class="officiel">BAH (Enfant\d+)<\/div>/g)].map((m) => m[1]);
+  const eleves = [enfant(1), enfant(2), enfant(3)];
+  // Écusson réduit : 10 par feuille. Enfant01 × 3, Enfant02 × 1, Enfant03 × 0 (décoché).
+  const html = badgesHTML(eleves, { schoolInfo: ecole, format: "poche", taille: "reduite", exemplaires: { 1: 3, 2: 1, 3: 0 } });
+  assert.deepEqual(ordre(html), ["Enfant01", "Enfant01", "Enfant01", "Enfant02"]);
+  assert.equal(compter(html, /<div class="page" /g), 1);
+  // 4 élèves à 3 tenues = 12 badges = 2 feuilles de 10, la 2e commencée par le 4e élève.
+  const quatre = [enfant(1), enfant(2), enfant(3), enfant(4)];
+  const deux = badgesHTML(quatre, { schoolInfo: ecole, format: "poche", taille: "reduite", exemplaires: { 1: 3, 2: 3, 3: 3, 4: 3 } });
+  assert.equal(compter(deux, /<div class="page" /g), 2);
+  assert.equal(compter(deux, /<div class="badge poche">/g), 12);
+  const pages = deux.split('<div class="page" ').slice(1);
+  assert.deepEqual(ordre(pages[1]), ["Enfant04", "Enfant04"]);
+  // Sans choix à l'impression : le nombre gardé sur la fiche (nbTenues), 1 sinon.
+  const fiches = badgesHTML([enfant(1, { nbTenues: 2 }), enfant(2), enfant(3, { nbTenues: "abc" })], { schoolInfo: ecole });
+  assert.deepEqual(ordre(fiches), ["Enfant01", "Enfant01", "Enfant02", "Enfant03"]);
+  // Un élève absent de `exemplaires` garde le nombre de sa fiche.
+  assert.deepEqual(ordre(badgesHTML([enfant(1, { nbTenues: 2 }), enfant(2)], { schoolInfo: ecole, exemplaires: { 2: 2 } })),
+    ["Enfant01", "Enfant01", "Enfant02", "Enfant02"]);
+});
+
+test("remplissage des feuilles : feuilles, cases libres sur la dernière, feuilles de chaque élève", () => {
+  // 3 + 1 + 0 + 4 badges, 6 par feuille.
+  assert.deepEqual(remplissageFeuilles([3, 1, 0, 4], 6), {
+    total: 8, nbFeuilles: 2, surDerniere: 2, casesLibres: 4, feuilles: [[1, 1], [1, 1], null, [1, 2]],
+  });
+  // Feuilles pleines : aucune case libre.
+  assert.deepEqual(remplissageFeuilles([5, 5], 10), { total: 10, nbFeuilles: 1, surDerniere: 10, casesLibres: 0, feuilles: [[1, 1], [1, 1]] });
+  // Un élève à 10 badges sur des feuilles de 6 en couvre deux ; rien à imprimer, rien de perdu.
+  assert.deepEqual(remplissageFeuilles([2, 10], 6).feuilles, [[1, 1], [1, 2]]);
+  assert.deepEqual(remplissageFeuilles([], 6), { total: 0, nbFeuilles: 0, surDerniere: 0, casesLibres: 0, feuilles: [] });
+  assert.equal(remplissageFeuilles([1], 0).nbFeuilles, 1);
+});
+
+test("exemplaires d'un élève : choix de l'impression, sinon sa fiche, jamais négatif", () => {
+  assert.equal(exemplairesEleve(enfant(1)), 1);
+  assert.equal(exemplairesEleve(enfant(1, { nbTenues: 3 })), 3);
+  assert.equal(exemplairesEleve(enfant(1, { nbTenues: 3 }), { 1: 2 }), 2);
+  assert.equal(exemplairesEleve(enfant(1), { 1: 0 }), 0);
+  assert.equal(exemplairesEleve(enfant(1), { 1: -4 }), 0);
+  assert.equal(exemplairesEleve(enfant(1), { 1: "x" }), 0);
 });
