@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  champsSeancePhoto, correspondEnfant, elevesAImprimer, identifiantBadge, couleurClasse, familleEnfant, fileSeancePhoto,
+  champsSeancePhoto, correspondEnfant, elevesAImprimer, identifiantBadge, NB_BADGES_MAX, nbBadgesEleve, couleurClasse, familleEnfant, fileSeancePhoto,
   grouperParClasse, initiales, nettoyerSurnom, nomAppel, nomOfficiel, SURNOM_MAX, trierParNomAppel,
   trierPhotosDabord,
 } from "../src/identite-enfant.js";
@@ -128,4 +128,15 @@ test("séance photo : seuls les champs qui changent partent", () => {
   assert.deepEqual(champsSeancePhoto(FATOU, { photo: "https://x/autre.jpg", photoRetouche: null }),
     { photo: "https://x/autre.jpg", photoRetouche: null });
   assert.deepEqual(champsSeancePhoto(FATOU, { photo: "https://x/photo2.jpg", photoRetouche: memoire }), {});
+});
+
+test("nombre de badges d'un élève : un par tenue gardé sur la fiche, 1 par défaut, plafonné", () => {
+  assert.equal(nbBadgesEleve({}), 1);
+  assert.equal(nbBadgesEleve(), 1);
+  assert.equal(nbBadgesEleve({ nbTenues: 3 }), 3);
+  assert.equal(nbBadgesEleve({ nbTenues: "2" }), 2);
+  assert.equal(nbBadgesEleve({ nbTenues: 0 }), 1);
+  assert.equal(nbBadgesEleve({ nbTenues: -2 }), 1);
+  assert.equal(nbBadgesEleve({ nbTenues: "deux" }), 1);
+  assert.equal(nbBadgesEleve({ nbTenues: 99 }), NB_BADGES_MAX);
 });
