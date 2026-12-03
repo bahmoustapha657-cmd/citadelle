@@ -126,6 +126,7 @@ export function ComptaTabsScolarite({ c, readOnly, annee, userRole }) {
         readOnly={readOnly}
         canCreate={c.canCreate}
         canEdit={c.canEdit}
+        peutDecocherMois={c.peutDecocherMois}
         schoolInfo={c.schoolInfo}
         toggleMens={c.toggleMens}
         toggleFraisAnnexe={c.toggleFraisAnnexe}

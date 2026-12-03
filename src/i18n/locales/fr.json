@@ -978,6 +978,7 @@
       "typoHint": "Ni entrée ni sortie de caisse. La trace reste au journal avec votre explication.",
       "refund": "Remboursement — l'argent a été rendu au parent",
       "refundHint": "Compté comme une sortie de caisse.",
+      "refundNeedsDirection": "Un remboursement (argent rendu au parent) demande l'autorisation de la Direction.",
       "why": "Pourquoi ?",
       "explanation": "Explication (obligatoire)",
       "placeholder": "Ex. : coché sur la mauvaise ligne, le parent n'a pas payé ce mois.",

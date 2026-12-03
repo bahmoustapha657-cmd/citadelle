@@ -160,8 +160,10 @@ export async function toggleFraisAnnexe(_id, opts, {
 }
 
 // Toggle de mensualité d'un élève (Payé/Impayé) avec push parent.
-// Le décochage exige le verrou admin (canEdit) ; le push de confirmation
-// est envoyé au parent dans les 2 sens (payé → confirmation, impayé → rappel).
+// Le décochage exige le verrou admin (canEdit), sauf exception d'école :
+// `motifsDecochage` (cf. decochage-mois) dit quels motifs sont permis, liste
+// vide = refusé. Le push de confirmation est envoyé au parent dans les 2 sens
+// (payé → confirmation, impayé → rappel).
 // Le MONTANT dû (après dispense) est figé au moment du paiement
 // (mensMontants[mois]) : un changement de tarif en cours d'année ne
 // réécrit plus rétroactivement les totaux perçus. Un mois entamé par un
@@ -169,12 +171,14 @@ export async function toggleFraisAnnexe(_id, opts, {
 export async function toggleMens(_id, mois, mensActuels, mensDatesActuels, nomEleve, {
   readOnly, canCreate = false, canEdit, toast, modEleves, envoyerPush, logAction, montantMois = null, mensMontantsActuels = null,
   mensAcomptesActuels = null, ajPaiement = null, annee = "", auteur = "", eleve = null, lireFiche = null,
+  motifsDecochage = null,
 }) {
   if(readOnly) return;
   if(!canCreate){ toast(msgArchive(),"warning"); return; }
   const mens={...(mensActuels||initMens())};
   const estPaye=mens[mois]==="Payé";
-  if(estPaye && !canEdit){
+  const motifs = motifsDecochage ?? (canEdit ? Object.keys(MOTIFS_ANNULATION) : []);
+  if(estPaye && !motifs.length){
     toast(i18n.t("accounting.pay.uncheckNeedsAdmin"),"warning");
     return;
   }
@@ -189,8 +193,9 @@ export async function toggleMens(_id, mois, mensActuels, mensDatesActuels, nomEl
     retrait = await demanderMotifAnnulation({
       titre: i18n.t("accounting.pay.uncheckTitle", { month: nomMois(mois) }),
       message: `${nomEleve||i18n.t("accounting.pay.student")} · ${nomMois(mois)}${montantRetire>0?` · ${fmt(montantRetire)}`:""}`,
+      motifs,
     });
-    if(!retrait) return;
+    if(!retrait || !motifs.includes(retrait.motif)) return;
   } else {
     const msg = acompte>0 && reste!==null
       ? i18n.t("accounting.pay.confirmSettle", { label: nomMois(mois), name: nomEleve||"", rest: fmt(reste), deposit: fmt(acompte) })
