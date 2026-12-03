@@ -12,6 +12,9 @@ import { Btn, Modale } from "../ui";
 //   • remboursement : l'argent a été rendu au parent → sortie de caisse.
 // L'explication est obligatoire : elle reste au journal des paiements et à
 // l'historique des actions, lisible par la direction.
+// `motifs` restreint le choix : sans l'autorisation de la Direction, une école
+// qui corrige elle-même ses erreurs (cf. decochage-mois) n'a que « erreur de
+// saisie », et la fenêtre rappelle que le remboursement demande l'autorisation.
 //
 // Ouverte par demanderMotifAnnulation (motif-annulation.jsx).
 
@@ -20,9 +23,11 @@ const OPTIONS = [
   { id: "remboursement", label: "accounting.reason.refund", aide: "accounting.reason.refundHint" },
 ];
 
-export function FenetreMotif({ titre, message, fin }) {
+export function FenetreMotif({ titre, message, motifs, fin }) {
   const { t } = useTranslation();
-  const [motif, setMotif] = useState("erreur_saisie");
+  const options = motifs?.length ? OPTIONS.filter((o) => motifs.includes(o.id)) : OPTIONS;
+  const sansRemboursement = !options.some((o) => o.id === "remboursement");
+  const [motif, setMotif] = useState(options[0].id);
   const [explication, setExplication] = useState("");
   const valide = explication.trim().length >= 3;
   const confirmer = () => { if (valide) fin({ motif, explication: explication.trim() }); };
@@ -34,7 +39,7 @@ export function FenetreMotif({ titre, message, fin }) {
         {t("accounting.reason.why")}
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-        {OPTIONS.map((o) => (
+        {options.map((o) => (
           <label key={o.id} style={{
             display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: 10, cursor: "pointer",
             border: `1.5px solid ${motif === o.id ? C.blue : "#cbd5e1"}`, background: motif === o.id ? "#e0ebf8" : "var(--lc-surface, #fff)",
@@ -46,6 +51,9 @@ export function FenetreMotif({ titre, message, fin }) {
             </span>
           </label>
         ))}
+        {sansRemboursement && (
+          <p style={{ margin: 0, fontSize: 11.5, color: "#64748b" }}>{t("accounting.reason.refundNeedsDirection")}</p>
+        )}
       </div>
       <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
         {t("accounting.reason.explanation")}

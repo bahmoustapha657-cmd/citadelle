@@ -57,6 +57,8 @@ export function MensualitesTab({
   estArchive = false,
   canCreate,
   canEdit,
+  // Décocher un mois payé (cf. decochage-mois) ; à défaut, le verrou admin.
+  peutDecocherMois = canEdit,
   schoolInfo,
   toggleMens,
   toggleFraisAnnexe,
@@ -228,6 +230,7 @@ export function MensualitesTab({
         readOnly={readOnly}
         canCreate={canCreate}
         canEdit={canEdit}
+        peutDecocherMois={peutDecocherMois}
         schoolInfo={schoolInfo}
         toggleMens={toggleMens}
         toggleFraisAnnexe={toggleFraisAnnexe}

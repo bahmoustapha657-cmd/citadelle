@@ -10,7 +10,7 @@ const COULEURS_TRANCHES = ["#fbbf24", "#34d399", "#60a5fa", "#f472b6", "#a78bfa"
 // Tableau sticky des mensualités : bandeau de synthèse, état vide, puis grille
 // scrollable (en-tête figé en haut, colonnes Matricule/Nom figées à gauche).
 export function MensualitesTable({
-  eleves, elevesFiltres, moisAnnee, annee, tarifsClasses, readOnly, canCreate, canEdit,
+  eleves, elevesFiltres, moisAnnee, annee, tarifsClasses, readOnly, canCreate, canEdit, peutDecocherMois = canEdit,
   schoolInfo, toggleMens, toggleFraisAnnexe, getTarifInscriptionEleve, ouvrirEncaissement,
   tranches = [], fratrieDe, ouvrirRecuFamille,
 }) {
@@ -72,7 +72,7 @@ export function MensualitesTable({
           <tbody>{elevesFiltres.map((e, rowIdx) => (
             <MensualitesRow
               key={e._id} e={e} rowIdx={rowIdx} moisAnnee={moisAnnee} annee={annee} tarifsClasses={tarifsClasses}
-              readOnly={readOnly} canCreate={canCreate} canEdit={canEdit} schoolInfo={schoolInfo}
+              readOnly={readOnly} canCreate={canCreate} canEdit={canEdit} peutDecocherMois={peutDecocherMois} schoolInfo={schoolInfo}
               toggleMens={toggleMens} toggleFraisAnnexe={toggleFraisAnnexe}
               getTarifInscriptionEleve={getTarifInscriptionEleve} ouvrirEncaissement={ouvrirEncaissement}
               fratrie={fratrieDe ? fratrieDe(e) : [e]} ouvrirRecuFamille={ouvrirRecuFamille}

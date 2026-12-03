@@ -29,6 +29,7 @@ import { saveSalaireAction, savePersonnelAction } from "./compta-saves";
 import { avecPaie, indexerPaie } from "../../paie-enseignants";
 import { intentionDispenses } from "./ouvrir-dispenses";
 import { intentionDepartsSignales } from "../departs-signales/ouvrir-departs-signales";
+import { motifsDecochageMois } from "./decochage-mois";
 
 // Toute la logique du module Comptabilité : chargement Firestore de
 // toutes les collections (filtrées par année consultée), permissions,
@@ -54,6 +55,9 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
   const enModeArchive = anneeConsultee !== anneeOfficielle;
   const canCreate = !readOnly && !enModeArchive;
   const canEdit = !readOnly && !enModeArchive && (peutModifier(userRole) || verrouOuvert);
+  // Décocher un mois payé : autorisation de la Direction (canEdit), sauf à
+  // La Citadelle pour une erreur de saisie (cf. decochage-mois).
+  const motifsDecochage = motifsDecochageMois({ canCreate, canEdit, schoolId });
   // Postes flexibles : tout poste qui écrit la compta gère aussi la fiche
   // élève (inscriptions, mensualités) — même périmètre que le comptable.
   const canEditEleves = !readOnly && !enModeArchive
@@ -295,6 +299,7 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
       mensMontantsActuels: eleve?.mensMontants || null,
       mensAcomptesActuels: eleve?.mensAcomptes || null,
       ajPaiement, annee: anneeEcriture, auteur: signature, eleve: eleve || null, lireFiche,
+      motifsDecochage,
     });
   };
 
@@ -403,6 +408,7 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
     // `anneeCourante` : celle marquée « (courante) » dans le sélecteur — l'officielle.
     anneeCourante: anneeOfficielle, anneeConsultee, setAnneeConsultee, enModeArchive,
     canCreate, canEdit, canEditEleves, canCreateParent, anneesDispo, toggleBlocage,
+    peutDecocherMois: motifsDecochage.length > 0,
     // Qui saisit / décide (registre des présences).
     auteur: signature,
     recettes, cR, ajR, modR, supR,

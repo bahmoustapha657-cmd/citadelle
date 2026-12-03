@@ -21,6 +21,9 @@ const PARTIEL = { background: "#fde68a", color: "#92400e" };
 // montant libre et impression du reçu.
 export function MensualitesRow({
   e, rowIdx, moisAnnee, annee, tarifsClasses, readOnly, canCreate, canEdit, schoolInfo,
+  // Décocher un mois payé : le verrou admin, ou l'exception d'école pour une
+  // erreur de saisie (cf. decochage-mois). Les frais gardent le verrou.
+  peutDecocherMois = canEdit,
   toggleMens, toggleFraisAnnexe, getTarifInscriptionEleve, ouvrirEncaissement,
   fratrie = [], ouvrirRecuFamille,
 }) {
@@ -124,7 +127,7 @@ export function MensualitesRow({
         const apresDepart = horsDu && acompte === 0;
         // Mois couvert par une dispense totale : rien à encaisser.
         const moisExonere = !horsDu && exonereTotal && !paye && acompte === 0;
-        const peutCliquer = horsDu || moisExonere ? false : (paye ? (canCreate && canEdit) : canCreate);
+        const peutCliquer = horsDu || moisExonere ? false : (paye ? (canCreate && peutDecocherMois) : canCreate);
         const mt = nomMois(m);
         const titre = apresDepart ? t("accounting.mens.afterLeavingNotDue", { month: mt, date: depart ? ` (${depart})` : "" })
           : horsDu ? t("accounting.mens.afterLeavingDeposit", { month: mt, amount: fmt(acompte) })

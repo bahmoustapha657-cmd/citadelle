@@ -978,6 +978,7 @@
       "typoHint": "Neither money in nor out. The trace stays in the journal with your explanation.",
       "refund": "Refund — the money was given back to the parent",
       "refundHint": "Counted as money paid out.",
+      "refundNeedsDirection": "A refund (money returned to the parent) requires the Management's permission.",
       "why": "Why?",
       "explanation": "Explanation (required)",
       "placeholder": "E.g. ticked on the wrong line, the parent did not pay this month.",
