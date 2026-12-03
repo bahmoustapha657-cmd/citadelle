@@ -2,7 +2,9 @@
 
 // Bumper à chaque changement de formule de salaire (heures, prime, montantBrut)
 // qui rendrait les fiches précédentes non reproductibles.
-export const SALARY_ALGO_VERSION = 1;
+// v2 (2026-12-03) : les créneaux de révision sortent du volume horaire et du
+// montant des cours, pour la colonne « Révision » (revisionEdt).
+export const SALARY_ALGO_VERSION = 2;
 
 export type PrimeParClasse = {
   classe?: string;
@@ -80,7 +82,10 @@ export type SalaryRecord = {
   observation?: string;
   paramSnapshot?: ParamSnapshot;
   bon?: number | string;
+  // Colonne « Révision » : total payé (créneaux de l'EDT + ajout à la main).
   revision?: number | string;
+  // Part de `revision` calculée depuis les créneaux de révision de l'EDT.
+  revisionEdt?: number;
   retenueAbsences?: number | string;
   detailAbsences?: string;
   createdAt?: number;

@@ -12,6 +12,8 @@ import {
   getTeacherAbsenceHours,
   getTeacherAbsenceAmount,
   getWeightedPrimeHoraire,
+  isRevisionSlot,
+  splitTeachingEntriesByRevision,
 } from "./schedule";
 
 export function getSalaryExecutionHours(salary: SalaryRecord = {}): number {
@@ -47,10 +49,18 @@ export function getForfaitNet(salary: SalaryRecord = {}): number {
   return Number(salary.montantForfait || 0) - Number(salary.bon || 0) - getRetenueAbsences(salary) + Number(salary.revision || 0);
 }
 
+// Part de la colonne « Révision » saisie à la main (le reste vient des
+// créneaux de révision de l'emploi du temps, `revisionEdt`).
+export function getRevisionManuelle(salary: SalaryRecord = {}): number {
+  return (Number(salary.revision) || 0) - (Number(salary.revisionEdt) || 0);
+}
+
+const heuresTexte = (heures: number): string => String(Math.round(heures * 10) / 10).replace(".", ",");
+
 export function buildSecondarySalaryObservation(teacher: Teacher = {}, slots: ScheduleSlot[] = []): string {
-  const hasRevision = slots.some((slot) => slot.type === "revision");
+  const heuresRevision = slots.filter(isRevisionSlot).reduce((sum, slot) => sum + getScheduleSlotHours(slot), 0);
   const parts = [`Statut: ${teacher.statut || "—"}`];
-  if (hasRevision) parts.push("Révisions incluses");
+  if (heuresRevision > 0) parts.push(`Révisions : ${heuresTexte(heuresRevision)} h/sem`);
   if ((teacher.primeParClasse || []).some((item) => item.classe && item.prime)) {
     parts.push("Prime pondérée par classe");
   }
@@ -76,18 +86,33 @@ export function buildSecondarySalaryRecord(teacher: Teacher = {}, {
   if (!nomComplet) return null;
 
   const creneaux = getTeacherScheduleSlots(emplois, teacher);
-  const vhHebdo = Math.round(creneaux.reduce((sum, slot) => sum + getScheduleSlotHours(slot), 0) * 10) / 10;
+  // Les créneaux de révision sont payés dans la colonne « Révision » : ni
+  // dans le volume horaire, ni dans le montant des cours (auparavant fondus
+  // dans le montant, la colonne restait à 0). Le total payé ne change pas.
+  const cours = creneaux.filter((slot) => !isRevisionSlot(slot));
+  const revisions = creneaux.filter(isRevisionSlot);
+  // Toutes les heures « Absent » sont reconnues sur l'ensemble des créneaux,
+  // puis rangées côté cours ou côté révision.
+  const absences = splitTeachingEntriesByRevision(enseignements, creneaux);
+  const vhHebdo = Math.round(cours.reduce((sum, slot) => sum + getScheduleSlotHours(slot), 0) * 10) / 10;
   const vhPrevu = Math.round(vhHebdo * 4 * 10) / 10;
-  const cinqSem = getTeacherFifthWeekHours(creneaux, jours5eme);
-  const nonExecute = getTeacherAbsenceHours(enseignements, teacher, creneaux);
-  const montantHebdo = getTeacherWeeklyAmount(teacher, creneaux, primeDefaut);
-  const montant5eme = getTeacherFifthWeekAmount(teacher, creneaux, jours5eme, primeDefaut);
-  const montantAbsences = getTeacherAbsenceAmount(enseignements, teacher, creneaux, primeDefaut);
+  const cinqSem = getTeacherFifthWeekHours(cours, jours5eme);
+  const nonExecute = getTeacherAbsenceHours(absences.cours, teacher, creneaux);
+  const montantHebdo = getTeacherWeeklyAmount(teacher, cours, primeDefaut);
+  const montant5eme = getTeacherFifthWeekAmount(teacher, cours, jours5eme, primeDefaut);
+  const montantAbsences = getTeacherAbsenceAmount(absences.cours, teacher, creneaux, primeDefaut);
   const heuresExecutees = Math.max(0, Math.round(((vhPrevu + cinqSem - nonExecute) || 0) * 10) / 10);
   const montantBrut = Math.max(0, Math.round((montantHebdo * 4) + montant5eme - montantAbsences));
   const primeHoraire = heuresExecutees > 0
     ? Math.round(montantBrut / heuresExecutees)
-    : getWeightedPrimeHoraire(teacher, creneaux, primeDefaut);
+    : getWeightedPrimeHoraire(teacher, cours, primeDefaut);
+  // Révisions du mois : 4 semaines (+ la 5ᵉ si appliquée), moins les heures
+  // de révision « Absent ».
+  const revisionEdt = Math.max(0, Math.round(
+    (getTeacherWeeklyAmount(teacher, revisions, primeDefaut) * 4)
+    + getTeacherFifthWeekAmount(teacher, revisions, jours5eme, primeDefaut)
+    - getTeacherAbsenceAmount(absences.revision, teacher, creneaux, primeDefaut),
+  ));
 
   return {
     algoVersion: SALARY_ALGO_VERSION,
@@ -102,6 +127,7 @@ export function buildSecondarySalaryRecord(teacher: Teacher = {}, {
     nonExecute,
     primeHoraire,
     montantBrut,
+    revisionEdt,
     primesVariables: (teacher.primeParClasse || []).some((item) => Boolean(item.classe && item.prime)),
     observation: buildSecondarySalaryObservation(teacher, creneaux),
     paramSnapshot: {
