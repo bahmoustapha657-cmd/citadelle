@@ -129,6 +129,17 @@ export async function lireUneLocal(table, id) {
   return row ? parseJsonCols(table, row) : null;
 }
 
+// Année scolaire en cours de l'école, telle que le miroir la porte : celle
+// dont les règles de synchro livrent les notes (filtres-lecture.js,
+// TABLES_ANNEE_EN_COURS). null : école sans année enregistrée (toutes ses
+// notes sont livrées), ou fiche école pas encore reçue (aucune note non plus).
+export async function lireAnneeDuMiroir(ecoleId) {
+  const row = await getPowerSync().getOptional(
+    "SELECT json_extract(extra, '$.anneeScolaire') AS annee FROM ecoles WHERE id = ?", [ecoleId],
+  );
+  return row?.annee ?? null;
+}
+
 // ── Lecteurs dédiés (tables sans colonne ecole_id ou à forme spéciale) ──────
 
 // Fiche école par code (branding/plan/verrous) — miroir de chargerEcole.

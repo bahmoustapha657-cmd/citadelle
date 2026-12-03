@@ -17,7 +17,7 @@ import { resolveCollection, transformRow, toRow, ecritureSupportee, SECTIONS_SCO
 import { estCouvertHorsLigne, powerSyncConfigured } from "./powersync/tables";
 // Tables filtrables par année / par période : listes PARTAGÉES avec la lecture
 // hors ligne (local-data.js), pour que les deux chemins ne divergent plus.
-import { ANNEE_TABLES, PERIODE_TABLES } from "./filtres-lecture";
+import { ANNEE_TABLES, PERIODE_TABLES, TABLES_ANNEE_EN_COURS, trancheDansLeMiroir } from "./filtres-lecture";
 import { exigerEffet } from "./ecritures-refusees";
 import { fusionnerJsonb, operationsChamps } from "./fusion-jsonb";
 import { SELECT_PAIEMENTS_ELEVE, elevePaiementsDepuisLigne } from "../ecartes-non-reinscrits.js";
@@ -94,6 +94,37 @@ export function resoudreEcoleId(code) {
 // l'instance PowerSync est configurée (sinon comportement en ligne inchangé).
 const horsLigne = (table) => powerSyncConfigured && estCouvertHorsLigne(table);
 
+// Notes : le miroir ne garde que celles de l'année scolaire en cours de
+// l'école (filtres-lecture.js, TABLES_ANNEE_EN_COURS). Une tranche d'une
+// autre année — archives, attestation (année précédente), rangement des
+// périodes — se lit et s'écrit donc sur le SERVEUR : lue dans le miroir elle
+// serait vide ; écrite dedans, la ligne en disparaîtrait à la synchro
+// suivante (aucun flux ne la livre) et une modification n'y toucherait
+// rien, sans erreur. Sans réseau, l'opération échoue franchement au lieu de
+// faire croire qu'il n'y a rien.
+async function anneesDansLeMiroir(table, ecoleId, annees) {
+  if (!TABLES_ANNEE_EN_COURS.has(table)) return true;
+  let anneeMiroir = null;
+  try {
+    const { lireAnneeDuMiroir } = await localData();
+    anneeMiroir = await lireAnneeDuMiroir(ecoleId);
+  } catch { /* miroir pas encore ouvert : comme avant, tout y est lu */ }
+  return annees.every((annee) => trancheDansLeMiroir(table, annee, anneeMiroir));
+}
+
+// Écriture par id : la ligne doit être dans le miroir. Absente (note d'une
+// année close, ou pas encore descendue d'un autre poste), elle s'écrit sur
+// le serveur, qui seul l'a.
+async function ligneDansLeMiroir(table, id) {
+  if (!TABLES_ANNEE_EN_COURS.has(table)) return true;
+  try {
+    const { lireUneLocal } = await localData();
+    return Boolean(await lireUneLocal(table, id));
+  } catch {
+    return true; // miroir pas encore ouvert : comme avant
+  }
+}
+
 // Renvoie { items, unsupported?, erreur? }. `unsupported` = collection sans
 // table Supabase ; `erreur` = lecture en échec (items vides) — la plupart des
 // écrans s'en contentent, mais un outil qui conclut « rien à faire » sur une
@@ -108,6 +139,8 @@ const horsLigne = (table) => powerSyncConfigured && estCouvertHorsLigne(table);
 // `reseau` : lire le SERVEUR même si la table a un miroir local — pour les
 // lignes que la RLS accorde à un compte sans qu'aucun bucket PowerSync ne les
 // lui livre (fiches de paie du portail enseignant) : son miroir est vide.
+// Les notes d'une autre année que l'année en cours (ou de toutes les années)
+// se lisent aussi sur le serveur (anneesDansLeMiroir).
 export async function chargerCollection(schoolCode, nomCollection, { annee, periode, saufPeriode, saufPeriodes, reseau = false } = {}) {
   const map = resolveCollection(nomCollection);
   if (!map) return { items: [], unsupported: true };
@@ -116,7 +149,7 @@ export async function chargerCollection(schoolCode, nomCollection, { annee, peri
   const ecoleId = await ecoleIdFromCode(sb, schoolCode);
   if (!ecoleId) return { items: [], erreur: "École introuvable." };
 
-  if (!reseau && horsLigne(map.table)) {
+  if (!reseau && horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [annee])) {
     try {
       const { lireLocal } = await localData();
       const rows = await lireLocal(map.table, { ecoleId, section: map.section, annee, periode, saufPeriode, saufPeriodes });
@@ -452,7 +485,7 @@ export async function ajouterDoc(schoolCode, nomCollection, item) {
     if (item.createdAt) row.created_at = new Date(item.createdAt).toISOString();
   }
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [row.annee])) {
     const { insererLocal, lireUneLocal } = await localData();
     const existante = idFixe ? await lireUneLocal(map.table, idFixe) : null;
     if (existante) return transformRow(map.table, existante);
@@ -488,7 +521,7 @@ export async function ajouterDocs(schoolCode, nomCollection, items) {
     return row;
   });
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, rows.map((r) => r.annee))) {
     const { insererLocal } = await localData();
     const crees = [];
     for (const row of rows) crees.push(await insererLocal(map.table, row));
@@ -512,7 +545,7 @@ export async function upsertDocs(schoolCode, nomCollection, items) {
     return { id: item._id, row };
   });
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, rows.map(({ row }) => row.annee))) {
     const { upsertLocal } = await localData();
     const upserted = [];
     for (const { id, row } of rows) upserted.push(await upsertLocal(map.table, id, row));
@@ -529,7 +562,7 @@ export async function modifierDoc(schoolCode, nomCollection, item) {
   const { sb, map } = await contexteEcriture(schoolCode, nomCollection);
   const { row } = toRow(map.table, item);
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await ligneDansLeMiroir(map.table, item._id)) {
     const { majLocal } = await localData();
     await majLocal(map.table, item._id, row);
     return;
@@ -554,7 +587,7 @@ export async function modifierChampDoc(schoolCode, nomCollection, id, champs, { 
   const { sb, map } = await contexteEcriture(schoolCode, nomCollection);
   const { row, extraKeys, extraCol } = toRow(map.table, champs);
 
-  if (!reseau && horsLigne(map.table)) {
+  if (!reseau && horsLigne(map.table) && await ligneDansLeMiroir(map.table, id)) {
     const { majLocal, majLocalFusionnee } = await localData();
     if (extraCol && extraKeys.length) await majLocalFusionnee(map.table, id, row, extraCol);
     else await majLocal(map.table, id, row);
@@ -594,7 +627,7 @@ export async function changerSectionDoc(schoolCode, nomCollection, id, section, 
   const { row, extraKeys, extraCol } = toRow(map.table, champs);
   row.section = section;
 
-  if (!reseau && horsLigne(map.table)) {
+  if (!reseau && horsLigne(map.table) && await ligneDansLeMiroir(map.table, id)) {
     const { majLocal, majLocalFusionnee } = await localData();
     if (extraCol && extraKeys.length) await majLocalFusionnee(map.table, id, row, extraCol);
     else await majLocal(map.table, id, row);
@@ -616,7 +649,7 @@ export async function changerSectionDoc(schoolCode, nomCollection, id, section, 
 export async function supprimerDoc(schoolCode, nomCollection, id) {
   const { sb, map } = await contexteEcriture(schoolCode, nomCollection);
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await ligneDansLeMiroir(map.table, id)) {
     const { supprimerLocal } = await localData();
     await supprimerLocal(map.table, id);
     return;
@@ -670,7 +703,7 @@ export async function modifierDocsParFiltre(schoolCode, nomCollection, filtre, c
   const perimetre = perimetreEnLot(map, ecoleId, filtre);
   const row = colonnesExactes(map.table, champs, "champs");
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [perimetre.annee])) {
     const { majLocalParFiltre } = await localData();
     return majLocalParFiltre(map.table, perimetre, row);
   }
@@ -686,7 +719,7 @@ export async function supprimerDocsParFiltre(schoolCode, nomCollection, filtre) 
   const { sb, map, ecoleId } = await contexteEcriture(schoolCode, nomCollection);
   const perimetre = perimetreEnLot(map, ecoleId, filtre);
 
-  if (horsLigne(map.table)) {
+  if (horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [perimetre.annee])) {
     const { supprimerLocalParFiltre } = await localData();
     return supprimerLocalParFiltre(map.table, perimetre);
   }

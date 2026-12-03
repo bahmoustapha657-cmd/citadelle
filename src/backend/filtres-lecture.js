@@ -20,6 +20,24 @@ export const ANNEE_TABLES = new Set([
 // Tables portant une colonne `periode` (T1/S1/M1…), filtrable au chargement.
 export const PERIODE_TABLES = new Set(["notes", "appreciations"]);
 
+// Tables dont le miroir ne garde que l'année scolaire EN COURS de l'école
+// (ecoles.extra.anneeScolaire ; flux staff_notes et teacher_notes de
+// supabase/powersync-sync-rules.yaml). Les notes des années closes
+// pesaient près de 4 Mo sur les 7,7 Mo du téléchargement complet d'un
+// appareil de direction (mesure du 2026-12-03), envoyés à chaque nouvel
+// appareil, nouveau compte, redéploiement des règles — et décomptés du
+// forfait PowerSync. Elles se lisent désormais sur le serveur.
+export const TABLES_ANNEE_EN_COURS = new Set(["notes"]);
+
+// La tranche `annee` de `table` est-elle dans le miroir ? `anneeMiroir` :
+// année scolaire en cours de l'école dans le miroir, null quand l'école n'en
+// a pas d'enregistrée — ses lignes de toutes les années y sont alors, comme
+// avant. Une lecture sans année (toutes les années) n'y est pas.
+export function trancheDansLeMiroir(table, annee, anneeMiroir) {
+  if (!TABLES_ANNEE_EN_COURS.has(table) || anneeMiroir == null) return true;
+  return annee === anneeMiroir;
+}
+
 // Clause WHERE de la lecture locale, même sémantique que la requête en ligne :
 //   annee        → annee = ?              (.eq,    tables d'ANNEE_TABLES)
 //   periode      → periode = ?            (.eq,    tables de PERIODE_TABLES)

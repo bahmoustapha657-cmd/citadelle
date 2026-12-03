@@ -25,16 +25,22 @@ streams:
     priority: 2
     with:
       sections_enseignant: SELECT section, ecole_id FROM enseignant_classes WHERE user_id = auth.user_id()
+      annee_enseignant: SELECT json_extract(extra, '$.anneeScolaire') AS annee FROM ecoles WHERE id IN (SELECT ecole_id FROM enseignant_classes WHERE user_id = auth.user_id())
+      ecole_sans_annee_enseignant: SELECT id FROM ecoles WHERE id IN (SELECT ecole_id FROM enseignant_classes WHERE user_id = auth.user_id()) AND json_extract(extra, '$.anneeScolaire') IS NULL
     queries:
-      - SELECT notes.* FROM notes, sections_enseignant AS ec WHERE notes.ecole_id = ec.ecole_id AND notes.section = ec.section
+      - SELECT notes.* FROM notes, sections_enseignant AS ec WHERE notes.ecole_id = ec.ecole_id AND notes.section = ec.section AND notes.annee IN annee_enseignant
+      - SELECT notes.* FROM notes, sections_enseignant AS ec WHERE notes.ecole_id = ec.ecole_id AND notes.section = ec.section AND notes.ecole_id IN ecole_sans_annee_enseignant
       - SELECT absences.* FROM absences, sections_enseignant AS ec WHERE absences.ecole_id = ec.ecole_id AND absences.section = ec.section
   staff_notes:
     auto_subscribe: true
     priority: 2
     with:
       ecole_du_compte: SELECT ecole_id FROM comptes WHERE user_id = auth.user_id() AND role != 'parent' AND role != 'enseignant'
+      annee_ecole: SELECT id AS ecole_id, json_extract(extra, '$.anneeScolaire') AS annee FROM ecoles WHERE id IN (SELECT ecole_id FROM comptes WHERE user_id = auth.user_id() AND role != 'parent' AND role != 'enseignant')
+      ecole_sans_annee: SELECT id FROM ecoles WHERE id IN (SELECT ecole_id FROM comptes WHERE user_id = auth.user_id() AND role != 'parent' AND role != 'enseignant') AND json_extract(extra, '$.anneeScolaire') IS NULL
     queries:
-      - SELECT * FROM notes WHERE ecole_id IN ecole_du_compte
+      - SELECT notes.* FROM notes, annee_ecole AS a WHERE notes.ecole_id = a.ecole_id AND notes.annee = a.annee
+      - SELECT * FROM notes WHERE ecole_id IN ecole_sans_annee
       - SELECT * FROM absences WHERE ecole_id IN ecole_du_compte
   compta_data:
     auto_subscribe: true
