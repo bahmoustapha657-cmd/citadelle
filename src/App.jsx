@@ -166,7 +166,7 @@ export default function App() {
   // changement de mot de passe, portails enseignant/parent.
   const ecranAuth = AuthGate({
     utilisateur, page, schoolInfo, schoolId, schoolContextValue,
-    annee, connecter, deconnecter, setPage, setUtilisateur, premiereSynchro, estHorsLigne,
+    annee, connecter, deconnecter, setPage, setUtilisateur, premiereSynchro, estHorsLigne, toasts,
   });
   // Bouton « Espace » des comptes reliés (enseignant + parent + personnel).
   // iPhone : installer EduGest sur l'écran d'accueil pour recevoir les appels.
