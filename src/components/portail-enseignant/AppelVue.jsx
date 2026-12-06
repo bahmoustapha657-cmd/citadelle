@@ -5,17 +5,20 @@ import { Card, Vide } from "../ui";
 import { PhotoEleve } from "../identite-enfant/PhotoEleve";
 import { compterAppel, etatEleve, nbEcritures } from "./appel-logic";
 import { cleSeance, libelleSeance } from "./seances";
+import { jourCourt, periodeAnnonce } from "../../absences-annoncees";
 
 // Appel d'une classe : tout le monde est présent par défaut, l'enseignant ne
 // touche que les absents et les retardataires, puis enregistre une seule
 // fois. Rien ne s'écrit ni ne se recharge entre deux élèves : la liste reste
-// où il s'est arrêté.
+// où il s'est arrêté. « Renvoyé » : l'élève est renvoyé du cours (absence non
+// justifiée du cours, Direction et parents prévenus).
 const ETATS = [
   { etat: "present", cle: "present", fond: "#16a34a" },
   { etat: "absent", cle: "absent", fond: "#dc2626" },
   { etat: "retard", cle: "late", fond: "#d97706" },
+  { etat: "renvoye", cle: "sentOut", fond: "#7c3aed" },
 ];
-const FOND_LIGNE = { present: "#fff", absent: "#fef2f2", retard: "#fffbeb" };
+const FOND_LIGNE = { present: "#fff", absent: "#fef2f2", retard: "#fffbeb", renvoye: "#f5f3ff" };
 const champHeure = { minHeight: 38, border: "1.5px solid #cbd5e1", borderRadius: 8, padding: "0 6px", fontSize: 13, fontFamily: "inherit" };
 
 // Choix du cours appelé (secondaire) : les cours du professeur dans la classe
@@ -56,6 +59,26 @@ function ChoixCours({ c1, appel }) {
   );
 }
 
+const ICONE_AUTRE = { absent: "🔴", retard: "🟠", renvoye: "🟣" };
+const CLE_AUTRE = {
+  absent: "teacher.rollCall.elsewhereAbsent", retard: "teacher.rollCall.elsewhereLate", renvoye: "teacher.rollCall.elsewhereSentOut",
+};
+
+// Absence annoncée par les parents (absences-annoncees.js), pour information.
+function AnnonceParent({ annonce }) {
+  const { t } = useTranslation();
+  if (!annonce) return null;
+  return (
+    <div style={{ fontSize: 11, fontWeight: 700, color: annonce.statut === "acceptee" ? "#1d4ed8" : "#475569" }}>
+      📩 {t("teacher.rollCall.announced", {
+        motif: t(`vieScolaire.motifs.${annonce.motif}`), periode: periodeAnnonce(t, annonce),
+        statut: t(`vieScolaire.statuts.${annonce.statut}`),
+      })}
+      {annonce.precision ? <span style={{ fontWeight: 500 }}> — {annonce.precision}</span> : null}
+    </div>
+  );
+}
+
 // Ce que les autres cours du jour ont noté pour un élève (pour information).
 function AutresCours({ liste = [] }) {
   const { t } = useTranslation();
@@ -64,7 +87,7 @@ function AutresCours({ liste = [] }) {
     <div style={{ fontSize: 11, color: "#64748b" }}>
       {liste.map((a, i) => (
         <div key={i}>
-          {a.etat === "absent" ? "🔴" : "🟠"} {t(a.etat === "absent" ? "teacher.rollCall.elsewhereAbsent" : "teacher.rollCall.elsewhereLate", {
+          {ICONE_AUTRE[a.etat] || "🟠"} {t(CLE_AUTRE[a.etat] || "teacher.rollCall.elsewhereLate", {
             when: a.quand || t("teacher.rollCall.allDay"), subject: a.matiere ? ` · ${a.matiere}` : "",
           })}
         </div>
@@ -112,6 +135,9 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
             const enregistre = situation.get(eleve._id);
             const verrouille = Boolean(enregistre && !enregistre.modifiable);
             const surnom = nettoyerSurnom(eleve.surnom);
+            // Motif demandé pour un renvoi que l'enseignant vient de cocher.
+            const motifRenvoi = !verrouille && etat === "renvoye" && appel.marques[eleve._id] === "renvoye"
+              && enregistre?.etat !== "renvoye";
             return (
               <div key={eleve._id} data-appel-etat={etat}
                 style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 12px", borderBottom: "1px solid #f1f5f9", background: FOND_LIGNE[etat] }}>
@@ -122,9 +148,11 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
                     <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{nomAffiche(eleve, triEleves)}</div>
                     {surnom && <div style={{ fontSize: 11, fontWeight: 700, color: "#b45309" }}>« {surnom} »</div>}
                     {appel.parCours && <AutresCours liste={appel.autresCours.get(eleve._id)} />}
+                    <AnnonceParent annonce={appel.annonces?.get(eleve._id)} />
                     {verrouille && (
                       <div style={{ fontSize: 11, color: "#64748b", fontStyle: "italic" }}>
                         {t("teacher.abs.reportedBy", { name: enregistre.auteur || t("teacher.abs.theManagement") })}
+                        {enregistre.dateFin ? ` · ${t("teacher.rollCall.until", { date: jourCourt(enregistre.dateFin) })}` : ""}
                       </div>
                     )}
                   </div>
@@ -136,7 +164,7 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
                       <button key={choix} type="button" aria-pressed={actif} disabled={verrouille || enregistrement}
                         onClick={() => appel.marquer(eleve._id, choix)}
                         style={{
-                          minHeight: 40, minWidth: 72, padding: "0 10px", borderRadius: 8, fontSize: 12.5, fontWeight: 800,
+                          minHeight: 40, minWidth: 64, padding: "0 8px", borderRadius: 8, fontSize: 12.5, fontWeight: 800,
                           cursor: verrouille ? "not-allowed" : "pointer",
                           border: `1.5px solid ${actif ? fond : "#cbd5e1"}`,
                           background: actif ? fond : "#fff", color: actif ? "#fff" : "#475569",
@@ -152,6 +180,12 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
                     ⚠️
                   </button>
                 </div>
+                {motifRenvoi && (
+                  <input type="text" maxLength={200} value={appel.motifs?.[eleve._id] || ""}
+                    onChange={(e) => appel.noterMotif(eleve._id, e.target.value)}
+                    placeholder={t("teacher.rollCall.sentOutReason")} aria-label={t("teacher.rollCall.sentOutReason")}
+                    style={{ flex: "1 1 100%", minHeight: 38, border: "1.5px solid #c4b5fd", borderRadius: 8, padding: "0 10px", fontSize: 13, fontFamily: "inherit" }} />
+                )}
               </div>
             );
           })}
@@ -166,6 +200,7 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
         }}>
           <div style={{ flex: "1 1 200px", fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
             {t("teacher.rollCall.summary", { total: eleves.length, presents: bilan.presents, absents: bilan.absents, retards: bilan.retards })}
+            {bilan.renvoyes > 0 && ` · ${t("teacher.rollCall.summarySentOut", { count: bilan.renvoyes })}`}
             {appel.faitA && <div style={{ fontSize: 11.5, fontWeight: 700, color: "#15803d" }}>✅ {t("teacher.rollCall.doneAt", { time: appel.faitA })}</div>}
           </div>
           <button type="button" onClick={appel.enregistrer} disabled={enregistrement || rienAFaire || (appel.parCours && !appel.seance)}
@@ -176,7 +211,7 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
             }}>
             {enregistrement ? t("teacher.incident.saving")
               : aEcrire > 0 ? `✅ ${t("teacher.rollCall.saveCount", { n: aEcrire })}`
-                : bilan.absents + bilan.retards === 0 ? `✅ ${t("teacher.rollCall.validateAll")}`
+                : bilan.absents + bilan.retards + bilan.renvoyes === 0 ? `✅ ${t("teacher.rollCall.validateAll")}`
                   : `✅ ${t("teacher.rollCall.save")}`}
           </button>
         </div>

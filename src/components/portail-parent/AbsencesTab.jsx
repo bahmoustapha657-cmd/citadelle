@@ -2,12 +2,15 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Card, TD, THead, TR, Vide } from "../ui";
 import { estAbsence, estPresence, estRetard } from "./helpers";
+import { AnnonceAbsence } from "./AnnonceAbsence";
 
-export function AbsencesTab({ mesAbsences, c1 }) {
+// `annonce` : prévenir l'école d'une absence (AnnonceAbsence.jsx).
+export function AbsencesTab({ mesAbsences, c1, annonce = null }) {
   const { t } = useTranslation();
   return (
     <>
       <h2 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 900, color: c1 }}>{t("parent.absTab.title")}</h2>
+      {annonce && <AnnonceAbsence c1={c1} {...annonce} />}
       <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
         <div style={{ padding: "12px 20px", background: "#fee2e2", borderRadius: 10, textAlign: "center" }}>
           <div style={{ fontWeight: 900, fontSize: 22, color: "#b91c1c" }}>{mesAbsences.filter(estAbsence).length}</div>
@@ -31,7 +34,7 @@ export function AbsencesTab({ mesAbsences, c1 }) {
             <tbody>
               {mesAbsences.map((item, index) => (
                 <TR key={index}>
-                  <TD>{item.date || "-"}</TD>
+                  <TD>{item.date || "-"}{item.dateFin && item.dateFin > item.date ? ` → ${item.dateFin}` : ""}</TD>
                   <TD>{item.matiere || "-"}</TD>
                   {/* Avertissement, sanction… (même registre) : orange, jamais le vert des présences. */}
                   <TD><Badge color={estAbsence(item) ? "red" : estPresence(item) ? "vert" : "amber"}>{item.type || item.statut || "-"}</Badge></TD>

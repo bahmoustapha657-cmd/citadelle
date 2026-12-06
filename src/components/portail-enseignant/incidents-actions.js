@@ -7,8 +7,9 @@
 
 import { saveIncident, saveAppel, deleteIncident } from "../../backend/teacher-portal-supabase";
 import i18n from "../../i18n";
-import { nbEcritures } from "./appel-logic";
+import { nbEcritures, TYPE_PAR_ETAT } from "./appel-logic";
 import { libelleSeance } from "./seances";
+import { notifierVieScolaire } from "../../backend/vie-scolaire-supabase";
 
 // Types de signalement : la valeur enregistrée reste en français (lue par la
 // direction, les parents et les états imprimés) ; seul le libellé se traduit.
@@ -70,20 +71,60 @@ export async function enregistrerIncident({
   }
 }
 
+// Renvois de cet appel : nouveaux, ou absent / retard devenu renvoyé.
+export function renvoisDuPlan(plan, eleves = []) {
+  const nomDe = (eleveId) => {
+    const e = eleves.find((x) => x._id === eleveId);
+    return e ? `${e.nom || ""} ${e.prenom || ""}`.trim() : "";
+  };
+  return [
+    ...plan.creations.filter((c) => c.type === TYPE_PAR_ETAT.renvoye),
+    ...plan.modifications.filter((m) => m.type === TYPE_PAR_ETAT.renvoye && m.incident?.type !== TYPE_PAR_ETAT.renvoye)
+      .map((m) => ({ eleveId: m.incident.eleveId, eleveNom: nomDe(m.incident.eleveId), motif: m.motif })),
+  ];
+}
+
+// La Direction et le chef de section sont prévenus de chaque renvoi ; les
+// parents aussi, avec le motif.
+function prevenirRenvois(renvois, { date, seance, classe, envoyerPush }) {
+  const quand = seance
+    ? i18n.t("teacher.rollCall.sentOutCourse", { subject: seance.matiere || "", time: libelleSeance(seance), date })
+    : i18n.t("teacher.rollCall.sentOutDay", { date });
+  for (const { eleveId, eleveNom, motif } of renvois) {
+    const name = eleveNom || i18n.t("teacher.incident.yourChild");
+    const reason = motif ? ` : ${motif}` : "";
+    notifierVieScolaire(eleveId, {
+      titre: `🚫 ${i18n.t("teacher.rollCall.pushSentOutTitle", { name, classe: classe || "" })}`,
+      corps: i18n.t("teacher.rollCall.pushSentOutBody", { name, when: quand, reason }),
+    });
+    envoyerPush?.(
+      ["parent"],
+      `⚠️ ${i18n.t("teacher.rollCall.pushSentOutParentTitle")}`,
+      i18n.t("teacher.rollCall.pushSentOutBody", { name, when: quand, reason }),
+      "/absences",
+      { eleveId },
+    );
+  }
+}
+
 // Enregistre l'appel d'un jour : n'écrit que la différence avec ce qui est
 // déjà en base (plan de appel-logic.js). Les parents ne sont prévenus que des
-// nouvelles absences et des nouveaux retards. Renvoie true si c'est fait.
+// nouvelles absences, des nouveaux retards et des renvois ; la Direction, des
+// renvois. Renvoie true si c'est fait.
 // `seance` (secondaire) : le cours appelé ; le message aux parents dit lequel.
 export async function enregistrerAppel({
-  plan, date, bilan, seance = null,
+  plan, date, bilan, seance = null, classe = "", eleves = [],
   envoyerPush, setEnregistrement, chargerPortail, toast,
 }) {
   setEnregistrement(true);
   try {
+    const renvois = renvoisDuPlan(plan, eleves);
     if (nbEcritures(plan) > 0) {
       await saveAppel({ date, seance, ...plan });
+      prevenirRenvois(renvois, { date, seance, classe, envoyerPush });
       if (envoyerPush) {
         for (const { eleveId, eleveNom, type } of plan.creations) {
+          if (type === TYPE_PAR_ETAT.renvoye) continue; // déjà prévenus, motif compris
           envoyerPush(
             ["parent"],
             `⚠️ ${i18n.t("teacher.incident.pushTitle", { type: libelleTypeIncident(type) })}`,
@@ -100,9 +141,10 @@ export async function enregistrerAppel({
       }
       await chargerPortail();
     }
-    const cle = bilan.absents + bilan.retards === 0 ? "allPresent"
+    const cle = bilan.absents + bilan.retards + (bilan.renvoyes || 0) === 0 ? "allPresent"
       : plan.creations.length > 0 ? "savedNotified" : "saved";
-    toast(i18n.t(`teacher.rollCall.${cle}`, { absents: bilan.absents, retards: bilan.retards }), "success");
+    const message = i18n.t(`teacher.rollCall.${cle}`, { absents: bilan.absents, retards: bilan.retards });
+    toast(renvois.length ? `${message} ${i18n.t("teacher.rollCall.sentOutNotified", { count: renvois.length })}` : message, "success");
     return true;
   } catch (error) {
     // Une partie a pu passer : on relit, l'écran montre ce qui est enregistré

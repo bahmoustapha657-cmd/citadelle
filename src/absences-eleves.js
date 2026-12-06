@@ -17,13 +17,15 @@ export const enrichirAbsences = (absences = [], eleves = []) =>
 // Élèves ayant au moins `seuil` absences non justifiées, du plus au moins
 // absent. Le compte se fait par identifiant (deux homonymes ne se confondent
 // pas) ; au nom complet seulement pour une absence qui n'en porte pas.
+// Un renvoi compte comme une absence non justifiée par jour de classe.
 export function elevesEnAlerte(eleves = [], absences = [], seuil = 3) {
   const parId = new Map();
   const parNom = new Map();
   for (const a of absences) {
-    if (a.type !== "Absence" || a.justifie !== "Non") continue;
-    if (a.eleveId) parId.set(a.eleveId, (parId.get(a.eleveId) || 0) + 1);
-    else if (a.eleveNom) parNom.set(a.eleveNom, (parNom.get(a.eleveNom) || 0) + 1);
+    const n = estRenvoi(a) ? joursDeClasseCouverts(a).length : (a.type === "Absence" && a.justifie === "Non" ? 1 : 0);
+    if (!n) continue;
+    if (a.eleveId) parId.set(a.eleveId, (parId.get(a.eleveId) || 0) + n);
+    else if (a.eleveNom) parNom.set(a.eleveNom, (parNom.get(a.eleveNom) || 0) + n);
   }
   return eleves
     .map((e) => ({ ...e, nbAbs: (parId.get(e._id) || 0) + (parNom.get(nomEleve(e)) || 0) }))
@@ -41,6 +43,55 @@ export const dateIso = (date) => {
   return fr ? `${fr[3]}-${fr[2].padStart(2, "0")}-${fr[1].padStart(2, "0")}` : "";
 };
 
+// ── Renvoi temporaire ──────────────────────────────────────────────────────
+// Le professeur renvoie de SON cours (heure du cours) ; la Direction renvoie
+// pour un ou plusieurs jours (`dateFin` : dernier jour, inclus). Un renvoi
+// compte comme une absence non justifiée sur ce qu'il couvre.
+// i18n-ignore
+export const TYPE_RENVOI = "Renvoi temporaire";
+export const estRenvoi = (inc) => inc?.type === TYPE_RENVOI;
+
+// Dernier jour couvert : `dateFin` si elle suit la date, sinon la date.
+export function dateFinIncident(inc) {
+  const debut = dateIso(inc?.date);
+  const fin = dateIso(inc?.dateFin);
+  return fin && fin > debut ? fin : debut;
+}
+
+export function couvreDate(inc, jour) {
+  const debut = dateIso(inc?.date);
+  return Boolean(debut && jour) && debut <= jour && jour <= dateFinIncident(inc);
+}
+
+const JOURS_MAX = 62;
+const lendemain = (jour) => {
+  const d = new Date(`${jour}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+// Jours couverts (AAAA-MM-JJ) dans l'ordre, au plus 62 (garde contre une date
+// de fin aberrante).
+export function joursCouverts(inc) {
+  const debut = dateIso(inc?.date);
+  if (!debut) return [];
+  const fin = dateFinIncident(inc);
+  const jours = [];
+  for (let j = debut; j <= fin && jours.length < JOURS_MAX; j = lendemain(j)) jours.push(j);
+  return jours;
+}
+// Sans les dimanches : ce qu'un renvoi fait manquer.
+export const joursDeClasseCouverts = (inc) =>
+  joursCouverts(inc).filter((j) => new Date(`${j}T00:00:00Z`).getUTCDay() !== 0);
+
+// Renvois qui couvrent `jour` ou commencent après : ceux que la Direction
+// doit voir en tête de la Discipline, les plus proches d'abord.
+export function renvoisEnCours(incidents = [], jour = "") {
+  return incidents
+    .filter((inc) => estRenvoi(inc) && dateFinIncident(inc) >= jour)
+    .sort((a, b) => dateIso(a.date).localeCompare(dateIso(b.date))
+      || String(a.heureDebut || "").localeCompare(String(b.heureDebut || "")));
+}
+
 // Assiduité d'un élève sur l'année scolaire « 2026-2027 » (du 1er août au 31
 // juillet) : absences justifiées, non justifiées, retards. Le bulletin
 // l'imprime en cumul depuis la rentrée : les périodes n'ont pas de dates.
@@ -51,6 +102,11 @@ export function assiduiteEleve(absences = [], eleveId, annee = "") {
   const total = { absJ: 0, absNJ: 0, retards: 0 };
   for (const a of absences) {
     if (!eleveId || a.eleveId !== eleveId) continue;
+    // Renvoi : une absence non justifiée par jour de classe couvert.
+    if (estRenvoi(a)) {
+      total.absNJ += joursDeClasseCouverts(a).filter((j) => !borne || (j >= borne[0] && j <= borne[1])).length;
+      continue;
+    }
     if (borne) {
       const jour = dateIso(a.date);
       if (!jour || jour < borne[0] || jour > borne[1]) continue;

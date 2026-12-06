@@ -160,8 +160,15 @@ function matiereEffective(matiere) {
   if (isTitulaireSection(ctx?.section)) return matiere || "";
   const notables = ctx?.matieresNotables || [];
   if (matiere && notables.includes(matiere)) return matiere;
+  return matiereDuProfil() || matiere || "";
+}
+
+// Matière du profil sous le nom de la VRAIE matière (« Français 1 » →
+// « Français ») : ce que portent ses notes et ses signalements.
+function matiereDuProfil() {
+  const notables = ctx?.matieresNotables || [];
   const reelle = notables.find((nom) => normalizeText(nom) === normalizeText(sansNumero(ctx?.matiere)));
-  return reelle || ctx?.matiere || matiere || "";
+  return reelle || ctx?.matiere || "";
 }
 
 // Payload complet d'une note (auteur inclus, comme le handler serveur).
@@ -234,7 +241,7 @@ export async function saveIncident({ incidentId, eleveId, type, date, justifie, 
     eleveId, type, date, justifie: justifie || "Non", motif: motif || "",
     // Auteur du signalement (le handler serveur les posait) : trace côté École
     // et prérequis pour restreindre un jour update/delete aux SIENS.
-    matiere: ctx?.matiere || "",
+    matiere: matiereDuProfil(),
     signaledByEnseignantId: ctx?.enseignantId || null,
     signaledByEnseignantNom: ctx?.enseignantNom || "",
   };
@@ -248,21 +255,24 @@ export async function saveIncident({ incidentId, eleveId, type, date, justifie, 
 // le justificatif déjà saisis.
 // `seance` (secondaire) : le cours appelé — chaque absence créée porte son
 // heure et sa matière ; sans séance, l'absence vaut pour la journée.
+// `motif` : motif d'un renvoi (facultatif).
 export async function saveAppel({ date, seance = null, creations = [], modifications = [], suppressions = [] }) {
   const coll = absencesColl();
   const cours = seance ? { heureDebut: seance.heureDebut, heureFin: seance.heureFin } : {};
+  // « Autre heure » porte la matière du profil : sous son vrai nom.
+  const matiereCours = seance?.matiere && seance.matiere !== ctx?.matiere ? seance.matiere : matiereDuProfil();
   const auteur = {
-    matiere: seance?.matiere || ctx?.matiere || "",
+    matiere: matiereCours,
     signaledByEnseignantId: ctx?.enseignantId || null,
     signaledByEnseignantNom: ctx?.enseignantNom || "",
   };
-  await ajouterDocs(ctx.code, coll, creations.map(({ eleveId, type }) => ({
-    eleveId, type, date, justifie: "Non", motif: "", ...auteur, ...cours,
+  await ajouterDocs(ctx.code, coll, creations.map(({ eleveId, type, motif }) => ({
+    eleveId, type, date, justifie: "Non", motif: motif || "", ...auteur, ...cours,
   })));
-  for (const { incident, type } of modifications) {
+  for (const { incident, type, motif } of modifications) {
     await modifierDoc(ctx.code, coll, {
       _id: incident._id, eleveId: incident.eleveId, type, date: incident.date || date,
-      justifie: incident.justifie || "Non", motif: incident.motif || "", ...auteur,
+      justifie: incident.justifie || "Non", motif: motif || incident.motif || "", ...auteur,
     });
   }
   for (const id of suppressions) await supprimerDoc(ctx.code, coll, id);

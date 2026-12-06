@@ -21,7 +21,7 @@ const plan = (incidents, marques) => planAppel({ eleves: ELEVES, incidents, date
 
 test("classe sans signalement : tout le monde est présent, rien à écrire", () => {
   const situation = situationDuJour([], JOUR, MOI);
-  assert.deepEqual(compterAppel(ELEVES, situation, {}), { presents: 3, absents: 0, retards: 0 });
+  assert.deepEqual(compterAppel(ELEVES, situation, {}), { presents: 3, absents: 0, retards: 0, renvoyes: 0 });
   assert.equal(nbEcritures(plan([], {})), 0);
   // Coché puis recoché présent : toujours rien.
   assert.equal(nbEcritures(plan([], { e1: "present" })), 0);
@@ -30,8 +30,8 @@ test("classe sans signalement : tout le monde est présent, rien à écrire", ()
 test("un absent et un retard cochés : deux créations, du bon type", () => {
   const p = plan([], { e1: "absent", e3: "retard" });
   assert.deepEqual(p.creations, [
-    { eleveId: "e1", eleveNom: "BAH Aïssatou", type: "Absence" },
-    { eleveId: "e3", eleveNom: "DIALLO Mariama", type: "Retard" },
+    { eleveId: "e1", eleveNom: "BAH Aïssatou", type: "Absence", motif: "" },
+    { eleveId: "e3", eleveNom: "DIALLO Mariama", type: "Retard", motif: "" },
   ]);
   assert.deepEqual([p.modifications, p.suppressions], [[], []]);
 });
@@ -42,7 +42,7 @@ test("appel déjà enregistré : le rouvrir montre les coches et n'écrit rien d
   assert.equal(etatEleve("e1", situation, {}), "absent");
   assert.equal(etatEleve("e2", situation, {}), "present");
   assert.equal(etatEleve("e3", situation, {}), "retard");
-  assert.deepEqual(compterAppel(ELEVES, situation, {}), { presents: 1, absents: 1, retards: 1 });
+  assert.deepEqual(compterAppel(ELEVES, situation, {}), { presents: 1, absents: 1, retards: 1, renvoyes: 0 });
   assert.equal(nbEcritures(plan(incidents, { e1: "absent", e3: "retard" })), 0);
 });
 

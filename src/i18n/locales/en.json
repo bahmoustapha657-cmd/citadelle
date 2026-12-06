@@ -1912,7 +1912,7 @@
       "printClass": "Class: {{classe}}",
       "printTeacher": "Teacher: {{name}}",
       "printYear": "School year {{year}}",
-      "legend": "A = unexcused absence · J = excused absence · R = late (counted present) · a day counts once per student.",
+      "legend": "A = unexcused absence · J = excused absence · E = sent out (unexcused absence) · R = late (counted present) · a day counts once per student.",
       "printedOn": "Printed on {{date}}",
       "popupBlocked": "The browser blocked the print window: allow pop-ups for this site.",
       "possible": "Possible attendances",
@@ -1963,7 +1963,7 @@
       "statAbsJHours": "Excused absences: {{count}}",
       "stoppedHours": "Register closed on {{date}}: {{possibles}} of possible lessons and {{effectives}} attended, an attendance rate of {{rate}} %.",
       "situationHours": "Situation on {{date}}, month in progress: {{possibles}} of possible lessons and {{effectives}} attended, an attendance rate of {{rate}} %.",
-      "legendHours": "Number = lesson hours missed (red: unexcused, blue: excused) · R = late (counted present) · an absence without a time counts for every lesson of the day.",
+      "legendHours": "Number = lesson hours missed (red: unexcused, blue: excused) · R = late (counted present) · an absence without a time counts for every lesson of the day · a send-out counts as an unexcused absence.",
       "noTimetable": "The class timetable is empty: register counted by day."
     },
     "rollCall": {
@@ -1992,7 +1992,19 @@
       "hintCourse": "Roll call for this lesson only: everyone is present by default, tap the absent and late students of your lesson. What other lessons recorded shows under the name, without blocking anything.",
       "elsewhereAbsent": "Absent {{when}}{{subject}}",
       "elsewhereLate": "Late {{when}}{{subject}}",
-      "allDay": "all day"
+      "allDay": "all day",
+      "sentOut": "Sent out",
+      "sentOutReason": "Reason for sending out (optional)",
+      "elsewhereSentOut": "Sent out {{when}}{{subject}}",
+      "announced": "Absence reported by the parent: {{motif}}, {{periode}} — {{statut}}",
+      "until": "until {{date}}",
+      "summarySentOut": "sent out: {{count}}",
+      "sentOutNotified": "Send-outs reported to the management: {{count}}.",
+      "sentOutCourse": "from the {{subject}} lesson ({{time}}) on {{date}}",
+      "sentOutDay": "from class on {{date}}",
+      "pushSentOutTitle": "Sent out: {{name}} ({{classe}})",
+      "pushSentOutParentTitle": "Temporary exclusion reported by the teacher",
+      "pushSentOutBody": "{{name}} was sent out {{when}}{{reason}}"
     },
     "header": {
       "logoAlt": "School logo",
@@ -2029,7 +2041,8 @@
       "deleteConfirm": "Delete this report?",
       "deleted": "Report deleted.",
       "deleteError": "Deletion error.",
-      "pushBodyCourse": "{{name}}: {{type}} in the {{subject}} lesson ({{time}}) on {{date}}"
+      "pushBodyCourse": "{{name}}: {{type}} in the {{subject}} lesson ({{time}}) on {{date}}",
+      "sentOutHint": "To send a student out of your lesson, use the “Sent out” button in the roll call: the management is notified."
     },
     "pay": {
       "title": "My payslip",
@@ -3944,7 +3957,8 @@
       "comptes": "Accounts and access",
       "connexions": "Sign-ins",
       "refus": "Refused entries",
-      "autres": "Other"
+      "autres": "Other",
+      "discipline": "Send-outs and reported absences"
     },
     "affichees": "{{n}} shown of {{total}}",
     "voirPlus": "Show {{n}} more",
@@ -4031,5 +4045,59 @@
       "doublon": "Already reported: same teacher, same day, same type.",
       "offline": "No network: nothing was sent. Try again when the connection is back."
     }
+  },
+  "vieScolaire": {
+    "motifs": {
+      "maladie": "Illness",
+      "rdv": "Medical appointment",
+      "famille": "Family event",
+      "voyage": "Travel",
+      "autre": "Other reason"
+    },
+    "statuts": {
+      "en_attente": "Pending",
+      "acceptee": "Accepted (excused)",
+      "refusee": "Refused",
+      "annulee": "Withdrawn"
+    },
+    "erreurs": {
+      "dates": "Choose the dates of the absence.",
+      "ordre": "The end date is before the start date.",
+      "tropLong": "31 days at most per notice.",
+      "tropLoin": "Dates too far away: at most 15 days back or 60 days ahead.",
+      "motif": "Choose a reason.",
+      "envoi": "Could not send. Please try again."
+    },
+    "periodeJour": "on {{jour}}",
+    "periodeDuAu": "from {{du}} to {{au}}",
+    "du": "From",
+    "auInclus": "To (inclusive)",
+    "motif": "Reason",
+    "precision": "Details (optional)",
+    "precisionPlaceholder": "E.g.: fever, hospital appointment…",
+    "signalerAbsence": "Report an absence",
+    "signalerAbsencePour": "Report an absence — {{name}}",
+    "signalerAide": "The management and the class teachers are notified. The absence becomes excused once the management accepts the reason.",
+    "envoyer": "Notify the school",
+    "mesAnnonces": "Absences reported to the school",
+    "annuler": "Withdraw",
+    "annulerConfirm": "Withdraw this absence notice?",
+    "annonceEnvoyee": "Absence reported: the management and the teachers are notified.",
+    "pushAnnonceTitre": "Absence reported: {{name}} ({{classe}})",
+    "pushAnnonceCorps": "{{motif}}, {{periode}}{{precision}} — reported by the parent.",
+    "annoncesTitre": "Absences reported by parents",
+    "enAttenteCount": "{{count}} to review",
+    "actualiser": "Refresh",
+    "chargement": "Loading…",
+    "horsLigne": "Cannot load without a connection.",
+    "par": "by {{name}}",
+    "traitePar": "Reviewed by {{name}}",
+    "accepter": "Accept",
+    "refuser": "Refuse",
+    "accepteeMsg": "Notice accepted: absences already recorded now excused: {{count}}; later ones will be excused automatically.",
+    "refuseeMsg": "Notice refused: the absences stay unexcused.",
+    "renvoisEnCours": "Current or upcoming send-outs: {{count}}",
+    "coursDe": "{{subject}} lesson {{time}}",
+    "aujourdhui": "today"
   }
 }

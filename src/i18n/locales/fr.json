@@ -1912,7 +1912,7 @@
       "printClass": "Classe : {{classe}}",
       "printTeacher": "Enseignant : {{name}}",
       "printYear": "Année scolaire {{year}}",
-      "legend": "A = absent non justifié · J = absent justifié · R = retard (compté présent) · un jour compte une fois par élève.",
+      "legend": "A = absent non justifié · J = absent justifié · E = renvoyé (absence non justifiée) · R = retard (compté présent) · un jour compte une fois par élève.",
       "printedOn": "Imprimé le {{date}}",
       "popupBlocked": "Le navigateur a bloqué la fenêtre d'impression : autorisez les fenêtres pour ce site.",
       "possible": "Présences possibles",
@@ -1963,7 +1963,7 @@
       "statAbsJHours": "Absences justifiées : {{count}}",
       "stoppedHours": "Arrêté le présent registre au {{date}} : {{possibles}} de cours possibles et {{effectives}} suivies, soit un taux de fréquentation de {{rate}} %.",
       "situationHours": "Situation au {{date}}, mois en cours : {{possibles}} de cours possibles et {{effectives}} suivies, soit un taux de fréquentation de {{rate}} %.",
-      "legendHours": "Chiffre = heures de cours manquées (rouge : non justifiées, bleu : justifiées) · R = retard (compté présent) · une absence sans heure vaut pour tous les cours de la journée.",
+      "legendHours": "Chiffre = heures de cours manquées (rouge : non justifiées, bleu : justifiées) · R = retard (compté présent) · une absence sans heure vaut pour tous les cours de la journée · un renvoi compte comme une absence non justifiée.",
       "noTimetable": "Emploi du temps de la classe vide : registre compté par journée."
     },
     "rollCall": {
@@ -1992,7 +1992,19 @@
       "hintCourse": "Appel de ce cours seulement : tout le monde est présent par défaut, touchez les absents et les retards de votre cours. Ce que les autres cours ont noté s'affiche sous le nom, sans rien bloquer.",
       "elsewhereAbsent": "Absent {{when}}{{subject}}",
       "elsewhereLate": "En retard {{when}}{{subject}}",
-      "allDay": "toute la journée"
+      "allDay": "toute la journée",
+      "sentOut": "Renvoyé",
+      "sentOutReason": "Motif du renvoi (facultatif)",
+      "elsewhereSentOut": "Renvoyé {{when}}{{subject}}",
+      "announced": "Absence annoncée par le parent : {{motif}}, {{periode}} — {{statut}}",
+      "until": "jusqu'au {{date}}",
+      "summarySentOut": "renvoyés : {{count}}",
+      "sentOutNotified": "Renvois signalés à la Direction : {{count}}.",
+      "sentOutCourse": "du cours de {{subject}} ({{time}}) le {{date}}",
+      "sentOutDay": "de la classe le {{date}}",
+      "pushSentOutTitle": "Renvoi : {{name}} ({{classe}})",
+      "pushSentOutParentTitle": "Renvoi temporaire signalé par l'enseignant",
+      "pushSentOutBody": "{{name}} a été renvoyé(e) {{when}}{{reason}}"
     },
     "header": {
       "logoAlt": "Logo de l'école",
@@ -2029,7 +2041,8 @@
       "deleteConfirm": "Supprimer ce signalement ?",
       "deleted": "Signalement supprimé.",
       "deleteError": "Erreur de suppression.",
-      "pushBodyCourse": "{{name}} : {{type}} au cours de {{subject}} ({{time}}) du {{date}}"
+      "pushBodyCourse": "{{name}} : {{type}} au cours de {{subject}} ({{time}}) du {{date}}",
+      "sentOutHint": "Pour renvoyer un élève de votre cours, utilisez le bouton « Renvoyé » de l'appel : la Direction est prévenue."
     },
     "pay": {
       "title": "Ma fiche de paie",
@@ -3944,7 +3957,8 @@
       "comptes": "Comptes et accès",
       "connexions": "Connexions",
       "refus": "Saisies refusées",
-      "autres": "Autres"
+      "autres": "Autres",
+      "discipline": "Renvois et absences annoncées"
     },
     "affichees": "{{n}} affichée(s) sur {{total}}",
     "voirPlus": "Afficher {{n}} de plus",
@@ -4031,5 +4045,59 @@
       "doublon": "Déjà signalé : même enseignant, même jour, même type.",
       "offline": "Pas de réseau : rien n'est parti. Réessayez quand la connexion revient."
     }
+  },
+  "vieScolaire": {
+    "motifs": {
+      "maladie": "Maladie",
+      "rdv": "Rendez-vous médical",
+      "famille": "Événement familial",
+      "voyage": "Voyage",
+      "autre": "Autre motif"
+    },
+    "statuts": {
+      "en_attente": "En attente",
+      "acceptee": "Acceptée (justifiée)",
+      "refusee": "Refusée",
+      "annulee": "Retirée"
+    },
+    "erreurs": {
+      "dates": "Choisissez les dates de l'absence.",
+      "ordre": "La date de fin précède la date de début.",
+      "tropLong": "31 jours au plus par annonce.",
+      "tropLoin": "Dates trop éloignées : 15 jours en arrière ou 60 jours en avance au plus.",
+      "motif": "Choisissez un motif.",
+      "envoi": "Envoi impossible. Réessayez."
+    },
+    "periodeJour": "le {{jour}}",
+    "periodeDuAu": "du {{du}} au {{au}}",
+    "du": "Du",
+    "auInclus": "Au (inclus)",
+    "motif": "Motif",
+    "precision": "Précision (facultatif)",
+    "precisionPlaceholder": "Ex : fièvre, rendez-vous à l'hôpital…",
+    "signalerAbsence": "Signaler une absence",
+    "signalerAbsencePour": "Signaler une absence — {{name}}",
+    "signalerAide": "La Direction et les professeurs de la classe sont prévenus. L'absence devient justifiée quand la Direction accepte le motif.",
+    "envoyer": "Prévenir l'école",
+    "mesAnnonces": "Absences signalées à l'école",
+    "annuler": "Retirer",
+    "annulerConfirm": "Retirer cette annonce d'absence ?",
+    "annonceEnvoyee": "Absence signalée : la Direction et les professeurs sont prévenus.",
+    "pushAnnonceTitre": "Absence annoncée : {{name}} ({{classe}})",
+    "pushAnnonceCorps": "{{motif}}, {{periode}}{{precision}} — signalé par le parent.",
+    "annoncesTitre": "Absences annoncées par les parents",
+    "enAttenteCount": "{{count}} à traiter",
+    "actualiser": "Actualiser",
+    "chargement": "Chargement…",
+    "horsLigne": "Lecture impossible sans réseau.",
+    "par": "par {{name}}",
+    "traitePar": "Traitée par {{name}}",
+    "accepter": "Accepter",
+    "refuser": "Refuser",
+    "accepteeMsg": "Annonce acceptée : absences déjà saisies devenues justifiées : {{count}} ; les suivantes le seront d'office.",
+    "refuseeMsg": "Annonce refusée : les absences restent non justifiées.",
+    "renvoisEnCours": "Renvois en cours ou à venir : {{count}}",
+    "coursDe": "cours de {{subject}} {{time}}",
+    "aujourdhui": "aujourd'hui"
   }
 }

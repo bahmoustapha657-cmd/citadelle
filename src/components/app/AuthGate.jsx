@@ -6,14 +6,17 @@ import {
 } from "./lazy-pages";
 import { FullScreenFallback } from "./fallbacks";
 import { PreAuthScreens } from "./auth-gate/PreAuthScreens";
+import ToastContainerView from "../ToastContainer";
 
 // Écrans affichés avant le shell principal : pages produit (landing/démo),
 // portail public, connexion (dans PreAuthScreens), changement de mot de passe
 // à la première connexion, et portails dédiés enseignant/parent.
 // Renvoie l'écran à afficher, ou null si le shell principal doit prendre le relais.
+// `toasts` : les portails appellent toast() comme le shell ; sans conteneur
+// ici, leurs messages (confirmations, erreurs) ne s'affichaient nulle part.
 export function AuthGate({
   utilisateur, page, schoolInfo, schoolId, schoolContextValue,
-  annee, connecter, deconnecter, setPage, setUtilisateur, premiereSynchro, estHorsLigne,
+  annee, connecter, deconnecter, setPage, setUtilisateur, premiereSynchro, estHorsLigne, toasts = [],
 }) {
   const preAuth = PreAuthScreens({ utilisateur, page, schoolInfo, schoolContextValue, connecter, setPage, setUtilisateur });
   if (preAuth) return preAuth;
@@ -41,6 +44,7 @@ export function AuthGate({
       <Suspense fallback={null}>
         <MessagesEcole utilisateur={utilisateur} schoolId={schoolId} />
       </Suspense>
+      <ToastContainerView toasts={toasts} />
     </SchoolContext.Provider>
   );
 
@@ -51,6 +55,7 @@ export function AuthGate({
       <Suspense fallback={<FullScreenFallback />}>
         <PortailParent utilisateur={utilisateur} deconnecter={deconnecter} annee={annee} schoolInfo={schoolInfo} />
       </Suspense>
+      <ToastContainerView toasts={toasts} />
     </SchoolContext.Provider>
   );
 

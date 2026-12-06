@@ -93,6 +93,8 @@ const TRANSFORMERS = {
     signaledByEnseignantId: r.signale_par_id, signaledByEnseignantNom: r.signale_par_nom,
     // Heure du cours manqué (appel par cours au secondaire) ; vide = journée.
     heureDebut: r.heure_debut || "", heureFin: r.heure_fin || "",
+    // Renvoi de plusieurs jours (Direction) : dernier jour, inclus.
+    dateFin: r.date_fin || "",
   }),
   classes: (r) => ({
     _id: r.id, section: r.section, nom: r.nom, effectif: r.effectif,
@@ -181,7 +183,7 @@ const COLUMN_DEFS = {
   absences: { cols: {
     eleveId: "eleve_id", type: "type", date: "date", justifie: "justifie", motif: "motif",
     matiere: "matiere", signaledByEnseignantId: "signale_par_id", signaledByEnseignantNom: "signale_par_nom",
-    heureDebut: "heure_debut", heureFin: "heure_fin" } },
+    heureDebut: "heure_debut", heureFin: "heure_fin", dateFin: "date_fin" } },
   classes: { extraCol: "extra", cols: {
     nom: "nom", effectif: "effectif", enseignantId: "enseignant_id", salle: "salle" } },
   enseignants: { extraCol: "extra", cols: {

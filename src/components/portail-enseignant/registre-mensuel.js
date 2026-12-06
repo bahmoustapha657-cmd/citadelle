@@ -21,7 +21,7 @@
 // de cours de la classe (emploi du temps), heures suivies = possibles −
 // heures manquées. Une absence sans heure (direction, anciennes absences)
 // vaut pour tous les cours de la journée.
-import { dateIso } from "../../absences-eleves.js";
+import { dateIso, estRenvoi, joursCouverts } from "../../absences-eleves.js";
 import { JOURS_SEMAINE } from "../../constants.js";
 import { cleSeance, dureeMinutes, recouvrement, seanceValide, seancesDuJour } from "./seances.js";
 
@@ -97,13 +97,22 @@ export function joursDeClasse(mois, joursOuvrables = JOURS_SEMAINE, aujourdhui =
   return jours;
 }
 
+// E = renvoyé (renvoi temporaire) : une absence non justifiée, marquée à part.
 const MARQUE = (inc) => {
+  if (estRenvoi(inc)) return "E";
   if (inc.type === "Absence") return inc.justifie === "Oui" ? "J" : "A";
   if (inc.type === "Retard") return "R";
   return "";
 };
-const PRIORITE = { A: 3, J: 2, R: 1 };
-const estAbsence = (marque) => marque === "A" || marque === "J";
+const PRIORITE = { E: 4, A: 3, J: 2, R: 1 };
+const estAbsence = (marque) => marque === "A" || marque === "J" || marque === "E";
+// Jours d'un signalement : un seul, sauf renvoi de plusieurs jours. Ceux d'un
+// tel renvoi qui tombent sans classe (dimanche, congé, à venir) ne sont pas
+// des erreurs de saisie : ils ne comptent pas dans `horsJours`.
+const joursDe = (inc) => {
+  const jours = joursCouverts(inc);
+  return { jours, plusieurs: jours.length > 1 };
+};
 
 // Taux en pour cent, une décimale (« 96,4 » s'affiche selon la langue).
 export const taux = (effectives, possibles) =>
@@ -126,12 +135,15 @@ export function registreMensuel({
   const horsJours = new Set();
   for (const inc of incidents) {
     const marque = MARQUE(inc);
-    const date = dateIso(inc.date);
-    if (!marque || !ids.has(inc.eleveId) || date.slice(0, 7) !== mois) continue;
-    if (!datesClasse.has(date)) { horsJours.add(`${inc.eleveId}|${date}`); continue; }
-    const parJour = marques.get(inc.eleveId) || new Map();
-    if ((PRIORITE[marque] || 0) > (PRIORITE[parJour.get(date)] || 0)) parJour.set(date, marque);
-    marques.set(inc.eleveId, parJour);
+    if (!marque || !ids.has(inc.eleveId)) continue;
+    const { jours: couverts, plusieurs } = joursDe(inc);
+    for (const date of couverts) {
+      if (date.slice(0, 7) !== mois) continue;
+      if (!datesClasse.has(date)) { if (!plusieurs) horsJours.add(`${inc.eleveId}|${date}`); continue; }
+      const parJour = marques.get(inc.eleveId) || new Map();
+      if ((PRIORITE[marque] || 0) > (PRIORITE[parJour.get(date)] || 0)) parJour.set(date, marque);
+      marques.set(inc.eleveId, parJour);
+    }
   }
 
   const lignes = [...eleves]
@@ -139,7 +151,10 @@ export function registreMensuel({
     .map((eleve) => {
       const parJour = marques.get(eleve._id) || new Map();
       const compte = (m) => [...parJour.values()].filter((v) => v === m).length;
-      const ligne = { eleve, marques: Object.fromEntries(parJour), absNJ: compte("A"), absJ: compte("J"), retards: compte("R") };
+      const ligne = {
+        eleve, marques: Object.fromEntries(parJour), absNJ: compte("A") + compte("E"), absJ: compte("J"), retards: compte("R"),
+        renvois: compte("E"),
+      };
       ligne.total = ligne.absNJ + ligne.absJ + ligne.retards;
       ligne.presences = jours.length - ligne.absNJ - ligne.absJ;
       return ligne;
@@ -200,14 +215,16 @@ export function registreMensuelHeures({
   const horsJours = new Set();
   for (const inc of incidents) {
     if (!MARQUE(inc) || !ids.has(inc.eleveId)) continue;
-    const date = dateIso(inc.date);
-    if (date.slice(0, 7) !== mois) continue;
-    const jour = parDate.get(date);
-    const touche = jour && (!seanceValide(inc) || jour.cours.some((c) => recouvrement(c, inc) > 0));
-    if (!touche) { horsJours.add(`${inc.eleveId}|${date}|${cleSeance(inc)}`); continue; }
-    const parJour = signalements.get(inc.eleveId) || new Map();
-    parJour.set(date, [...(parJour.get(date) || []), inc]);
-    signalements.set(inc.eleveId, parJour);
+    const { jours: couverts, plusieurs } = joursDe(inc);
+    for (const date of couverts) {
+      if (date.slice(0, 7) !== mois) continue;
+      const jour = parDate.get(date);
+      const touche = jour && (!seanceValide(inc) || jour.cours.some((c) => recouvrement(c, inc) > 0));
+      if (!touche) { if (!plusieurs) horsJours.add(`${inc.eleveId}|${date}|${cleSeance(inc)}`); continue; }
+      const parJour = signalements.get(inc.eleveId) || new Map();
+      parJour.set(date, [...(parJour.get(date) || []), inc]);
+      signalements.set(inc.eleveId, parJour);
+    }
   }
 
   const couvre = (inc, cours) => !seanceValide(inc) || recouvrement(cours, inc) > 0;
@@ -219,9 +236,10 @@ export function registreMensuelHeures({
         const marque = { nj: 0, j: 0, r: 0 };
         for (const cours of parDate.get(date).cours) {
           const sur = liste.filter((inc) => couvre(inc, cours));
-          const absences = sur.filter((inc) => inc.type === "Absence");
+          // Un renvoi manque le cours sans justification.
+          const absences = sur.filter((inc) => inc.type === "Absence" || estRenvoi(inc));
           if (absences.length) {
-            if (absences.some((inc) => inc.justifie !== "Oui")) marque.nj += dureeMinutes(cours);
+            if (absences.some((inc) => estRenvoi(inc) || inc.justifie !== "Oui")) marque.nj += dureeMinutes(cours);
             else marque.j += dureeMinutes(cours);
           } else if (sur.some((inc) => inc.type === "Retard")) marque.r += 1;
         }

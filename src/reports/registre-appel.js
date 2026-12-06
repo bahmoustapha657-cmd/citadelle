@@ -80,7 +80,8 @@ const initialeJour = (date, langue) => {
   }
 };
 
-const COULEUR_MARQUE = { A: "#b91c1c", J: "#1d4ed8", R: "#b45309" };
+// E = renvoyé (renvoi temporaire), compté absent non justifié.
+const COULEUR_MARQUE = { A: "#b91c1c", J: "#1d4ed8", R: "#b45309", E: "#7c3aed" };
 const nombre = (n, langue) => Number(n || 0).toLocaleString(langue);
 // Registre en heures (secondaire) : minutes → « 1,5 » dans les cases.
 const heures = (minutes, langue) => (Math.round((minutes / 60) * 10) / 10).toLocaleString(langue, { maximumFractionDigits: 1 });
