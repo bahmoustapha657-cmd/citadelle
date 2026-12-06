@@ -7,6 +7,7 @@ import { ONGLET_COMPTA_ECOLE_PUBLIQUE, estEcolePublique } from "../ecole-publiqu
 import { compterSignalementsParSection } from "../depart-signale";
 import { AlerteDepartsSignales } from "./departs-signales/AlerteDepartsSignales";
 import { demanderOuvertureDepartsSignales } from "./departs-signales/ouvrir-departs-signales";
+import { signalementsEnAttente } from "../signalement-personnel";
 
 // Orchestrateur du module Comptabilité : la logique vit dans useComptabilite,
 // l'en-tête dans ComptaHeader et l'aiguillage des onglets dans ComptaTabContent.
@@ -26,6 +27,7 @@ function Comptabilite({ readOnly, annee, userRole, permissions = null, verrouOuv
     );
   }
 
+  const nbSignales = signalementsEnAttente(c.presences || []).length;
   const tabs = [
     { id: "bilan", label: t("accounting.tabs.bilan") },
     // Journal de caisse : le bilan raisonne par période scolaire (T1/T2…),
@@ -36,8 +38,9 @@ function Comptabilite({ readOnly, annee, userRole, permissions = null, verrouOuv
     { id: "recettes", label: `${t("accounting.tabs.revenues")} (${c.recettes.length})` },
     { id: "depenses", label: `${t("accounting.tabs.expenses")} (${c.depenses.length})` },
     { id: "salaires", label: t("accounting.tabs.salaries") },
-    // Absences/retards du personnel → retenues sur la paie.
-    { id: "presences", label: t("accounting.tabs.attendance") },
+    // Absences/retards du personnel → retenues sur la paie. Les signalements
+    // des chefs de section qui attendent une décision se comptent sur l'onglet.
+    { id: "presences", label: nbSignales ? `${t("accounting.tabs.attendance")} (🙋 ${nbSignales})` : t("accounting.tabs.attendance") },
     { id: "enseignants", label: `${t("accounting.tabs.teachers")} (${c.ensPrimaire.length + c.ensCollege.length + c.ensLycee.length + c.ensPrescolaire.length})` },
     { id: "personnel", label: `${t("accounting.tabs.staff")} (${c.personnel.length})` },
     { id: "fondation", label: `${t("accounting.tabs.donations")} (${c.versements.length})` },
