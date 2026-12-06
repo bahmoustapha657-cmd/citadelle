@@ -14,7 +14,7 @@ import {
   getTeacherScheduleSlots, getTeacherWeeklyAmount, hasFifthWeekApplied, mergeSalaryWithManualFields, normalizeSalaryName,
 } from "../../../salary-utils";
 import {
-  REGLAGES_DEFAUT, anneeCivileDuMois, decompteAgent, moisDeDate, presencesDeLAgent,
+  REGLAGES_DEFAUT, anneeCivileDuMois, decompteAgent, moisDeDate, partDeJournee, presencesDeLAgent,
 } from "./presences-utils";
 
 const NOMS_JOURS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
@@ -35,9 +35,11 @@ export function estDuMois(entree, mois, anneeScolaire) {
   return !annee || Number(String(entree.date).slice(0, 4)) === annee;
 }
 
-// Absence du registre déclarée justifiée pour cet enseignant ce jour-là.
+// Absence (ou cours non assuré) du registre déclarée justifiée pour cet
+// enseignant ce jour-là.
 const jourJustifie = (presences, nom, date) => presences.some((p) => p.section === "Secondaire"
-  && p.type === "absence" && p.statut === "justifiee" && p.date === date && memeNom(p.agentNom, nom));
+  && (p.type === "absence" || p.type === "cours_non_assure") && p.statut === "justifiee"
+  && p.date === date && memeNom(p.agentNom, nom));
 
 // Entrées d'Enseignements qui comptent pour la paie d'un mois : celles du
 // mois (auparavant TOUTES les absences de l'année étaient retirées de
@@ -60,11 +62,13 @@ export function calculerRetenueSecondaire({
   let heures = 0;
   const dates = [];
   for (const p of faits) {
-    if (p.type !== "absence" || p.statut !== "injustifiee") continue;
+    // Absence injustifiée (journée, demi-journée) ou cours non assuré
+    // injustifié (demi-journée) ; les retards se comptent plus bas.
+    const part = partDeJournee(p);
+    if (part === 0) continue;
     // Jour déjà saisi cours par cours dans Enseignements : déjà retiré du brut.
     if (enseignementsMois.some((e) => e.date === p.date && estAbsent(e.statut) && memeNom(e.enseignantNom, salaire.nom))) continue;
     const jour = NOMS_JOURS[new Date(`${p.date}T12:00:00`).getDay()];
-    const part = p.duree === "demi" ? 0.5 : 1;
     const duJour = creneaux.filter((s) => sansAccent(s.jour) === sansAccent(jour));
     heures += duJour.reduce((s, c) => s + getScheduleSlotHours(c), 0) * part;
     montant += duJour.reduce((s, c) => s + getScheduleSlotHours(c) * getSlotPrimeForTeacher(teacher, c, primeDefaut), 0) * part;

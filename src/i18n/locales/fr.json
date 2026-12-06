@@ -1507,7 +1507,9 @@
         "retard": "Retard",
         "permission": "Permission",
         "conge": "Congé",
-        "mission": "Mission"
+        "mission": "Mission",
+        "cours_non_assure": "Cours non assuré",
+        "autre": "Autre"
       },
       "status": {
         "en_attente": "En attente",
@@ -1526,7 +1528,7 @@
       "dailySheetBtn": "📋 Feuille du jour",
       "enterBtn": "+ Saisir",
       "settingsHint": "Jours travaillés, retards",
-      "rule": "<b>Règle :</b> seuls les absences et retards <b>injustifiés</b> sont retenus. Salaire au forfait (primaire, personnel) : salaire ÷ {{days}} jours travaillés en {{month}} × jours d'absence ; {{lates}} retards = ½ journée. Secondaire (payé à l'heure) : les heures « Absent » d'Enseignements sont retirées, <b>sauf</b> les jours d'absence déclarés justifiés ici ; une absence injustifiée sans heures saisies retire les cours prévus ce jour-là à l'emploi du temps. Pour reporter sur la paie : <i>Salaires → ✔ Appliquer les absences</i>.",
+      "rule": "<b>Règle :</b> seuls les absences, retards et cours non assurés <b>injustifiés</b> sont retenus. Salaire au forfait (primaire, personnel) : salaire ÷ {{days}} jours travaillés en {{month}} × jours d'absence ; un cours non assuré = ½ journée ; {{lates}} retards = ½ journée. Secondaire (payé à l'heure) : les heures « Absent » d'Enseignements sont retirées, <b>sauf</b> les jours d'absence déclarés justifiés ici ; une absence injustifiée sans heures saisies retire les cours prévus ce jour-là à l'emploi du temps (la moitié pour un cours non assuré). « Autre » est pour information. Pour reporter sur la paie : <i>Salaires → ✔ Appliquer les absences</i>.",
       "cols": {
         "agent": "Agent",
         "absUnexc": "Absences injust.",
@@ -1546,6 +1548,10 @@
       "nothingFor": "Rien d'enregistré pour {{month}}",
       "decidedBy": "Décidé par {{name}}",
       "authorized": "Autorisé",
+      "forInformation": "Pour information",
+      "reportedBadge": "🙋 {{count}} signalement(s) des chefs de section à décider",
+      "filterReported": "🙋 Signalés ({{count}})",
+      "reportedBy": "🙋 Signalé par {{name}}",
       "excusedHint": "Justifiée : payée",
       "excusedBtn": "✔ Justifiée",
       "unexcusedHint": "Injustifiée : retenue sur salaire",
@@ -3985,6 +3991,45 @@
       "perimetreRecherche": "Recherche : « {{recherche}} »",
       "imprimeLe": "Imprimé le {{date}}",
       "visa": "Visa de la Direction"
+    }
+  },
+  "staffReport": {
+    "tab": "🙋 Signaler un prof",
+    "formTitle": "Signaler un enseignant",
+    "intro": "Un enseignant de la section est absent, en retard, n'a pas assuré son cours, ou vous voulez faire remonter autre chose ? Signalez-le ici : la Direction et la comptabilité sont prévenues aussitôt.",
+    "teacher": "Enseignant",
+    "pickTeacher": "— Choisir l'enseignant —",
+    "type": "Type de signalement",
+    "details": "Précision (facultatif)",
+    "detailsRequired": "Précision (obligatoire)",
+    "placeholder": {
+      "absence": "Ex. : absent sans prévenir, malade…",
+      "retard": "Ex. : arrivé à 8 h 40 au lieu de 8 h",
+      "cours_non_assure": "Ex. : cours de 10 h non fait, parti avant l'heure…",
+      "autre": "Ex. : comportement, tenue, incident avec un élève…"
+    },
+    "rule": "Le signalement reste « en attente » jusqu'à ce que la Direction ou la comptabilité le déclare justifié ou injustifié. Vous voyez leur décision ci-dessous.",
+    "ruleInfo": "« Autre » est pour information : la Direction et la comptabilité le lisent, rien n'est retenu sur le salaire.",
+    "send": "Signaler à la Direction",
+    "sent": "Signalement de {{name}} envoyé à la Direction et à la comptabilité.",
+    "listTitle": "Signalements de la section ({{count}})",
+    "refresh": "Actualiser",
+    "none": "Aucun signalement cette année.",
+    "sentBy": "Signalé par {{author}} le {{date}}",
+    "withdraw": "Retirer",
+    "withdrawConfirm": "Retirer ce signalement ?\n\n{{name}} · {{type}} · {{date}}",
+    "withdrawn": "Signalement retiré.",
+    "saveError": "Enregistrement impossible : {{error}}",
+    "pushTitle": "Enseignant signalé",
+    "pushBody": "{{name}} : {{type}} le {{date}} (signalé par {{author}}).",
+    "errors": {
+      "enseignant": "Choisissez l'enseignant.",
+      "type": "Choisissez le type de signalement.",
+      "date": "Indiquez une date valide.",
+      "dateFuture": "La date ne peut pas être dans le futur.",
+      "motif": "Précisez ce qui s'est passé.",
+      "doublon": "Déjà signalé : même enseignant, même jour, même type.",
+      "offline": "Pas de réseau : rien n'est parti. Réessayez quand la connexion revient."
     }
   }
 }

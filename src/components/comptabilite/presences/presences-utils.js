@@ -2,10 +2,14 @@
 // salaire qui en découle. Module pur (testable sous Node).
 //
 // Règles (décidées avec l'école, 2026-10-10) :
-//  - seules les absences et retards INJUSTIFIÉS coûtent ; une absence
-//    justifiée, une permission, un congé ou une mission sont payés ;
+//  - seuls les absences, retards et cours non assurés INJUSTIFIÉS coûtent ;
+//    une absence justifiée, une permission, un congé ou une mission sont
+//    payés ; « autre » (signalement d'un chef de section : comportement,
+//    tenue, incident…) est pour information, jamais retenu ;
 //  - salaire au forfait (Primaire, Personnel) : retenue = forfait ÷ jours
 //    ouvrables du mois × jours d'absence (demi-journée = ½) ;
+//  - cours non assuré injustifié = une demi-journée d'absence (décidé avec
+//    l'école le 2026-12-06) ;
 //  - retards : N retards injustifiés = une demi-journée (N réglable) ;
 //  - secondaire, payé à l'heure : voir presences-secondaire.js (heures
 //    « Absent » d'Enseignements, jours justifiés payés, retenue du reste).
@@ -21,9 +25,27 @@ export const TYPES_PRESENCE = [
   typePresence("permission", "📝"),
   typePresence("conge", "🌴"),
   typePresence("mission", "🚗"),
+  // Signalés surtout par les chefs de section (src/signalement-personnel.js).
+  typePresence("cours_non_assure", "📕"),
+  typePresence("autre", "📌"),
 ];
-// Seuls ces types se justifient (ou non) ; les autres sont autorisés d'office.
-export const TYPES_A_JUSTIFIER = new Set(["absence", "retard"]);
+// Seuls ces types se justifient (ou non) ; les autres sont autorisés d'office,
+// sauf « autre », pour information.
+export const TYPES_A_JUSTIFIER = new Set(["absence", "retard", "cours_non_assure"]);
+// Types comptés comme une absence (jours retenus) quand ils sont injustifiés.
+const DEMI_JOURNEE = new Set(["cours_non_assure"]);
+
+// Statut d'un fait à son enregistrement, quand personne n'a encore tranché.
+export const statutParDefaut = (type) => (TYPES_A_JUSTIFIER.has(type) ? "en_attente"
+  : type === "autre" ? "information" : "autorise");
+
+// Part de journée d'un fait injustifié : absence (journée ou demi-journée),
+// cours non assuré (demi-journée). 0 pour un retard ou un fait payé.
+export function partDeJournee(p = {}) {
+  if (p.statut !== "injustifiee") return 0;
+  if (p.type === "absence") return p.duree === "demi" ? 0.5 : 1;
+  return DEMI_JOURNEE.has(p.type) ? 0.5 : 0;
+}
 
 const statut = (id, couleur) => ({ couleur, get label() { return i18n.t(`accounting.att.status.${id}`); } });
 export const STATUTS = {
@@ -113,9 +135,10 @@ export function decompteAgent(faits = [], reglages = REGLAGES_DEFAUT) {
     if (!TYPES_A_JUSTIFIER.has(p.type)) continue;
     if (p.statut === "en_attente" || !p.statut) { enAttente += 1; continue; }
     if (p.statut !== "injustifiee") continue;
-    if (p.type === "absence") {
-      joursAbsence += p.duree === "demi" ? 0.5 : 1;
-      datesAbsence.push(dateCourte(p.date) + (p.duree === "demi" ? " (½)" : ""));
+    const part = partDeJournee(p);
+    if (part > 0) {
+      joursAbsence += part;
+      datesAbsence.push(dateCourte(p.date) + (part < 1 ? " (½)" : ""));
     } else {
       retards += 1;
     }
