@@ -1,17 +1,19 @@
 // Signaler un enseignant : le chef de section voit qu'un enseignant de sa
 // section est absent (ou autre chose) et le signale depuis son module
 // (onglet « 🙋 Signaler un prof ») ; la ligne entre au registre des présences
-// du personnel « en attente » ; la comptable la voit dans Comptabilité →
-// Présences, la Direction tranche (la comptable tranche aussi, verrou
-// ouvert) ; le chef de section lit la décision et retire ce qui peut l'être. La base refuse au chef de section tout le reste. On vérifie
-// l'écran ET la base.
+// du personnel « en attente » ; la Direction générale la voit dans
+// Comptabilité → Présences (en lecture seule : elle supervise la
+// comptabilité, elle n'y saisit pas) ; la comptable tranche, verrou de
+// correction ouvert par la Direction ; le chef de section lit la décision et
+// retire ce qui peut l'être. La base refuse au chef de section tout le
+// reste. On vérifie l'écran ET la base.
 //
 // Précisions tirées au hasard à chaque passage ; les signalements d'un
 // passage précédent sont effacés au départ (base locale jetable).
 import { test, expect } from "@playwright/test";
 import { toRow } from "../../src/backend/collection-map.js";
 import {
-  ANNEE, CHEF_PRIMAIRE, COMPTABLE, DIRECTION, ENSEIGNANT_PRIMAIRE, clientAdmin, clientConnecte, ecoleId, preparerChefPrimaire,
+  ANNEE, CHEF_PRIMAIRE, COMPTABLE, DIRECTION, ECOLE, ENSEIGNANT_PRIMAIRE, clientAdmin, clientConnecte, ecoleId, preparerChefPrimaire,
 } from "../donnees.js";
 import { ouvrirModule, seConnecter } from "../parcours.js";
 
@@ -32,6 +34,19 @@ const signalements = async () => {
   return data;
 };
 const parMotif = async (motif) => (await signalements()).find((p) => p.extra?.motif === motif) || null;
+
+// Le comptable ne tranche au registre que verrou de correction ouvert
+// (Administration → Verrous), comme en production. La direction l'ouvre par
+// le même chemin que l'écran, puis le referme : les autres scénarios gardent
+// un comptable sans droit de correction.
+async function verrouComptable(ouvert) {
+  const direction = await clientConnecte(DIRECTION);
+  const { data, error } = await direction.rpc("fusionner_extra_ecole", {
+    p_code: ECOLE.code, p_champs: { verrous: { comptable: ouvert } },
+  });
+  if (error || !data) throw new Error(`Verrou comptable : ${error?.message || "rien modifié"}`);
+}
+test.afterAll(() => verrouComptable(false));
 
 test.beforeAll(async () => {
   const { ens1 } = await preparerChefPrimaire();
@@ -134,20 +149,24 @@ async function ouvrirSignalements(page) {
   return ligne;
 }
 
-test("la comptable voit le signalement au registre", async ({ page }) => {
+test("la Direction générale voit le signalement au registre, en lecture seule", async ({ page }) => {
+  await seConnecter(page, DIRECTION);
+  const ligne = await ouvrirSignalements(page);
+  await expect(ligne).toContainText("En attente");
+  await expect(ligne.getByRole("button", { name: "✖ Injustifiée" })).toHaveCount(0);
+});
+
+test("verrou ouvert, la comptable le déclare injustifié", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  await verrouComptable(true);
   await seConnecter(page, COMPTABLE);
   const ligne = await ouvrirSignalements(page);
   await expect(ligne).toContainText("En attente");
-});
-
-test("la Direction le déclare injustifié", async ({ page }) => {
-  page.on("dialog", (d) => d.accept());
-  await seConnecter(page, DIRECTION);
-  const ligne = await ouvrirSignalements(page);
   await ligne.getByRole("button", { name: "✖ Injustifiée" }).click();
 
   await expect.poll(async () => (await parMotif(MOTIF_ABSENCE))?.extra?.statut, { timeout: 30_000 }).toBe("injustifiee");
-  expect((await parMotif(MOTIF_ABSENCE)).extra).toMatchObject({ decidePar: DIRECTION.nom, origine: "chef_section" });
+  expect((await parMotif(MOTIF_ABSENCE)).extra).toMatchObject({ decidePar: COMPTABLE.nom, origine: "chef_section" });
+  await verrouComptable(false);
 });
 
 test("le chef de section lit la décision ; il retire sa remarque, pas ce qui est tranché", async ({ page }) => {
@@ -158,7 +177,7 @@ test("le chef de section lit la décision ; il retire sa remarque, pas ce qui es
 
   const absence = page.getByTestId("signalement-enseignant").filter({ hasText: MOTIF_ABSENCE });
   await expect(absence).toContainText("Injustifiée");
-  await expect(absence).toContainText(`Décidé par ${DIRECTION.nom}`);
+  await expect(absence).toContainText(`Décidé par ${COMPTABLE.nom}`);
   await expect(absence.getByRole("button", { name: "Retirer" })).toHaveCount(0);
 
   const autre = page.getByTestId("signalement-enseignant").filter({ hasText: MOTIF_AUTRE });
