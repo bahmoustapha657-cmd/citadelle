@@ -25,6 +25,8 @@ export const TABLES = [
   "rattachements",
   // Retours terrain des écoles vers EduGest (2026-11-19).
   "retours_terrain",
+  // Absences annoncées par les parents (2026-12-06).
+  "absences_annoncees",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.
