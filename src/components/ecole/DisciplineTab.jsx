@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { C, estSorti, getSectionSlug } from "../../constants";
-import { enrichirAbsences } from "../../absences-eleves";
+import { dateAbsence, enrichirAbsences } from "../../absences-eleves";
 import { Btn } from "../ui";
 import { exportExcel } from "../../reports";
 import { DisciplineAlertes } from "./discipline-tab/DisciplineAlertes";
 import { DisciplineTable } from "./discipline-tab/DisciplineTable";
 import { DisciplineModale } from "./discipline-tab/DisciplineModale";
 import { RegistresAppelCard } from "./discipline-tab/RegistresAppelCard";
+import { RenvoisEnCours } from "./discipline-tab/RenvoisEnCours";
+import { AnnoncesParentsCard } from "./discipline-tab/AnnoncesParentsCard";
 
 export function DisciplineTab({
   absences: absencesBrutes, cAbs, ajAbs, supAbs, eleves: tousEleves, section = "college",
@@ -62,6 +64,10 @@ export function DisciplineTab({
         )}>📥 {t("common.export")} Excel</Btn>
         {canCreate&&<Btn onClick={()=>{setForm({type:"Absence",justifie:"Non",classe:classeFiltre==="all"?"":classeFiltre});setModal("add_abs");}}>+ Enregistrer</Btn>}
       </div>
+
+      {/* Renvois en cours et absences annoncées par les parents : en tête. */}
+      <RenvoisEnCours absences={absencesFiltrees} aujourdhui={dateAbsence()}/>
+      <AnnoncesParentsCard eleves={elevesFiltres} peutTraiter={canCreate}/>
 
       <RegistresAppelCard eleves={eleves} absences={absencesBrutes} section={section}
         peutImprimer={peutImprimerRegistres} couleur={C.blueDark} ens={ens} classesEcole={classesEcole} emplois={emplois}/>

@@ -1,4 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import { annoncerAbsence, annulerAnnonce, lireAnnonces, notifierVieScolaire } from "../../backend/vie-scolaire-supabase";
+import { erreurAnnonce, periodeAnnonce } from "../../absences-annoncees";
+import { dateAbsence } from "../../absences-eleves";
 import { useTranslation } from "react-i18next";
 import { getSectionForClasse } from "../../constants";
 import { getPeriodesForSection } from "../../period-utils";
@@ -41,6 +44,10 @@ export function usePortailParent({ utilisateur, schoolInfo }) {
     emplois: [],
   });
   const [eleveActifId, setEleveActifId] = useState(utilisateur.eleveId || "");
+  // Absences annoncées à l'école (maladie, absence prévue) : lues sur le
+  // serveur, la RLS ne rend que celles de SES enfants.
+  const [absencesAnnoncees, setAbsencesAnnoncees] = useState([]);
+  const [annonceEnvoi, setAnnonceEnvoi] = useState(false);
 
   const eleves = portalData.eleves || [];
   const notes = portalData.notes;
@@ -61,6 +68,10 @@ export function usePortailParent({ utilisateur, schoolInfo }) {
   const mesNotes = useMemo(() => filtrerNotes(notes, eleveId), [notes, eleveId]);
   const mesAbsences = useMemo(() => filtrerAbsences(absences, eleveId), [absences, eleveId]);
   const mesMessages = useMemo(() => trierMessages(messages, eleveId), [messages, eleveId]);
+  const mesAnnonces = useMemo(
+    () => absencesAnnoncees.filter((a) => a.eleveId === eleveId).sort((a, b) => b.du.localeCompare(a.du) || b.creeLe.localeCompare(a.creeLe)),
+    [absencesAnnoncees, eleveId],
+  );
   const mesEmplois = useMemo(
     () => emploisDeLEleve(portalData.emplois, { classe: eleve.classe, section: eleve.section }),
     [portalData.emplois, eleve.classe, eleve.section],
@@ -111,6 +122,60 @@ export function usePortailParent({ utilisateur, schoolInfo }) {
     chargerPortail();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schoolInfo?.anneeScolaire]);
+
+  const lireMesAnnonces = () => lireAnnonces({ depuis: dateAbsence({}, new Date(Date.now() - 60 * 86400000)) })
+    .then(setAbsencesAnnoncees)
+    .catch(() => {});
+  useEffect(() => { lireMesAnnonces(); }, []);
+
+  // Le parent annonce une absence de l'enfant affiché : la Direction, le chef
+  // de section et ses professeurs sont prévenus. Renvoie true si c'est fait.
+  const annoncerAbsenceEleve = async ({ du, au, motif, precision = "" }) => {
+    if (planInfo?.planEstExpire) {
+      toast(msgLectureSeulePortail(), "error");
+      return false;
+    }
+    if (!eleveId) {
+      toast(t("parent.err.noStudent"), "warning");
+      return false;
+    }
+    const erreur = erreurAnnonce({ du, au: au || du, motif }, dateAbsence());
+    if (erreur) {
+      toast(t(`vieScolaire.erreurs.${erreur}`), "warning");
+      return false;
+    }
+    setAnnonceEnvoi(true);
+    try {
+      await annoncerAbsence({ eleveId, du, au: au || du, motif, precision: precision.trim() });
+      const name = eleveNom || t("teacher.incident.yourChild");
+      notifierVieScolaire(eleveId, {
+        enseignants: true,
+        titre: `📩 ${t("vieScolaire.pushAnnonceTitre", { name, classe: eleve.classe || "" })}`,
+        corps: t("vieScolaire.pushAnnonceCorps", {
+          motif: t(`vieScolaire.motifs.${motif}`), periode: periodeAnnonce(t, { du, au: au || du }),
+          precision: precision.trim() ? ` — ${precision.trim()}` : "",
+        }),
+      });
+      toast(t("vieScolaire.annonceEnvoyee"), "success");
+      await lireMesAnnonces();
+      return true;
+    } catch (error) {
+      toast(error.message || t("vieScolaire.erreurs.envoi"), "error");
+      return false;
+    } finally {
+      setAnnonceEnvoi(false);
+    }
+  };
+
+  const annulerAnnonceEleve = async (id) => {
+    if (!window.confirm(t("vieScolaire.annulerConfirm"))) return;
+    try {
+      await annulerAnnonce(id);
+      await lireMesAnnonces();
+    } catch (error) {
+      toast(error.message || t("vieScolaire.erreurs.envoi"), "error");
+    }
+  };
 
   const envoyer = async () => {
     // Abonnement de l'école expiré : les parents gardent la consultation,
@@ -170,6 +235,7 @@ export function usePortailParent({ utilisateur, schoolInfo }) {
     section,
     mesNotes,
     mesAbsences,
+    mesAnnonces, annonceEnvoi, annoncerAbsenceEleve, annulerAnnonceEleve,
     mesMessages,
     mesEmplois,
     joursOuvrables,

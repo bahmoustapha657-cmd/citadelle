@@ -1906,7 +1906,7 @@
       "printClass": "القسم: {{classe}}",
       "printTeacher": "المعلم: {{name}}",
       "printYear": "السنة الدراسية {{year}}",
-      "legend": "A = غياب غير مبرر · J = غياب مبرر · R = تأخر (يُحسب حاضرًا) · يُحسب اليوم مرة واحدة لكل تلميذ.",
+      "legend": "A = غياب غير مبرر · J = غياب مبرر · E = مُبعَد (غياب غير مبرر) · R = تأخر (يُحسب حاضرًا) · يُحسب اليوم مرة واحدة لكل تلميذ.",
       "printedOn": "طُبع في {{date}}",
       "popupBlocked": "منع المتصفح نافذة الطباعة: اسمح بالنوافذ المنبثقة لهذا الموقع.",
       "possible": "الحضور الممكن",
@@ -1957,7 +1957,7 @@
       "statAbsJHours": "غياب مبرر: {{count}}",
       "stoppedHours": "أُوقف هذا السجل بتاريخ {{date}}: {{possibles}} دراسة ممكنة و{{effectives}} حضورًا، أي نسبة مواظبة قدرها {{rate}} %.",
       "situationHours": "الوضع بتاريخ {{date}}، الشهر جارٍ: {{possibles}} دراسة ممكنة و{{effectives}} حضورًا، أي نسبة مواظبة قدرها {{rate}} %.",
-      "legendHours": "الرقم = ساعات الدراسة الفائتة (أحمر: غير مبررة، أزرق: مبررة) · R = تأخر (يُحسب حاضرًا) · الغياب بلا ساعة يشمل كل حصص اليوم.",
+      "legendHours": "الرقم = ساعات الدراسة الفائتة (أحمر: غير مبررة، أزرق: مبررة) · R = تأخر (يُحسب حاضرًا) · الغياب بلا ساعة يشمل كل حصص اليوم · يُحسب الإبعاد غيابًا غير مبرر.",
       "noTimetable": "جدول القسم فارغ: السجل محسوب باليوم."
     },
     "rollCall": {
@@ -1986,7 +1986,19 @@
       "hintCourse": "مناداة هذه الحصة فقط: الجميع حاضر افتراضيًا، المس الغائبين والمتأخرين في حصتك. ما سجلته الحصص الأخرى يظهر تحت الاسم دون أن يمنع شيئًا.",
       "elsewhereAbsent": "غائب {{when}}{{subject}}",
       "elsewhereLate": "متأخر {{when}}{{subject}}",
-      "allDay": "طوال اليوم"
+      "allDay": "طوال اليوم",
+      "sentOut": "مُبعَد",
+      "sentOutReason": "سبب الإبعاد (اختياري)",
+      "elsewhereSentOut": "مُبعَد {{when}}{{subject}}",
+      "announced": "غياب أعلنه وليّ الأمر: {{motif}}، {{periode}} — {{statut}}",
+      "until": "حتى {{date}}",
+      "summarySentOut": "المُبعَدون: {{count}}",
+      "sentOutNotified": "تم إبلاغ الإدارة بحالات الإبعاد: {{count}}.",
+      "sentOutCourse": "من حصة {{subject}} ({{time}}) يوم {{date}}",
+      "sentOutDay": "من القسم يوم {{date}}",
+      "pushSentOutTitle": "إبعاد: {{name}} ({{classe}})",
+      "pushSentOutParentTitle": "إبعاد مؤقت أبلغ عنه المعلم",
+      "pushSentOutBody": "تم إبعاد {{name}} {{when}}{{reason}}"
     },
     "header": {
       "logoAlt": "شعار المدرسة",
@@ -2023,7 +2035,8 @@
       "deleteConfirm": "حذف هذا البلاغ؟",
       "deleted": "تم حذف البلاغ.",
       "deleteError": "خطأ في الحذف.",
-      "pushBodyCourse": "{{name}}: {{type}} في حصة {{subject}} ({{time}}) بتاريخ {{date}}"
+      "pushBodyCourse": "{{name}}: {{type}} في حصة {{subject}} ({{time}}) بتاريخ {{date}}",
+      "sentOutHint": "لإبعاد تلميذ من حصتك، استخدم زر «مُبعَد» في المناداة: تُبلَّغ الإدارة."
     },
     "pay": {
       "title": "كشف راتبي",
@@ -3938,7 +3951,8 @@
       "comptes": "الحسابات والوصول",
       "connexions": "تسجيلات الدخول",
       "refus": "الإدخالات المرفوضة",
-      "autres": "أخرى"
+      "autres": "أخرى",
+      "discipline": "الإبعاد والغيابات المُعلنة"
     },
     "affichees": "{{n}} معروضة من {{total}}",
     "voirPlus": "عرض {{n}} أخرى",
@@ -3986,5 +4000,59 @@
       "imprimeLe": "طُبع في {{date}}",
       "visa": "تأشيرة الإدارة"
     }
+  },
+  "vieScolaire": {
+    "motifs": {
+      "maladie": "مرض",
+      "rdv": "موعد طبي",
+      "famille": "مناسبة عائلية",
+      "voyage": "سفر",
+      "autre": "سبب آخر"
+    },
+    "statuts": {
+      "en_attente": "قيد الانتظار",
+      "acceptee": "مقبول (مبرر)",
+      "refusee": "مرفوض",
+      "annulee": "مسحوب"
+    },
+    "erreurs": {
+      "dates": "اختر تواريخ الغياب.",
+      "ordre": "تاريخ النهاية يسبق تاريخ البداية.",
+      "tropLong": "31 يومًا كحد أقصى لكل إبلاغ.",
+      "tropLoin": "التواريخ بعيدة جدًا: 15 يومًا إلى الوراء أو 60 يومًا إلى الأمام كحد أقصى.",
+      "motif": "اختر سببًا.",
+      "envoi": "تعذّر الإرسال. حاول مجددًا."
+    },
+    "periodeJour": "يوم {{jour}}",
+    "periodeDuAu": "من {{du}} إلى {{au}}",
+    "du": "من",
+    "auInclus": "إلى (ضمنًا)",
+    "motif": "السبب",
+    "precision": "تفاصيل (اختياري)",
+    "precisionPlaceholder": "مثال: حمى، موعد في المستشفى…",
+    "signalerAbsence": "الإبلاغ عن غياب",
+    "signalerAbsencePour": "الإبلاغ عن غياب — {{name}}",
+    "signalerAide": "تُبلَّغ الإدارة وأساتذة القسم. يصبح الغياب مبررًا عندما تقبل الإدارة السبب.",
+    "envoyer": "إبلاغ المدرسة",
+    "mesAnnonces": "الغيابات المُبلَّغ عنها للمدرسة",
+    "annuler": "سحب",
+    "annulerConfirm": "سحب هذا الإبلاغ عن الغياب؟",
+    "annonceEnvoyee": "تم الإبلاغ عن الغياب: أُبلغت الإدارة والأساتذة.",
+    "pushAnnonceTitre": "غياب مُعلن: {{name}} ({{classe}})",
+    "pushAnnonceCorps": "{{motif}}، {{periode}}{{precision}} — أبلغ عنه وليّ الأمر.",
+    "annoncesTitre": "غيابات أعلنها أولياء الأمور",
+    "enAttenteCount": "{{count}} للمعالجة",
+    "actualiser": "تحديث",
+    "chargement": "جارٍ التحميل…",
+    "horsLigne": "تعذّر التحميل دون اتصال.",
+    "par": "بواسطة {{name}}",
+    "traitePar": "عالجه {{name}}",
+    "accepter": "قبول",
+    "refuser": "رفض",
+    "accepteeMsg": "تم القبول: الغيابات المسجلة التي أصبحت مبررة: {{count}}؛ وستُبرَّر اللاحقة تلقائيًا.",
+    "refuseeMsg": "تم الرفض: تبقى الغيابات غير مبررة.",
+    "renvoisEnCours": "حالات الإبعاد الجارية أو القادمة: {{count}}",
+    "coursDe": "حصة {{subject}} {{time}}",
+    "aujourdhui": "اليوم"
   }
 }

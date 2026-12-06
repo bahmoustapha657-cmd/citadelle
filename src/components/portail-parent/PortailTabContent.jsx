@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Chargement } from "../ui";
 import { DashboardTab } from "./DashboardTab";
 import { NotesTab } from "./NotesTab";
@@ -9,6 +10,9 @@ import { MessagerieParentTab } from "./MessagerieParentTab";
 
 // Aiguillage du contenu de l'onglet actif du portail parent.
 export function PortailTabContent({ p, schoolInfo, utilisateur, c1, c2 }) {
+  // Formulaire « Signaler une absence » ouvert (le raccourci du tableau de
+  // bord l'ouvre directement).
+  const [annonceOuverte, setAnnonceOuverte] = useState(false);
   if (p.chargement) return <Chargement rows={5} />;
 
   return (
@@ -27,6 +31,7 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, c1, c2 }) {
           sansArgent={p.sansArgent}
           eleveId={p.eleveId}
           onVoirEnfant={p.voirEnfant}
+          onSignalerAbsence={() => { setAnnonceOuverte(true); p.setTab("absences"); }}
         />
       )}
 
@@ -50,7 +55,11 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, c1, c2 }) {
       )}
 
       {p.tab === "absences" && (
-        <AbsencesTab mesAbsences={p.mesAbsences} c1={c1} />
+        <AbsencesTab mesAbsences={p.mesAbsences} c1={c1} annonce={{
+          eleveNom: p.eleveNom, mesAnnonces: p.mesAnnonces, envoi: p.annonceEnvoi,
+          annoncer: p.annoncerAbsenceEleve, annuler: p.annulerAnnonceEleve,
+          ouvert: annonceOuverte, setOuvert: setAnnonceOuverte,
+        }} />
       )}
 
       {p.tab === "bulletins" && (

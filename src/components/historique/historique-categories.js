@@ -12,6 +12,7 @@ export const CATEGORIES = [
   { id: "dispenses", icone: "🎓" },
   { id: "suppressions", icone: "🗑" },
   { id: "eleves", icone: "👨‍🎓" },
+  { id: "discipline", icone: "🟣" },
   { id: "salaires", icone: "📋" },
   { id: "comptes", icone: "👤" },
   { id: "connexions", icone: "🔑" },
@@ -40,6 +41,8 @@ const REGLES = [
   ["salaires", (a) => /salaire|semaine|enseignant (cree|modifie) \(compta\)/.test(a)],
   ["connexions", (a) => a.trim() === "connexion"],
   ["comptes", (a) => /compte|mot de passe|espace enseignant/.test(a)],
+  // Renvois et absences annoncées par les parents (écrits par la base).
+  ["discipline", (a) => /^renvoi temporaire|absence annoncee/.test(a)],
   ["eleves", (a) => /eleve|inscri|depart|reintegration|passage|promotion|clotur|archive|dgecs|doublon|photo/.test(a)],
 ];
 

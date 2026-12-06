@@ -12,11 +12,21 @@ import { localeCourante } from "../../i18n";
 // puis annonces de l'école et résumé de l'enfant affiché. `section` = clé de
 // section de l'enfant : barème des notes et échelle du radar (maternelle et
 // primaire sur 10), formule des moyennes par matière.
-export function DashboardTab({ annonces, mesNotes, mesAbsences, matieres, eleve, section, c1, onVoirNotes, famille, eleveId, onVoirEnfant, sansArgent = false }) {
+// `onSignalerAbsence` : raccourci vers l'onglet Absences, où le parent
+// prévient l'école d'une maladie ou d'une absence prévue.
+export function DashboardTab({ annonces, mesNotes, mesAbsences, matieres, eleve, section, c1, onVoirNotes, famille, eleveId, onVoirEnfant, sansArgent = false, onSignalerAbsence = null }) {
   const { t } = useTranslation();
   const maxNote = getBaremeForSection(section);
   return (
     <>
+      {onSignalerAbsence && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+          <button type="button" onClick={onSignalerAbsence}
+            style={{ minHeight: 40, padding: "0 14px", borderRadius: 10, border: `1.5px solid ${c1}`, background: "#fff", color: c1, fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+            📩 {t("vieScolaire.signalerAbsence")}
+          </button>
+        </div>
+      )}
       {famille?.enfants.length > 1 && (
         <FamilleCard famille={famille} eleveId={eleveId} onVoirEnfant={onVoirEnfant} c1={c1} sansArgent={sansArgent} />
       )}

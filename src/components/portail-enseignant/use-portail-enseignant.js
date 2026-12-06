@@ -23,9 +23,13 @@ import {
   enregistrerAppel as enregistrerAppelAction,
   supprimerIncident as supprimerIncidentAction,
 } from "./incidents-actions";
-import { autresCoursDuJour, compterAppel, heureAppelFait, noterAppelFait, planAppel, situationDuJour } from "./appel-logic";
+import {
+  autresCoursDuJour, compterAppel, heureAppelFait, marquesAvecAnnonces, noterAppelFait, planAppel, situationDuJour,
+} from "./appel-logic";
 import { cleSeance, heureDe, seanceParDefaut, seanceValide, seancesDuJour, sectionParCours } from "./seances";
 import { dateAbsence } from "../../absences-eleves";
+import { annoncesDuJour } from "../../absences-annoncees";
+import { lireAnnonces } from "../../backend/vie-scolaire-supabase";
 import { fetchTeacherPortal } from "./portail-api";
 import { ecouterMiroir } from "../../backend/realtime-supabase";
 import { saveNotesApi } from "./notes-api";
@@ -98,12 +102,29 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   const [vueEleves, setVueEleves] = useState("");
   const [appelClasseChoisie, setAppelClasse] = useState("");
   const [appelDate, setAppelDateBrute] = useState(() => dateAbsence());
-  const [appelMarques, setAppelMarques] = useState({});
+  const [appelMarques, setAppelMarquesBrutes] = useState({});
+  // Motif d'un renvoi, par élève (facultatif) ; repart à zéro avec les coches.
+  const [appelMotifs, setAppelMotifs] = useState({});
+  const setAppelMarques = (marques) => { setAppelMarquesBrutes(marques); setAppelMotifs({}); };
   const [appelFaitA, setAppelFaitA] = useState("");
+  // Absences annoncées par les parents de SES élèves (la RLS borne), lues sur
+  // le serveur à part du portail : un réseau lent ne retarde ni l'ouverture
+  // ni les relectures. Sans réseau : aucune, l'appel reste utilisable.
+  const [annonces, setAnnonces] = useState([]);
   // Appel par cours (secondaire) : cours choisi (clé « 08:00-10:00 ») ou
   // « autre » avec ses heures saisies ; "" = cours proposé d'office.
   const [appelSeanceChoisie, setAppelSeanceChoisie] = useState("");
   const [appelSeanceLibre, setAppelSeanceLibre] = useState(null);
+
+  useEffect(() => {
+    let actif = true;
+    const lire = () => lireAnnonces({ depuis: dateAbsence({}, new Date(Date.now() - 31 * 86400000)) })
+      .then((liste) => { if (actif) setAnnonces(liste); })
+      .catch(() => {});
+    lire();
+    const minuterie = setInterval(lire, 5 * 60 * 1000);
+    return () => { actif = false; clearInterval(minuterie); };
+  }, [utilisateur.uid]);
 
   const nomEns = utilisateur.enseignantNom || utilisateur.nom || "";
   const matiere = utilisateur.matiere || "";
@@ -425,7 +446,16 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   );
   // Tous les élèves cochés, même d'une autre classe : rien de coché ne reste
   // de côté à l'enregistrement.
-  const planDeLAppel = planAppel({ eleves, incidents, date: appelDate, marques: appelMarques, enseignantId, seance: seanceAppel });
+  // Élève de la classe annoncé absent par ses parents ce jour-là : coché
+  // absent d'office (un appui le remet présent).
+  const annoncesAppel = useMemo(() => {
+    const ids = new Set(elevesAppel.map((e) => e._id));
+    return new Map([...annoncesDuJour(annonces, appelDate)].filter(([id]) => ids.has(id)));
+  }, [annonces, appelDate, elevesAppel]);
+  const marquesAppel = marquesAvecAnnonces(appelMarques, annoncesAppel, situationAppel);
+  const planDeLAppel = planAppel({
+    eleves, incidents, date: appelDate, marques: marquesAppel, motifs: appelMotifs, enseignantId, seance: seanceAppel,
+  });
   // Un autre jour = un autre appel : les coches du précédent ne s'y reportent pas.
   const setAppelDate = (date) => {
     setAppelDateBrute(!date || date > aujourdhui ? aujourdhui : date);
@@ -440,7 +470,8 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   };
   // « Appel fait à 08:12 » : par cours au secondaire.
   const cleFaitAppel = seanceAppel ? `${appelDate}@${cleSeance(seanceAppel)}` : appelDate;
-  const marquerAppel = (eleveId, etat) => setAppelMarques((cur) => ({ ...cur, [eleveId]: etat }));
+  const marquerAppel = (eleveId, etat) => setAppelMarquesBrutes((cur) => ({ ...cur, [eleveId]: etat }));
+  const noterMotifRenvoi = (eleveId, motif) => setAppelMotifs((cur) => ({ ...cur, [eleveId]: motif }));
   useEffect(() => {
     setAppelFaitA(heureAppelFait(ownerId, appelClasse, cleFaitAppel));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -452,7 +483,8 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     }
     const fait = await enregistrerAppelAction({
       plan: planDeLAppel, date: appelDate, seance: seanceAppel,
-      bilan: compterAppel(elevesAppel, situationAppel, appelMarques),
+      bilan: compterAppel(elevesAppel, situationAppel, marquesAppel),
+      classe: appelClasse, eleves,
       envoyerPush, setEnregistrement, chargerPortail: relireSansBouger, toast,
     });
     if (!fait) return;
@@ -494,7 +526,8 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     vueEleves, setVueEleves, ouvrirAppel,
     appel: {
       classe: appelClasse, setClasse: setAppelClasse, date: appelDate, setDate: setAppelDate, aujourdhui,
-      eleves: elevesAppel, situation: situationAppel, marques: appelMarques, marquer: marquerAppel,
+      eleves: elevesAppel, situation: situationAppel, marques: marquesAppel, marquer: marquerAppel,
+      motifs: appelMotifs, noterMotif: noterMotifRenvoi, annonces: annoncesAppel,
       plan: planDeLAppel, enregistrer: enregistrerAppel, faitA: appelFaitA,
       parCours, seances: seancesAppel, seance: seanceAppel, autresCours,
       seanceChoisie: appelSeanceChoisie === "autre" || (parCours && !seancesAppel.length) ? "autre" : cleSeance(seanceAppel),

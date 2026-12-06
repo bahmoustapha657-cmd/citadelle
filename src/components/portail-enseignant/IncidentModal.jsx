@@ -3,11 +3,16 @@ import { Btn, Input, Modale, Selec } from "../ui";
 import { TYPES_INCIDENT } from "./incidents-actions";
 import { nomAppel, nomOfficiel } from "../../identite-enfant";
 import { PhotoEleve } from "../identite-enfant/PhotoEleve";
+import { TYPE_RENVOI } from "../../absences-eleves";
 
 // `eleve` : la fiche de l'enfant signalé, pour vérifier d'un coup d'œil
 // (photo, surnom) qu'on signale le bon — absente pour un élève parti.
+// Le renvoi se fait à l'appel (bouton « Renvoyé ») : il y porte l'heure du
+// cours et prévient la Direction. Un renvoi déjà enregistré reste modifiable.
 export function IncidentModal({ c1, mode, formIncident, setFormIncident, enregistrement, enregistrerIncident, fermer, eleve = null }) {
   const { t } = useTranslation();
+  const types = Object.entries(TYPES_INCIDENT)
+    .filter(([valeur]) => valeur !== TYPE_RENVOI || (mode === "edit" && formIncident.type === TYPE_RENVOI));
   return (
     <Modale titre={mode === "edit" ? t("teacher.incident.editTitle") : t("teacher.incident.newTitle", { name: formIncident.eleveNom || "" })} fermer={fermer}>
       {eleve && (
@@ -24,7 +29,7 @@ export function IncidentModal({ c1, mode, formIncident, setFormIncident, enregis
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <Selec label={t("teacher.incident.type")} value={formIncident.type || "Absence"} onChange={(e) => setFormIncident((p) => ({ ...p, type: e.target.value }))}>
-          {Object.entries(TYPES_INCIDENT).map(([valeur, cle]) => <option key={valeur} value={valeur}>{t(`teacher.incident.types.${cle}`)}</option>)}
+          {types.map(([valeur, cle]) => <option key={valeur} value={valeur}>{t(`teacher.incident.types.${cle}`)}</option>)}
         </Selec>
         <Input label={t("teacher.incident.date")} type="date" value={formIncident.date || ""} onChange={(e) => setFormIncident((p) => ({ ...p, date: e.target.value }))} />
         <Selec label={t("teacher.incident.justified")} value={formIncident.justifie || "Non"} onChange={(e) => setFormIncident((p) => ({ ...p, justifie: e.target.value }))}>
@@ -35,6 +40,7 @@ export function IncidentModal({ c1, mode, formIncident, setFormIncident, enregis
           {t("teacher.incident.classLabel")} <strong style={{ marginInlineStart: 4 }}>{formIncident.classe || "—"}</strong>
         </div>
       </div>
+      {mode !== "edit" && <div style={{ fontSize: 11, color: "#6d28d9", marginTop: 6 }}>🟣 {t("teacher.incident.sentOutHint")}</div>}
       <div style={{ height: 10 }} />
       <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: c1, marginBottom: 4 }}>{t("teacher.incident.reason")}</label>
       <textarea
