@@ -474,7 +474,11 @@ export async function lireVersionsDoc(schoolCode, nomCollection, id, { delaiRese
 const ID_FIXE_PAR_APPELANT = new Set(["paiements"]);
 const DEJA_PRESENTE = "23505"; // unique_violation (clé primaire)
 
-export async function ajouterDoc(schoolCode, nomCollection, item) {
+// `reseau` : écrire sur le SERVEUR même si la table a un miroir local — pour
+// une ligne qu'aucun flux PowerSync ne livrera à ce compte (signalement d'un
+// chef de section au registre des présences, que seule la comptabilité a en
+// miroir) : écrite dans son miroir, elle en disparaîtrait à la synchro.
+export async function ajouterDoc(schoolCode, nomCollection, item, { reseau = false } = {}) {
   const { sb, map, ecoleId } = await contexteEcriture(schoolCode, nomCollection);
   const { row } = toRow(map.table, item);
   row.ecole_id = ecoleId;
@@ -485,7 +489,7 @@ export async function ajouterDoc(schoolCode, nomCollection, item) {
     if (item.createdAt) row.created_at = new Date(item.createdAt).toISOString();
   }
 
-  if (horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [row.annee])) {
+  if (!reseau && horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [row.annee])) {
     const { insererLocal, lireUneLocal } = await localData();
     const existante = idFixe ? await lireUneLocal(map.table, idFixe) : null;
     if (existante) return transformRow(map.table, existante);
@@ -646,10 +650,12 @@ export async function changerSectionDoc(schoolCode, nomCollection, id, section, 
   if (!data?.length) throw new Error("Déplacement refusé : droits insuffisants sur l'une des deux sections.");
 }
 
-export async function supprimerDoc(schoolCode, nomCollection, id) {
+// `reseau` : supprimer sur le SERVEUR (cf. ajouterDoc) — une ligne absente du
+// miroir n'y serait pas supprimée, sans erreur.
+export async function supprimerDoc(schoolCode, nomCollection, id, { reseau = false } = {}) {
   const { sb, map } = await contexteEcriture(schoolCode, nomCollection);
 
-  if (horsLigne(map.table) && await ligneDansLeMiroir(map.table, id)) {
+  if (!reseau && horsLigne(map.table) && await ligneDansLeMiroir(map.table, id)) {
     const { supprimerLocal } = await localData();
     await supprimerLocal(map.table, id);
     return;

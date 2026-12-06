@@ -12,8 +12,9 @@ import { PresenceModale } from "./PresenceModale";
 import { ReglagesPresencesModale } from "./ReglagesPresencesModale";
 import { estEcolePublique } from "../../../ecole-publique";
 import {
-  STATUTS, TYPES_A_JUSTIFIER, TYPES_PRESENCE, joursOuvrables, moisDeDate, recapMois, reglagesPresences,
+  STATUTS, TYPES_A_JUSTIFIER, TYPES_PRESENCE, joursOuvrables, moisDeDate, recapMois, reglagesPresences, statutParDefaut,
 } from "./presences-utils";
+import { estSignalement, signalementsEnAttente } from "../../../signalement-personnel";
 
 const TYPE = Object.fromEntries(TYPES_PRESENCE.map((t) => [t.id, t]));
 const dateFr = (d) => String(d || "").split("-").reverse().join("/");
@@ -47,10 +48,18 @@ export function PresencesTab({ c, readOnly }) {
     .flatMap((section) => agentsPourBon(section, listes).map((nom) => ({ nom, section })));
 
   const duMois = presences.filter((p) => moisDeDate(p.date) === mois);
+  const garder = (p) => filtre === "tous"
+    || (filtre === "en_attente" ? TYPES_A_JUSTIFIER.has(p.type) && (p.statut || "en_attente") === "en_attente"
+      : filtre === "signales" ? estSignalement(p) : p.type === filtre);
   const affiches = duMois
-    .filter((p) => filtre === "tous" || (filtre === "en_attente" ? TYPES_A_JUSTIFIER.has(p.type) && (p.statut || "en_attente") === "en_attente" : p.type === filtre))
+    .filter(garder)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(a.agentNom).localeCompare(String(b.agentNom), "fr"));
   const nbAttente = duMois.filter((p) => TYPES_A_JUSTIFIER.has(p.type) && (p.statut || "en_attente") === "en_attente").length;
+  // Signalements des chefs de section : ceux du mois, et ceux qui attendent
+  // une décision, tous mois confondus (un signalement d'un mois passé ne doit
+  // pas rester sans réponse parce qu'on regarde le mois courant).
+  const nbSignales = duMois.filter(estSignalement).length;
+  const nbSignalesAttente = signalementsEnAttente(presences).length;
   const recap = recapMois({
     presences, salairesMois: salaires.filter((s) => s.mois === mois), mois, anneeScolaire, reglages,
     retenueSecondaire: c.salairesDomaine?.retenueSecondaire,
@@ -75,7 +84,7 @@ export function PresencesTab({ c, readOnly }) {
     const fait = {
       ...champs,
       duree: champs.type === "absence" ? (champs.duree || "journee") : undefined,
-      statut: TYPES_A_JUSTIFIER.has(champs.type) ? (champs.statut || "en_attente") : "autorise",
+      statut: TYPES_A_JUSTIFIER.has(champs.type) ? (champs.statut || "en_attente") : statutParDefaut(champs.type),
     };
     try {
       if (_id) {
@@ -123,6 +132,7 @@ export function PresencesTab({ c, readOnly }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         <strong style={{ fontSize: 14, color: C.blueDark }}>{t("accounting.att.title")}</strong>
         {nbAttente > 0 && <Badge color="amber">{t("accounting.att.pendingBadge", { count: nbAttente })}</Badge>}
+        {nbSignalesAttente > 0 && <span data-testid="signalements-a-decider"><Badge color="orange">{t("accounting.att.reportedBadge", { count: nbSignalesAttente })}</Badge></span>}
         <div style={{ flex: 1 }} />
         <select value={mois} onChange={(e) => setMois(e.target.value)} aria-label={t("accounting.month")}
           style={{ border: "1px solid #b0c4d8", borderRadius: 7, padding: "6px 12px", fontSize: 13, background: "#fff", color: C.blueDark, fontWeight: 700 }}>
@@ -168,6 +178,7 @@ export function PresencesTab({ c, readOnly }) {
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
           {[{ id: "tous", label: t("accounting.att.filterAll", { count: duMois.length }) }, { id: "en_attente", label: t("accounting.att.filterPending", { count: nbAttente }) },
+            ...(nbSignales > 0 || filtre === "signales" ? [{ id: "signales", label: t("accounting.att.filterReported", { count: nbSignales }) }] : []),
             ...TYPES_PRESENCE.map((ty) => ({ id: ty.id, label: `${ty.icone} ${ty.label}` }))].map((f) => (
             <button key={f.id} type="button" onClick={() => setFiltre(f.id)} style={{
               padding: "5px 12px", borderRadius: 16, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700,
@@ -185,12 +196,16 @@ export function PresencesTab({ c, readOnly }) {
               const statut = STATUTS[p.statut || "en_attente"];
               return (
                 <TR key={p._id}>
-                  <TD bold>{p.agentNom}<div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 400 }}>{libelleSectionPaie(p.section)}</div></TD>
+                  <TD bold>{p.agentNom}<div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 400 }}>{libelleSectionPaie(p.section)}</div>
+                    {estSignalement(p) && <div data-testid="presence-signalee" style={{ fontSize: 11, color: "#c2410c", fontWeight: 600 }}>
+                      {t("accounting.att.reportedBy", { name: p.signalePar || "—" })}
+                    </div>}
+                  </TD>
                   <TD>{dateFr(p.date)}</TD>
                   <TD>{ty.icone} {ty.label}{p.type === "absence" && p.duree === "demi" ? ` ${t("accounting.att.halfDayShort")}` : ""}</TD>
                   <TD>{aJustifier
                     ? <span title={p.decidePar ? t("accounting.att.decidedBy", { name: p.decidePar }) : ""}><Badge color={statut.couleur}>{statut.label}</Badge></span>
-                    : <Badge color="gray">{t("accounting.att.authorized")}</Badge>}</TD>
+                    : <Badge color="gray">{p.type === "autre" ? t("accounting.att.forInformation") : t("accounting.att.authorized")}</Badge>}</TD>
                   <TD><span style={{ fontSize: 12 }}>{p.motif || "—"}</span></TD>
                   <TD><div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                     {peutDecider && aJustifier && p.statut !== "justifiee" && <Btn sm v="success" onClick={() => decider(p, "justifiee")} title={t("accounting.att.excusedHint")}>{t("accounting.att.excusedBtn")}</Btn>}

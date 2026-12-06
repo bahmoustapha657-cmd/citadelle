@@ -8,6 +8,7 @@ import { HonneurTab } from "../HonneurTab";
 import { MatieresTab } from "../MatieresTab";
 import { DgecsTab } from "../DgecsTab";
 import { SignalerDepartsTab } from "../../departs-signales/SignalerDepartsTab";
+import { SignalerEnseignantTab } from "../../signalement-personnel/SignalerEnseignantTab";
 import { getAnnee } from "../../../constants";
 
 // Onglets de gestion : enseignements, discipline, bulletins, tableau
@@ -180,6 +181,15 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         eleves={e.eleves}
         classes={[...e.classesUniq].sort((a, b) => String(a).localeCompare(String(b), "fr", { numeric: true }))}
         modChamp={e.modChampE}
+        userRole={userRole}
+        annee={annee || getAnnee()}
+      />}
+
+      {/* ── SIGNALER UN ENSEIGNANT ── le chef de section signale, la Direction
+          ou la comptabilité décide (onglet ouvert par qui écrit la section). */}
+      {e.tab === "signalerEns" && e.canCreate && <SignalerEnseignantTab
+        ens={e.ens}
+        section={section}
         userRole={userRole}
         annee={annee || getAnnee()}
       />}

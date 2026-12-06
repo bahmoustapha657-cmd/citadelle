@@ -34,6 +34,12 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     // et seulement là où une comptabilité confirme.
     ...(e.canCreate && !sansComptabilite(schoolInfo) ? [{ id: "departs", label: t("departsSignales.tab") }] : []),
     ...(avecEns ? [{ id: "ens", label: `${t("school.tabs.teachers")} (${e.ens.length})` }] : []),
+    // Signaler un enseignant (absence, retard, cours non assuré, autre) à la
+    // Direction et à la comptabilité (src/signalement-personnel.js) : par qui
+    // écrit la section — chef de section, Direction —, sur l'année en cours ;
+    // seulement là où il y a des enseignants à signaler (pas dans l'espace
+    // d'un enseignant seul, qui n'a pas de liste d'enseignants).
+    ...(avecEns && e.canCreate && ongletEcoleOuvert(schoolInfo, "ens") ? [{ id: "signalerEns", label: t("staffReport.tab") }] : []),
     { id: "notes", label: `${t("school.tabs.notes")} (${e.notes.length})` },
     { id: "enseignements", label: t("school.tabs.teachings") },
     { id: "discipline", label: t("school.tabs.discipline") },

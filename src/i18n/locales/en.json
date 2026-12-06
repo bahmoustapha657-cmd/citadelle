@@ -1507,7 +1507,9 @@
         "retard": "Lateness",
         "permission": "Permission",
         "conge": "Leave",
-        "mission": "Mission"
+        "mission": "Mission",
+        "cours_non_assure": "Class not taught",
+        "autre": "Other"
       },
       "status": {
         "en_attente": "Pending",
@@ -1526,7 +1528,7 @@
       "dailySheetBtn": "📋 Daily sheet",
       "enterBtn": "+ Record",
       "settingsHint": "Working days, lateness",
-      "rule": "<b>Rule:</b> only <b>unexcused</b> absences and lateness are deducted. Flat-rate salary (primary, staff): salary ÷ {{days}} working days in {{month}} × days absent; {{lates}} lateness = ½ day. Secondary (paid by the hour): hours marked “Absent” in Teaching are removed, <b>except</b> absence days declared excused here; an unexcused absence with no hours entered removes the classes scheduled that day in the timetable. To carry it over to payroll: <i>Salaries → ✔ Apply absences</i>.",
+      "rule": "<b>Rule:</b> only <b>unexcused</b> absences, lateness and classes not taught are deducted. Flat-rate salary (primary, staff): salary ÷ {{days}} working days in {{month}} × days absent; a class not taught = ½ day; {{lates}} lateness = ½ day. Secondary (paid by the hour): hours marked “Absent” in Teaching are removed, <b>except</b> absence days declared excused here; an unexcused absence with no hours entered removes the classes scheduled that day in the timetable (half of them for a class not taught). “Other” is for information. To carry it over to payroll: <i>Salaries → ✔ Apply absences</i>.",
       "cols": {
         "agent": "Staff member",
         "absUnexc": "Unexcused abs.",
@@ -1546,6 +1548,10 @@
       "nothingFor": "Nothing recorded for {{month}}",
       "decidedBy": "Decided by {{name}}",
       "authorized": "Authorised",
+      "forInformation": "For information",
+      "reportedBadge": "🙋 {{count}} report(s) from section heads to decide",
+      "filterReported": "🙋 Reported ({{count}})",
+      "reportedBy": "🙋 Reported by {{name}}",
       "excusedHint": "Excused: paid",
       "excusedBtn": "✔ Excused",
       "unexcusedHint": "Unexcused: deducted from salary",
@@ -3999,6 +4005,45 @@
       "perimetreRecherche": "Search: “{{recherche}}”",
       "imprimeLe": "Printed on {{date}}",
       "visa": "Approved by the Management"
+    }
+  },
+  "staffReport": {
+    "tab": "🙋 Report a teacher",
+    "formTitle": "Report a teacher",
+    "intro": "A teacher in this section is absent, late, did not teach a class, or you want to report something else? Report it here: the Management and the accounts office are notified straight away.",
+    "teacher": "Teacher",
+    "pickTeacher": "— Choose the teacher —",
+    "type": "Type of report",
+    "details": "Details (optional)",
+    "detailsRequired": "Details (required)",
+    "placeholder": {
+      "absence": "E.g. absent without notice, ill…",
+      "retard": "E.g. arrived at 8:40 instead of 8:00",
+      "cours_non_assure": "E.g. 10 o'clock class not taught, left early…",
+      "autre": "E.g. behaviour, dress, incident with a student…"
+    },
+    "rule": "The report stays “pending” until the Management or the accounts office declares it excused or unexcused. You can see their decision below.",
+    "ruleInfo": "“Other” is for information: the Management and the accounts office read it, nothing is deducted from the salary.",
+    "send": "Report to the Management",
+    "sent": "Report about {{name}} sent to the Management and the accounts office.",
+    "listTitle": "Reports for this section ({{count}})",
+    "refresh": "Refresh",
+    "none": "No reports this year.",
+    "sentBy": "Reported by {{author}} on {{date}}",
+    "withdraw": "Withdraw",
+    "withdrawConfirm": "Withdraw this report?\n\n{{name}} · {{type}} · {{date}}",
+    "withdrawn": "Report withdrawn.",
+    "saveError": "Could not save: {{error}}",
+    "pushTitle": "Teacher reported",
+    "pushBody": "{{name}}: {{type}} on {{date}} (reported by {{author}}).",
+    "errors": {
+      "enseignant": "Choose the teacher.",
+      "type": "Choose the type of report.",
+      "date": "Enter a valid date.",
+      "dateFuture": "The date cannot be in the future.",
+      "motif": "Say what happened.",
+      "doublon": "Already reported: same teacher, same day, same type.",
+      "offline": "No network: nothing was sent. Try again when the connection is back."
     }
   },
   "vieScolaire": {
