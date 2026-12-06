@@ -1,5 +1,5 @@
 // Absences annoncées par les parents et renvoi temporaire (migration
-// 20261206173734) :
+// 20261206192308) :
 //  · le parent signale une absence depuis son portail ; la Direction
 //    l'accepte depuis la Discipline ;
 //  · acceptée, les absences de ces jours deviennent justifiées — celles déjà

@@ -1,7 +1,7 @@
 // ── Absences annoncées par les parents (logique pure) ──────────────────────
 // Le parent signale depuis son portail que son enfant est malade ou sera
 // absent (du … au …, motif). La Direction ou le chef de section accepte ou
-// refuse (table absences_annoncees, migration 20261206173734) : acceptée,
+// refuse (table absences_annoncees, migration 20261206192308) : acceptée,
 // les absences de ces jours deviennent justifiées. Les professeurs de
 // l'élève la voient à l'appel.
 

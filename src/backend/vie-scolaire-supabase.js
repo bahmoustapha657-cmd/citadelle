@@ -1,5 +1,5 @@
 // ── Vie scolaire : absences annoncées par les parents, notifications ───────
-// Écriture par les fonctions de la migration 20261206173734 seulement
+// Écriture par les fonctions de la migration 20261206192308 seulement
 // (absence_annoncer, absence_annonce_annuler, absence_annonce_traiter) ;
 // lecture de la table absences_annoncees sous RLS (personnel, professeurs de
 // l'élève, ses parents). Pas de miroir hors ligne : lue sur le serveur, et
