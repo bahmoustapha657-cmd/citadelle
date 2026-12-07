@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Btn, Modale, Input, Selec } from "../../ui";
 import { C } from "../../../constants";
 import { buildCreneauData } from "./cellule-data";
@@ -5,15 +6,16 @@ import { CelluleRevisionPrime } from "./CelluleRevisionPrime";
 import { CelluleEnseignantSelect } from "./CelluleEnseignantSelect";
 import { matieresEnseignees } from "../../../matiere-nature";
 import { matieresForClasse } from "../ecole-logic";
-import { enseignantParDefaut } from "./edt-titulaire";
+import { creneauxARemplacer, enseignantParDefaut, memeEnseignant, professeursDeLaMatiere } from "./edt-titulaire";
 
 export function CelluleModale({
   edtCellule, setEdtCellule, canCreate, canEdit,
   form, setForm, chg,
   classeEdtActuelle, matieres, ens, emplois, isPrimarySection,
-  parTitulaire = false, titulaire = "", emploisClasse = [],
+  parTitulaire = false, titulaire = "", emploisClasse = [], multigrade = null,
   ajEmp, modEmp, supEmp, toast,
 }) {
+  const { t } = useTranslation();
   if (!edtCellule || !(canCreate || canEdit)) return null;
 
   // Primaire et maternelle : l'enseignant suit la matière choisie — celui qui
@@ -45,6 +47,22 @@ export function CelluleModale({
           ? "Choisissez un enseignant — ou désignez le titulaire de la classe (fiche enseignant → « Classe titulaire ») pour qu'il soit attribué d'office."
           : "Choisissez un enseignant.","warning");
         return;
+      }
+    }
+    // Collège et lycée : une matière d'une classe n'a qu'UN professeur (deux
+    // professeurs se partageant la Physique écrasaient chacun les notes de
+    // l'autre). Choisir un autre professeur, c'est le lui CONFIER : il
+    // remplace l'actuel sur tous les créneaux de la matière dans la classe.
+    if(!estRecreation && !parTitulaire){
+      const exclure = edtCellule.existing?._id;
+      const tenants = professeursDeLaMatiere(emploisClasse, form.matiere, exclure);
+      if(tenants.length && !tenants.some(n=>memeEnseignant(n, form.enseignant))){
+        const aRemplacer = creneauxARemplacer(emploisClasse, form.matiere, form.enseignant, exclure);
+        if(!window.confirm(t("school.timetable.replaceConfirm", {
+          subject: form.matiere, class: form.classe || classeEdtActuelle,
+          holders: tenants.join(", "), teacher: form.enseignant, count: aRemplacer.length,
+        }))) return;
+        aRemplacer.forEach(e=>modEmp({ ...e, enseignant: form.enseignant }));
       }
     }
     const data=buildCreneauData(form, classeEdtActuelle, edtCellule);
@@ -106,6 +124,7 @@ export function CelluleModale({
               form={form} chg={chg} edtCellule={edtCellule} classeEdtActuelle={classeEdtActuelle}
               ens={ens} emplois={emplois} isPrimarySection={isPrimarySection}
               parTitulaire={parTitulaire} titulaire={titulaire}
+              emploisClasse={emploisClasse} multigrade={multigrade}
             />
             <Input label="Salle (optionnel)" value={form.salle||""} onChange={chg("salle")}/>
           </>

@@ -28,7 +28,7 @@ export function EnsFormModale({ modal, setModal, canCreate, canEdit, form, setFo
         </Selec>
         <div style={{gridColumn:"1/-1"}}>
           <ClasseTitulaireSelect value={form.classeTitle||""} onChange={chg("classeTitle")}
-            classes={classes.map(c=>c.nom)} ens={ens} ensId={form._id}/>
+            classes={classes.map(c=>c.nom)} ens={ens} ensId={form._id} classesFiches={classes}/>
         </div>
       </div>
       <div style={{marginTop:14,padding:"10px 14px",background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:8,fontSize:12,color:"#1e40af"}}>

@@ -1,8 +1,11 @@
 // Noms des enseignants déjà occupés sur ce créneau (même jour/heure).
-export function getOccupiedTeachers(emplois, edtCellule) {
+// `tolere(creneau)` écarte un créneau qui n'occupe pas vraiment l'enseignant
+// (classe multigrade : le titulaire fait ses deux classes ensemble).
+export function getOccupiedTeachers(emplois, edtCellule, tolere = null) {
   return emplois
     .filter(x => x.jour === edtCellule.jour && x.heureDebut === edtCellule.heureDebut
-      && (!edtCellule.existing || x._id !== edtCellule.existing._id) && x.enseignant)
+      && (!edtCellule.existing || x._id !== edtCellule.existing._id) && x.enseignant
+      && !(tolere && tolere(x)))
     .map(x => x.enseignant);
 }
 

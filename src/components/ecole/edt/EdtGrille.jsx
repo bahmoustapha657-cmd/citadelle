@@ -8,7 +8,7 @@ import { memeEnseignant } from "./edt-titulaire";
 // (15/30/45/60 min…) : chaque créneau occupe autant de lignes que sa durée
 // réelle (rowSpan), et les lignes qu'il recouvre ne rendent pas de cellule.
 export function EdtGrille({ h, emplois, canCreate, canEdit, setForm }) {
-  const { TRANCHES, matCouleur, findEns, classeEdtActuelle, setEdtCellule, emploisClasse, jours: JOURS, titulaire } = h;
+  const { TRANCHES, matCouleur, findEns, classeEdtActuelle, setEdtCellule, emploisClasse, jours: JOURS, titulaire, multigrade } = h;
   // Plan de chaque colonne (un jour) : où commence chaque créneau et sur
   // combien de lignes il s'étend.
   const plans = {};
@@ -39,7 +39,7 @@ export function EdtGrille({ h, emplois, canCreate, canEdit, setForm }) {
                 const debut = debuts.get(i);
                 const cr = debut?.creneau || null;
                 const span = debut?.span || 1;
-                const conflit = cr && emplois.some(x => x._id !== cr._id && x.enseignant && x.enseignant === cr.enseignant && x.jour === jour && x.heureDebut === cr.heureDebut);
+                const conflit = cr && emplois.some(x => x._id !== cr._id && x.enseignant && x.enseignant === cr.enseignant && x.jour === jour && x.heureDebut === cr.heureDebut && !multigrade?.(cr, x));
                 return <td key={jour} rowSpan={span}
                   onClick={() => {
                     if (!canCreate && !canEdit) return;

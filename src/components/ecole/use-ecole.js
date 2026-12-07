@@ -18,7 +18,7 @@ import {
   computeMoyenne,
   computeAnneesDispo,
 } from "./ecole-logic";
-import { saveClasseAction, saveEnseignantAction, saveAppreciationAction } from "./ecole-saves";
+import { partagerClasseAction, saveClasseAction, saveEnseignantAction, saveAppreciationAction } from "./ecole-saves";
 import { synchroniserEmailEnseignant } from "../../backend/account-manage-supabase";
 import { fusionnerPaie, indexerPaie } from "../../paie-enseignants";
 import { estEspaceEnseignant } from "../../espace-enseignant";
@@ -243,8 +243,14 @@ export function useEcole({
   const effectifReel = (nomClasse) => effectifReelFn(eleves, nomClasse);
 
   const saveClasse = () => {
-    saveClasseAction({ form, modal, classes, eleves: elevesTous, ajC, modC, modChampE });
+    saveClasseAction({ form, modal, classes, eleves: elevesTous, ajC, modC, modChampE, ens, modEns });
     setModal(null);
+  };
+
+  // Élèves d'une classe partagés entre deux enseignants (onglet Classes).
+  const partagerClasse = async (plan, resume) => {
+    await partagerClasseAction(plan, { ajC, modC, modEns, modMat, modChampE });
+    logAction("Élèves partagés entre deux classes", resume); // i18n-ignore — libellé du journal
   };
 
   const saveEnseignant = async () => {
@@ -262,7 +268,7 @@ export function useEcole({
     eleves, cE, modChampE, ajE, supE,
     absences, cAbs, ajAbs, supAbs,
     enseignements, cEng, ajEng, modEng, supEng,
-    matieres, matieresToutes, cMat, ajMat, modMat, supMat,
+    matieres, matieresToutes, matieresDuJour, cMat, ajMat, modMat, supMat,
     emplois, cEmp, ajEmp, modEmp, supEmp,
     getAppreciation, saveAppreciation, appreciationsParEleveB,
     tab, setTab, modal, setModal, form, setForm, chg,
@@ -278,6 +284,6 @@ export function useEcole({
     periodes, defaultPeriode, periodeB, setPeriodeB, grillePeriode, setGrillePeriode,
     noteForms, defaultNoteType, grilleType, setGrilleType,
     canCreate, canEdit, canPhoto, canCreateDiscipline, canEditDiscipline, canCreateParent, voitSalaires, paieDe, moy, classesUniq,
-    elevesFiltres, effectifReel, saveClasse, saveEnseignant, anneesDispo,
+    elevesFiltres, effectifReel, saveClasse, partagerClasse, saveEnseignant, anneesDispo,
   };
 }

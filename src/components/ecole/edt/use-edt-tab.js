@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { SchoolContext } from "../../../contexts/SchoolContext";
 import { COULEURS, niveauRank, tranchesEdt, makeFindEns, getJoursOuvrablesPourClasse, getJoursOuvrablesUnion } from "./edt-utils";
-import { creneauxCopies, sectionATitulaire, titulaireDeClasse } from "./edt-titulaire";
+import { creneauxCopies, memeTitulaireDesDeux, sectionATitulaire, titulaireDeClasse } from "./edt-titulaire";
 
 // État et dérivations de l'onglet emploi du temps : vue grille/liste, plage
 // horaire et durée des tranches, classe active, couleurs matières, et la copie
@@ -41,6 +41,9 @@ export function useEdtTab({ maxNote, section, classes, matieres, ens, emplois, f
   // Primaire et maternelle : le titulaire tient la classe (cf. edt-titulaire).
   const parTitulaire = sectionATitulaire(section);
   const titulaire = parTitulaire ? titulaireDeClasse(classeEdtActuelle, ens, classes) : "";
+  // Même titulaire, même heure, deux de ses classes : classe multigrade, pas
+  // un conflit (cf. memeTitulaireDesDeux).
+  const multigrade = (a, b) => parTitulaire && memeTitulaireDesDeux(a, b, ens, classes);
 
   const copierEDT = () => {
     const cibles = classes.filter((c) => c.nom !== classeEdtActuelle);
@@ -71,7 +74,7 @@ export function useEdtTab({ maxNote, section, classes, matieres, ens, emplois, f
     classesTriees, classeEdtActuelle,
     matCouleur, findEns,
     emploisClasse, getCreneau,
-    parTitulaire, titulaire,
+    parTitulaire, titulaire, multigrade,
     copierEDT,
   };
 }

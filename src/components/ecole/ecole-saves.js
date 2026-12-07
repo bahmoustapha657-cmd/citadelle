@@ -2,18 +2,41 @@
 // Reçoivent les actions Firestore et l'état nécessaires en paramètres.
 import { findStaffDuplicate, getStaffDuplicateMessage } from "../../staff-utils";
 import { erreurEmail, normaliserEmail } from "../../comptes-enseignants";
+import { designation, ficheLiberee, fichesALiberer } from "./classes-tab/partage-classe";
 
 // Crée/modifie une classe ; propage le renommage aux élèves concernés.
 // Seule la classe de l'élève est écrite : renvoyer toute la fiche depuis la
 // mémoire de l'écran effaçait un encaissement fait entre-temps sur un autre
 // poste (le jsonb `extra` était réécrit en entier).
-export function saveClasseAction({ form, modal, classes, eleves, ajC, modC, modChampE }) {
-  const row = { ...form, effectif: Number(form.effectif || 0) };
+// Titulaire désigné sur la classe (`enseignantId`) : la collègue qui portait
+// cette classe sur sa fiche (« Classe titulaire ») la perd — un titulaire par
+// classe, sinon les deux verraient les mêmes élèves.
+// `form.titulaireId` : fiche choisie dans la modale (absent : titulaire
+// inchangé, le texte saisi autrefois compris).
+export function saveClasseAction({ form, modal, classes, eleves, ajC, modC, modChampE, ens = [], modEns = null }) {
+  const { titulaireId, ...reste } = form;
+  const row = { ...reste, effectif: Number(form.effectif || 0) };
+  if (titulaireId !== undefined) {
+    const fiche = titulaireId ? ens.find((e) => e._id === titulaireId) || null : null;
+    Object.assign(row, designation(fiche, row.nom));
+    if (modEns) fichesALiberer(row.nom, fiche?._id, ens).forEach((f) => modEns(ficheLiberee(f, row.nom)));
+  }
   if (modal === "add_c") { ajC(row); return; }
   const ancienNom = classes.find((c) => c._id === form._id)?.nom;
   modC(row);
   if (ancienNom && ancienNom !== form.nom)
     eleves.filter((e) => e.classe === ancienNom).forEach((e) => modChampE(e._id, { classe: form.nom }));
+}
+
+// Partage des élèves d'une classe (plan : planPartage, partage-classe.js).
+// La classe d'arrivée est créée AVANT d'y mettre des élèves ; les élèves
+// passent un à un, champ `classe` seulement (cf. saveClasseAction).
+export async function partagerClasseAction(plan, { ajC, modC, modEns, modMat, modChampE }) {
+  if (plan.classeACreer) await ajC(plan.classeACreer);
+  for (const c of plan.classesAModifier) await modC(c);
+  for (const f of plan.fichesALiberer) await modEns(f);
+  for (const m of plan.matieresAModifier) await modMat(m);
+  for (const id of plan.eleves) await modChampE(id, { classe: plan.cible });
 }
 
 // Crée/modifie un enseignant (garde anti-doublon) ; tient à jour la classe
@@ -49,8 +72,11 @@ export async function saveEnseignantAction({ form, modal, ens, classes, toast, a
 
   if (existante) {
     const nomEns = `${row.prenom || ""} ${row.nom || ""}`.trim();
-    if (nomEns && existante.enseignant !== nomEns) {
-      await modC({ ...existante, enseignant: nomEns });
+    // La fiche porte désormais la classe : une désignation sur la fiche de
+    // classe (à une collègue, ou à elle-même pour une seconde classe) tombe —
+    // un titulaire par classe, et la fiche suffit (cf. partage-classe.js).
+    if (nomEns && (existante.enseignant !== nomEns || existante.enseignantId)) {
+      await modC({ ...existante, enseignant: nomEns, enseignantId: null });
     }
   }
   // Fiche existante seulement : une fiche neuve n'a pas encore de compte.
