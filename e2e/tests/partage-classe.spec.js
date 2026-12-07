@@ -107,9 +107,13 @@ test("la Direction partage les élèves d'une classe entre deux enseignants", as
     const { data } = await clientAdmin().from("eleves").select("nom, classe").eq("ecole_id", id).like("matricule", `E2E-PC${SUFFIXE}-%`);
     return Object.fromEntries((data || []).map((e) => [e.nom, e.classe]));
   }, { timeout: 20_000 }).toEqual({ ALPHA: SOURCE, BETA: SOURCE, DELTA: CIBLE, GAMMA: CIBLE });
-  const { data: journal } = await clientAdmin().from("historique").select("extra")
-    .eq("ecole_id", id).eq("extra->>action", "Élèves partagés entre deux classes");
-  expect(journal.some((h) => String(h.extra.details).includes(CIBLE))).toBe(true);
+  // Le journal part par la même file que les écritures : hors ligne
+  // (PowerSync), il arrive après les élèves.
+  await expect.poll(async () => {
+    const { data: journal } = await clientAdmin().from("historique").select("extra")
+      .eq("ecole_id", id).eq("extra->>action", "Élèves partagés entre deux classes");
+    return (journal || []).some((h) => String(h.extra.details).includes(CIBLE));
+  }, { timeout: 20_000 }).toBe(true);
 });
 
 test("chaque enseignant ne reçoit que sa classe : portail et base", async () => {
