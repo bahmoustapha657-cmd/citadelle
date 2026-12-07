@@ -5,14 +5,18 @@ import { Selec } from "../../ui";
 // fantôme à la moindre faute de frappe (« 3eme Année A » ≠ « 3ème Année A »),
 // et l'enseignant ne voyait alors aucun élève.
 //  - `classes` : noms des classes de la section (onglet Classes) ;
-//  - `ens` / `ensId` : pour signaler une classe déjà tenue par un collègue.
+//  - `ens` / `ensId` : pour signaler une classe déjà tenue par un collègue —
+//    sur sa fiche, ou désigné sur la fiche de classe (`classesFiches`,
+//    seconde classe d'une maîtresse : il la perdra, cf. partage-classe.js).
 // Une ancienne valeur absente de la liste reste affichée (et signalée) pour
 // ne pas l'effacer en silence à l'enregistrement.
-export function ClasseTitulaireSelect({ value = "", onChange, classes = [], ens = [], ensId = null, label = "Classe titulaire" }) {
+export function ClasseTitulaireSelect({ value = "", onChange, classes = [], ens = [], ensId = null, label = "Classe titulaire", classesFiches = [] }) {
   const noms = [...new Set(classes.filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
   const tenuePar = (classe) => {
-    const e = ens.find((item) => item.classeTitle === classe && item._id !== ensId);
+    const designeId = classesFiches.find((c) => c.nom === classe)?.enseignantId;
+    const e = ens.find((item) => item.classeTitle === classe && item._id !== ensId)
+      || (designeId && designeId !== ensId ? ens.find((item) => item._id === designeId) : null);
     return e ? `${e.prenom || ""} ${e.nom || ""}`.trim() : "";
   };
   const inconnue = value && !noms.includes(value);

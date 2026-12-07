@@ -3,6 +3,7 @@ import { ClassesTab } from "../ClassesTab";
 import { ElevesTab } from "../ElevesTab";
 import { EnsTab } from "../EnsTab";
 import { NotesTab } from "../NotesTab";
+import { sectionATitulaire } from "../edt/edt-titulaire";
 
 // Onglets pédagogiques : aperçu, classes, élèves, enseignants, notes.
 export function EcoleTabsPedago({ e, section, avecEns, annee, classesPredefinies, maxNote, readOnly, cleEns, couleur, userRole }) {
@@ -50,6 +51,10 @@ export function EcoleTabsPedago({ e, section, avecEns, annee, classesPredefinies
         effectifReel={e.effectifReel}
         saveClasse={e.saveClasse}
         toast={e.toast}
+        emplois={e.emplois}
+        matieresClasses={e.matieresDuJour}
+        partagerClasse={e.partagerClasse}
+        parTitulaire={sectionATitulaire(section)}
       />}
 
       {/* ── ÉLÈVES (lecture seule — enrôlement dans Comptabilité ; seules la

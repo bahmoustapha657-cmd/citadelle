@@ -47,7 +47,7 @@ export function EmploiDuTempsTab({
       edtCellule={h.edtCellule} setEdtCellule={h.setEdtCellule} canCreate={canCreate} canEdit={canEdit}
       form={form} setForm={setForm} chg={chg}
       classeEdtActuelle={h.classeEdtActuelle} matieres={matieres} ens={ens} emplois={emplois} isPrimarySection={isPrimarySection}
-      parTitulaire={h.parTitulaire} titulaire={h.titulaire} emploisClasse={h.emploisClasse}
+      parTitulaire={h.parTitulaire} titulaire={h.titulaire} emploisClasse={h.emploisClasse} multigrade={h.multigrade}
       ajEmp={ajEmp} modEmp={modEmp} supEmp={supEmp} toast={h.toast}
     />
 
