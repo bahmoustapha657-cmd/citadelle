@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import { getAnnee, peutCreerComptesParent, peutModifier } from "../../constants";
 import { classePourAnnee, elevesDeLAnnee } from "../admin/cloture-annee-utils";
 import { sansNonReinscritsEcartes } from "../../ecartes-non-reinscrits";
@@ -9,7 +9,7 @@ import { useFirestore } from "../../hooks/useFirestore";
 import { useAnneeConsultee } from "../../hooks/use-annee-consultee";
 import { getActiveNoteForms } from "../../evaluation-forms";
 import { matieresEvaluees } from "../../matiere-nature";
-import { matieresPourAnnee, schoolInfoPourAnnee } from "../../reglages-annee";
+import { evaluationDeLAnnee, matieresPourAnnee, schoolInfoPourAnnee } from "../../reglages-annee";
 import { PERIODE_ANNEE } from "../../reports/bulletins/annual-notes";
 import {
   sortAlphaEcole as sortAlphaEcoleFn,
@@ -152,6 +152,13 @@ export function useEcole({
   // que dans l'onglet Matières, l'emploi du temps et le cahier de textes,
   // qui reçoivent `matieresToutes`.
   const matieres = useMemo(() => matieresEvaluees(matieresToutes), [matieresToutes]);
+  // Matières évaluées et périodes d'une AUTRE année que celle consultée, avec
+  // ses réglages figés : l'attestation imprime les résultats de la dernière
+  // classe suivie (l'année d'avant), qui doivent être ceux de son bulletin.
+  const evaluationDe = useCallback(
+    (an) => evaluationDeLAnnee({ infoDuJour, matieresDuJour, annee: an, section, moisAnnee }),
+    [infoDuJour, matieresDuJour, section, moisAnnee],
+  );
   const { items: emplois, chargement: cEmp, ajouter: ajEmp, modifier: modEmp, supprimer: supEmp } = useFirestore(cleClasses + "_emplois");
   const cleAppreciations = cleNotes.replace("notes", "appreciations");
   const { items: appreciations, ajouter: ajApp, modifier: modApp } = useFirestore(cleAppreciations, { annee: anneeConsultee });
@@ -268,7 +275,7 @@ export function useEcole({
     eleves, cE, modChampE, ajE, supE,
     absences, cAbs, ajAbs, supAbs,
     enseignements, cEng, ajEng, modEng, supEng,
-    matieres, matieresToutes, matieresDuJour, cMat, ajMat, modMat, supMat,
+    matieres, matieresToutes, matieresDuJour, evaluationDe, cMat, ajMat, modMat, supMat,
     emplois, cEmp, ajEmp, modEmp, supEmp,
     getAppreciation, saveAppreciation, appreciationsParEleveB,
     tab, setTab, modal, setModal, form, setForm, chg,

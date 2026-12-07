@@ -173,6 +173,7 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         periodes={e.periodes}
         maxNote={maxNote}
         cleNotes={cleNotes}
+        evaluationDe={e.evaluationDe}
       />}
 
       {/* ── DÉPARTS SIGNALÉS ── le chef de section signale, la comptabilité

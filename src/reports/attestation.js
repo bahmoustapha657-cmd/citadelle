@@ -51,13 +51,15 @@ const dateFr = (valeur) => {
 };
 
 // `options` : { notes, notesPrecedentes, matieres, matieresForClasse, periodes,
-// maxNote, eleves, modele } — fournis par l'onglet Attestations. Absents
-// (appel historique), les résultats sont simplement omis du document.
+// evaluationDe, maxNote, eleves, modele } — fournis par l'onglet
+// Attestations. Absents (appel historique), les résultats sont simplement
+// omis du document. `evaluationDe(annee)` : matières et périodes de l'année
+// imprimée, figées à sa clôture (cf. getResultatsAttestation).
 // `modele` : "diplome" (défaut) ou "sobre".
 export const imprimerAttestation = async (eleve, niveau, annee, schoolInfo = {}, options = {}) => {
   const {
     notes = [], notesPrecedentes = [], matieres = [], matieresForClasse = null, periodes = [], maxNote = 20, eleves = null,
-    modele = MODELES_ATTESTATION[0],
+    evaluationDe = null, modele = MODELES_ATTESTATION[0],
   } = options;
   // Couleurs de l'école (Paramètres → Identité), même repli que les bulletins,
   // le livret et les cartes : le document appartient à l'ÉCOLE, pas à EduGest.
@@ -87,7 +89,7 @@ export const imprimerAttestation = async (eleve, niveau, annee, schoolInfo = {},
   // `resultats.annee` dit toujours à quelle année les chiffres se rapportent.
   const resultats = getResultatsAttestation({
     eleve, matieres, matieresForClasse, periodes, niveau, annee: anneeScolaire, anneeEnCours: anneeAttestee,
-    derniere, notes, notesPrecedentes, eleves,
+    derniere, notes, notesPrecedentes, eleves, evaluationDe,
   });
   const moyenneTexte = formatMoyenneAnnuelle(resultats?.annuelle ?? null, maxNote);
   // Ce que le document CERTIFIE exactement.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  evaluationDeLAnnee,
   figerReglages,
   matieresPourAnnee,
   reglagesAnneesApresCloture,
@@ -62,6 +63,35 @@ test("année close AVANT le mécanisme : réglages du jour, comme avant", () => 
   const duJour = [calcul(1)];
   assert.equal(matieresPourAnnee(duJour, ECOLE, "2024-2025", "primaire"), duJour);
   assert.equal(schoolInfoPourAnnee(ECOLE, "2024-2025"), ECOLE);
+});
+
+test("evaluationDeLAnnee : matières évaluées et périodes de l'année demandée", () => {
+  const info = {
+    ...ECOLE,
+    reglagesAnnees: {
+      "2025-2026": {
+        ecole: { periodicitePrimaire: "semestre" },
+        matieres: { primaire: [calcul(2), { _id: "r1", nom: "Vocabulaire", nature: "rubrique", classes: [] }] },
+      },
+    },
+  };
+  const duJour = [calcul(1), { _id: "m2", nom: "Mesure", coefficient: 1, classes: [] }];
+  // Année close : ses coefficients et sa périodicité, sans les rubriques
+  // (enseignées seulement, jamais dans une moyenne).
+  const passee = evaluationDeLAnnee({ infoDuJour: info, matieresDuJour: duJour, annee: "2025-2026", section: "primaire" });
+  assert.deepEqual(passee.matieres.map((m) => [m.nom, m.coefficient]), [["Calcul écrit", 2]]);
+  assert.deepEqual(passee.periodes, ["S1", "S2"]);
+  // Année officielle : les réglages du jour.
+  const courante = evaluationDeLAnnee({ infoDuJour: info, matieresDuJour: duJour, annee: "2026-2027", section: "primaire" });
+  assert.deepEqual(courante.matieres.map((m) => [m.nom, m.coefficient]), [["Calcul écrit", 1], ["Mesure", 1]]);
+  assert.deepEqual(courante.periodes, ["T1", "T2", "T3"]);
+  // Année close avant le mécanisme : les réglages du jour, comme avant.
+  const ancienne = evaluationDeLAnnee({ infoDuJour: info, matieresDuJour: duJour, annee: "2024-2025", section: "primaire" });
+  assert.deepEqual(ancienne, courante);
+  // Périodicité mensuelle : les mois de l'école.
+  const mois = ["Oct", "Nov"];
+  const mensuelle = evaluationDeLAnnee({ infoDuJour: { ...info, periodicitePrimaire: "mensuel" }, matieresDuJour: duJour, annee: "2026-2027", section: "primaire", moisAnnee: mois });
+  assert.deepEqual(mensuelle.periodes, mois);
 });
 
 test("clôture : un instantané existant n'est jamais réécrit", () => {
