@@ -13,6 +13,7 @@ import { getGeneralAverage, matieresNotees } from "../../note-utils.js";
 import { classePourAnnee } from "../../components/admin/cloture-annee-utils.js";
 import { buildBulletinNotesAnnuelles } from "../bulletins/annual-notes.js";
 import { getMoyennesPeriodes } from "../bulletins/bulletin-helpers.js";
+import { matieresForClasse as matieresForClasseFn } from "../../components/ecole/ecole-logic.js";
 
 // Renvoie la moyenne annuelle (nombre) ou null quand elle n'a pas de sens :
 // données manquantes, ou élève sans aucune note sur l'année.
@@ -67,19 +68,36 @@ export { anneePrecedente };
 //
 // Seules les notes de l'année de l'écran (`notes`) et de la précédente
 // (`notesPrecedentes`) sont chargées : une autre année n'imprime rien.
-// `matieresForClasse` (facultatif) : les matières de la classe de CETTE
-// année-là, à défaut `matieres`. `eleves` (facultatif) : les élèves de la
-// section, pour juger les matières notées dans la classe.
+// `eleves` (facultatif) : les élèves de la section, pour juger les matières
+// notées dans la classe.
+//
+// Matières et périodes : celles de l'ANNÉE IMPRIMÉE, comme le bulletin de
+// cette année-là. `evaluationDe(annee)` (reglages-annee.js,
+// evaluationDeLAnnee) les donne figées à la clôture : coefficients et
+// périodicité ont pu changer depuis, et la moyenne ne correspondrait plus au
+// bulletin. Sans lui (appel historique), `matieresForClasse` / `matieres` et
+// `periodes` valent pour toutes les années.
 export function getResultatsAttestation({
   eleve, matieres = [], matieresForClasse = null, periodes = [], niveau = "",
   annee = "", anneeEnCours = annee, derniere = null,
-  notes = [], notesPrecedentes = [], eleves = null,
+  notes = [], notesPrecedentes = [], eleves = null, evaluationDe = null,
 } = {}) {
-  if (!eleve?._id || !periodes.length) return null;
+  if (!eleve?._id) return null;
   const notesDe = (an) => {
     if (!an) return [];
     if (an === annee) return notes;
     return an === anneePrecedente(annee) ? notesPrecedentes : [];
+  };
+  // Matières de la classe et périodes, pour l'année `an`. Avec les réglages
+  // de l'année, pas de repli sur une autre liste : une classe sans matière
+  // cette année-là n'a pas de moyenne au bulletin non plus.
+  const reglagesDe = (an, classe) => {
+    const evaluation = evaluationDe ? evaluationDe(an) : null;
+    if (evaluation) {
+      return { mats: matieresForClasseFn(evaluation.matieres || [], classe), periodesAn: evaluation.periodes || [] };
+    }
+    const propres = matieresForClasse ? matieresForClasse(classe) : null;
+    return { mats: propres && propres.length ? propres : matieres, periodesAn: periodes };
   };
 
   const resultatsDe = (an, { classe: classeConnue = "", achevee = false } = {}) => {
@@ -87,16 +105,15 @@ export function getResultatsAttestation({
     if (!notesAn.length) return null;
     const classe = classeConnue || classePourAnnee(eleve, an);
     const eleveAn = { ...eleve, classe };
-    const propres = matieresForClasse ? matieresForClasse(classe) : null;
-    const mats = propres && propres.length ? propres : matieres;
-    if (!mats.length) return null;
+    const { mats, periodesAn } = reglagesDe(an, classe);
+    if (!mats.length || !periodesAn.length) return null;
     const camarades = eleves ? eleves.filter((e) => classePourAnnee(e, an) === classe) : null;
 
-    const parPeriode = getMoyennesPeriodes(eleveAn, notesAn, mats, classe, niveau, periodes, camarades);
+    const parPeriode = getMoyennesPeriodes(eleveAn, notesAn, mats, classe, niveau, periodesAn, camarades);
     if (!parPeriode.some((p) => p.moy != null)) return null;
     const complete = achevee || parPeriode.every((p) => p.moy != null);
     const annuelle = complete
-      ? getMoyenneAnnuelleEleve({ eleve: eleveAn, notes: notesAn, matieres: mats, periodes, niveau, camarades })
+      ? getMoyenneAnnuelleEleve({ eleve: eleveAn, notes: notesAn, matieres: mats, periodes: periodesAn, niveau, camarades })
       : null;
     return { annee: an, classe, periodes: parPeriode, annuelle };
   };

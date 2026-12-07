@@ -12,6 +12,8 @@
 // ses réglages à elle, l'année en cours avec les réglages du jour. Une année
 // clôturée avant ce mécanisme n'a rien de figé : elle garde les réglages du
 // jour, comme avant.
+import { matieresEvaluees } from "./matiere-nature.js";
+import { getPeriodesForSection } from "./period-utils.js";
 
 // Clés de la fiche école qui changent le calcul ou la présentation des notes.
 export const CLES_REGLAGES_ECOLE = [
@@ -65,6 +67,24 @@ export function matieresPourAnnee(matieresDuJour = [], schoolInfo = {}, annee = 
   const reglages = reglagesDeLAnnee(schoolInfo, annee);
   if (!reglages?.matieres) return matieresDuJour;
   return reglages.matieres[section] || [];
+}
+
+// De quoi calculer les moyennes d'une section pour `annee` : ses matières
+// ÉVALUÉES (coefficients compris) et ses périodes, figées à la clôture pour
+// une année passée, celles du jour pour l'année en cours. Le module École
+// calcule ainsi l'année qu'il consulte ; un document qui imprime les
+// résultats d'une AUTRE année (l'attestation : celle de la dernière classe
+// suivie) en a besoin pour annoncer les mêmes moyennes que le bulletin de
+// cette année-là. Avec les réglages du jour, une moyenne d'une année close
+// ne correspondait plus à son bulletin dès qu'un coefficient avait changé
+// depuis (jusqu'à 0,66 point d'écart, mesure du 2026-12-07).
+// `infoDuJour` : la fiche école du jour (avec son année officielle et ses
+// reglagesAnnees), pas une fiche déjà vue depuis une autre année.
+export function evaluationDeLAnnee({ infoDuJour = {}, matieresDuJour = [], annee = "", section = "", moisAnnee } = {}) {
+  return {
+    matieres: matieresEvaluees(matieresPourAnnee(matieresDuJour, infoDuJour, annee, section)),
+    periodes: getPeriodesForSection(schoolInfoPourAnnee(infoDuJour, annee), section, moisAnnee),
+  };
 }
 
 // Repère à écrire à la clôture : l'existant est gardé tel quel. Une année

@@ -202,6 +202,75 @@ test("les matières sont celles de la classe de l'année imprimée", () => {
   assert.equal(formatMoyenneAnnuelle(resultats.annuelle, 20), "15,00/20");
 });
 
+// ── Réglages de l'année imprimée (figés à sa clôture) ─────────────────────
+// Constaté le 2026-12-07 : des coefficients du primaire ont changé depuis
+// 2025-2026 ; calculée avec ceux du jour, la moyenne 2025-2026
+// de l'attestation ne correspondait plus au bulletin 2025-2026.
+const egaux = [{ nom: "Français", coefficient: 1 }, { nom: "Maths", coefficient: 1 }];
+
+test("l'année imprimée se calcule avec SES coefficients, pas ceux du jour", () => {
+  const demandees = [];
+  const evaluationDe = (an) => {
+    demandees.push(an);
+    return an === "2025-2026" ? { matieres: egaux, periodes } : { matieres, periodes };
+  };
+  const contexte = {
+    ...contexteMoyenne, derniere: { classe: "5ème A", annee: "2025-2026" }, notes: [], notesPrecedentes: notesAnnee(15, 9),
+  };
+  // Réglages du jour (Français coef 4, Maths coef 2) : (15×4 + 9×2) / 6 = 13.
+  assert.equal(formatMoyenneAnnuelle(getResultatsAttestation(contexte).annuelle, 20), "13,00/20");
+  // Réglages de 2025-2026 (coefficients égaux) : (15 + 9) / 2 = 12, comme au bulletin.
+  const resultats = getResultatsAttestation({ ...contexte, evaluationDe });
+  assert.deepEqual(demandees, ["2025-2026"]);
+  assert.deepEqual(moyennes(resultats), ["12,00/20", "12,00/20", "12,00/20"]);
+  assert.equal(formatMoyenneAnnuelle(resultats.annuelle, 20), "12,00/20");
+});
+
+test("périodicité changée depuis : les périodes de l'année imprimée", () => {
+  // Cette année en semestres, l'an dernier en trimestres : avec les périodes
+  // du jour, aucune note ne tombait dans une période, l'encadré disparaissait.
+  const contexte = {
+    ...contexteMoyenne, periodes: ["S1", "S2"], derniere: { classe: "5ème A", annee: "2025-2026" },
+    notes: [], notesPrecedentes: notesAnnee(15, 12),
+  };
+  assert.equal(getResultatsAttestation(contexte), null);
+  const evaluationDe = (an) => (an === "2025-2026" ? { matieres, periodes } : { matieres, periodes: ["S1", "S2"] });
+  const resultats = getResultatsAttestation({ ...contexte, evaluationDe });
+  assert.deepEqual(resultats.periodes.map((p) => p.periode), periodes);
+  assert.equal(formatMoyenneAnnuelle(resultats.annuelle, 20), "14,00/20");
+});
+
+test("réglages de l'année : seules les matières de SA classe cette année-là", () => {
+  const figees = [
+    { nom: "Français", coefficient: 1, classes: ["5ème A"] },
+    { nom: "Maths", coefficient: 1, classes: ["6ème A"] },
+  ];
+  const resultats = getResultatsAttestation({
+    ...contexteMoyenne, derniere: { classe: "5ème A", annee: "2025-2026" }, notes: [], notesPrecedentes: notesAnnee(15, 9),
+    evaluationDe: () => ({ matieres: figees, periodes }),
+  });
+  // Français seul : 15 — les Maths ne sont pas une matière de la 5ème A.
+  assert.equal(formatMoyenneAnnuelle(resultats.annuelle, 20), "15,00/20");
+  // Aucune matière pour cette classe cette année-là : pas de moyenne, et
+  // surtout pas un repli sur les matières d'aujourd'hui.
+  assert.equal(getResultatsAttestation({
+    ...contexteMoyenne, derniere: { classe: "4ème A", annee: "2025-2026" }, notes: [], notesPrecedentes: notesAnnee(15, 9),
+    evaluationDe: () => ({ matieres: figees, periodes }),
+  }), null);
+});
+
+test("année en cours : ses réglages à elle aussi", () => {
+  const t1 = notesAnnee(15, 9).filter((n) => n.periode === "Trimestre 1");
+  const demandees = [];
+  const resultats = getResultatsAttestation({
+    ...contexteMoyenne, notes: t1, notesPrecedentes: [],
+    evaluationDe: (an) => { demandees.push(an); return { matieres: egaux, periodes }; },
+  });
+  assert.deepEqual(demandees, ["2026-2027"]);
+  assert.deepEqual(moyennes(resultats), ["12,00/20", "—", "—"]);
+  assert.equal(resultats.annuelle, null);
+});
+
 test("rien à montrer : pas d'encadré", () => {
   assert.equal(getResultatsAttestation({ ...contexteMoyenne, notes: [], notesPrecedentes: [] }), null);
   // Année de la dernière classe non chargée (ni l'écran ni la précédente).

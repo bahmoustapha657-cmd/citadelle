@@ -37,6 +37,7 @@ export function AttestationsTab({
   periodes = [],
   maxNote = 20,
   cleNotes,
+  evaluationDe = null,
 }) {
   const { t } = useTranslation();
   const [modele, setModele] = React.useState(modeleRetenu);
@@ -122,6 +123,10 @@ export function AttestationsTab({
               matieres: matieresForClasse ? matieresForClasse(e.classe) : [],
               matieresForClasse,
               periodes,
+              // Matières, coefficients et périodes de l'année IMPRIMÉE, figés
+              // à sa clôture : la moyenne 2025-2026 de l'attestation est celle
+              // du bulletin 2025-2026, même si les coefficients ont changé.
+              evaluationDe,
               maxNote,
               eleves,
               modele,
