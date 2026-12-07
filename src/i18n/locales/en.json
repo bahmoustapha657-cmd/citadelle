@@ -2787,7 +2787,10 @@
       "helpContent": "The document shows the last class attended — last year's class; for a student who has left, the class of the last year completed before leaving; for a student from another school, the class entered at enrolment — and that year's average for each period, with the annual average.",
       "model": "Template",
       "modelDiploma": "Diploma (ornate frame)",
-      "modelPlain": "Plain"
+      "modelPlain": "Plain",
+      "loadingPreviousNotes": "Loading the {{annee}} marks… Documents show that year's averages: printing will be available as soon as they have arrived.",
+      "previousNotesError": "The {{annee}} marks could not be loaded: a document printed now would have no averages. Check the connection, then try again.",
+      "retry": "Try again"
     },
     "bulletins": {
       "title": "Report cards",
