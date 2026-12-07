@@ -8,6 +8,7 @@ import { anneePrecedente } from "../../reports/attestation/attestation-moyenne";
 import { derniereClassePourAttestation } from "../../reports/attestation/derniere-classe";
 import { correspondRechercheRapide } from "../../recherche-eleves";
 import { useFirestore } from "../../hooks/useFirestore";
+import { etatNotesPrecedentes, impressionBloquee } from "./attestations-etat";
 
 // Modèle choisi (Diplôme ou Sobre), retenu sur l'appareil d'une impression à
 // l'autre. Sans stockage (navigation privée), le choix vaut le temps de la page.
@@ -53,7 +54,17 @@ export function AttestationsTab({
   // exploitable : `useFirestore` sans filtre d'année chargerait toutes les
   // notes de toutes les années de la section.
   const anneePrec = anneePrecedente(annee);
-  const { items: notesPrecedentes } = useFirestore(anneePrec ? (cleNotes || "") : "", { annee: anneePrec });
+  const {
+    items: notesPrecedentes, chargement: chargementNotesPrec, erreur: erreurNotesPrec, refresh: relireNotesPrec,
+  } = useFirestore(anneePrec ? (cleNotes || "") : "", { annee: anneePrec });
+  // Lues au serveur, elles mettent du temps à arriver : le bouton Imprimer
+  // les attend, et un échec s'affiche avec de quoi relancer la lecture
+  // (attestations-etat.js).
+  const etatNotesPrec = etatNotesPrecedentes({
+    anneePrec, cleNotes, chargement: chargementNotesPrec, erreur: erreurNotesPrec,
+  });
+  const notesPrecEnCours = impressionBloquee(etatNotesPrec);
+  const notesPrecEnEchec = etatNotesPrec === "echec";
   // Le niveau imprimé sur l'attestation et le code statistique de son pied de
   // page officiel viennent de la SECTION du module, pas de `avecEns` : ce
   // drapeau vaut true partout (y compris au primaire et en maternelle), et
@@ -100,6 +111,19 @@ export function AttestationsTab({
         <span>{t(certificat ? "school.certificates.helpCertificate" : "school.certificates.helpAttestation")}{" "}
           {t("school.certificates.helpContent")}</span>
       </div>
+      {notesPrecEnCours && (
+        <div role="status" style={{background:"#eff6ff",border:"1px solid #93c5fd",borderRadius:8,padding:"9px 14px",fontSize:12,color:"#1e3a8a",marginBottom:14,display:"flex",alignItems:"center",gap:8}}>
+          <span style={{fontSize:16}}>⏳</span>
+          <span>{t("school.certificates.loadingPreviousNotes", { annee: anneePrec })}</span>
+        </div>
+      )}
+      {notesPrecEnEchec && (
+        <div role="alert" style={{background:"#fef2f2",border:"1px solid #fca5a5",borderRadius:8,padding:"9px 14px",fontSize:12,color:"#991b1b",marginBottom:14,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+          <span style={{fontSize:16}}>⚠️</span>
+          <span style={{flex:1}}>{t("school.certificates.previousNotesError", { annee: anneePrec })}</span>
+          <Btn sm v="ghost" onClick={relireNotesPrec}>{t("school.certificates.retry")}</Btn>
+        </div>
+      )}
       {cE?<Chargement/>:elevesAtt.length===0?<Vide icone="📜" msg="Aucun élève pour cette sélection"/>
         :<Card><div className="lc-sticky-wrap"><table className="lc-sticky-table" data-fix-left="2">
           <THead cols={[t("school.bulletins.matricule"),"Nom & Prénom","Classe","Dernière classe suivie","Niveau","Statut",nomPiece]}/>
@@ -113,7 +137,9 @@ export function AttestationsTab({
             )}</TD>
             <TD><Badge color={badgeCouleur}>{sectionLabel}</Badge></TD>
             <TD><Badge color={e.statut==="Actif"?"vert":"gray"}>{e.statut||"Actif"}</Badge></TD>
-            <TD><Btn sm v="amber" onClick={()=>imprimerAttestation(e,section,annee,schoolInfo,{
+            <TD><Btn sm v="amber" disabled={notesPrecEnCours}
+              title={notesPrecEnCours ? t("school.certificates.loadingPreviousNotes", { annee: anneePrec }) : undefined}
+              onClick={()=>imprimerAttestation(e,section,annee,schoolInfo,{
               notes,
               notesPrecedentes,
               // Les matières de SA classe, comme le bulletin : une moyenne

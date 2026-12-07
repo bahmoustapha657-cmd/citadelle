@@ -2787,7 +2787,10 @@
       "helpContent": "La pièce indique sa dernière classe suivie — celle de l'année précédente ; pour un élève parti, celle de l'année achevée avant son départ ; pour un élève venu d'une autre école, celle saisie à son inscription — et les moyennes de chaque période de cette année-là, avec la moyenne annuelle.",
       "model": "Modèle",
       "modelDiploma": "Diplôme (cadre d'apparat)",
-      "modelPlain": "Sobre"
+      "modelPlain": "Sobre",
+      "loadingPreviousNotes": "Chargement des notes de {{annee}}… Les pièces portent les moyennes de cette année-là : l'impression sera possible dès qu'elles seront arrivées.",
+      "previousNotesError": "Les notes de {{annee}} n'ont pas pu être chargées : une pièce imprimée maintenant sortirait sans moyenne. Vérifiez la connexion puis réessayez.",
+      "retry": "Réessayer"
     },
     "bulletins": {
       "title": "Bulletins de notes",

@@ -5,6 +5,7 @@ import {
 } from "../src/reports/attestation/attestation-moyenne.js";
 import { identiteHTML, signatairesDocument } from "../src/reports/signatures.js";
 import { anneeScolaireDeDate } from "../src/constants.js";
+import { etatNotesPrecedentes, impressionBloquee } from "../src/components/ecole/attestations-etat.js";
 
 const eleve = {
   _id: "el-1", nom: "DIALLO", prenom: "Aïssatou", matricule: "M-042", ien: "224-2026-118477",
@@ -269,6 +270,25 @@ test("année en cours : ses réglages à elle aussi", () => {
   assert.deepEqual(demandees, ["2026-2027"]);
   assert.deepEqual(moyennes(resultats), ["12,00/20", "—", "—"]);
   assert.equal(resultats.annuelle, null);
+});
+
+// ── Onglet : attendre les notes de l'année écoulée ─────────────────────────
+// Constaté le 2026-12-07 : lues au serveur, elles arrivaient en 14 s, ou pas
+// du tout (temps limite dépassé) ; un clic sur Imprimer entre-temps donnait
+// une pièce sans moyenne, sans le moindre avertissement.
+test("onglet : Imprimer attend les notes de l'année écoulée, l'échec se signale", () => {
+  const base = { anneePrec: "2025-2026", cleNotes: "notesPrimaire" };
+  assert.equal(etatNotesPrecedentes({ ...base, chargement: true }), "chargement");
+  assert.equal(impressionBloquee("chargement"), true);
+  assert.equal(etatNotesPrecedentes({ ...base, chargement: false, erreur: "canceling statement due to statement timeout" }), "echec");
+  assert.equal(impressionBloquee("echec"), false, "un nouvel élève n'a pas de moyenne à attendre");
+  assert.equal(etatNotesPrecedentes({ ...base, chargement: false, erreur: null }), "pret");
+  assert.equal(impressionBloquee("pret"), false);
+  // Rien à charger (pas d'année précédente, ou écran sans collection) : on
+  // n'attend rien.
+  assert.equal(etatNotesPrecedentes({ anneePrec: "", cleNotes: "notesPrimaire", chargement: true }), "sans-objet");
+  assert.equal(etatNotesPrecedentes({ anneePrec: "2025-2026", cleNotes: "", chargement: true }), "sans-objet");
+  assert.equal(impressionBloquee("sans-objet"), false);
 });
 
 test("rien à montrer : pas d'encadré", () => {
