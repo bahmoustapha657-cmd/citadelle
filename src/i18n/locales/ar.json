@@ -781,7 +781,25 @@
         "summary": "التلاميذ المعفون: {{n}} من {{effectif}} ({{part}} %) · الفصول المعنية: {{classes}} · الإيراد الفائت: {{amount}} {{currency}}",
         "postLine": "{{label}}: التلاميذ {{n}} — بنسبة 100 %: {{full}}، جزئياً: {{partial}} — {{amount}} {{currency}}",
         "paySummary": "ما يدفعه المعفون: دُفع {{paid}} من {{due}} {{currency}} ({{part}} %) · الباقي {{rest}} {{currency}} · {{late}} متأخر · {{none}} لم يدفعوا شيئًا بعد",
-        "note": "العدد = تلاميذ السنة. الإيراد الفائت = ما تتنازل عنه المدرسة مما كان لا يزال مستحقاً (المبالغ المحصَّلة سابقاً لا تُحتسب)."
+        "note": "العدد = تلاميذ السنة. الإيراد الفائت = ما تتنازل عنه المدرسة مما كان لا يزال مستحقاً (المبالغ المحصَّلة سابقاً لا تُحتسب).",
+        "category": "الفئة (نسبة الإعفاء أو سببه)",
+        "order": "ترتيب القائمة",
+        "orderClass": "حسب الفصل",
+        "orderRate": "حسب النسبة (100٪، 50٪…)",
+        "orderReason": "حسب السبب"
+      },
+      "category": {
+        "label": "الفئات حسب:",
+        "all": "الكل ({{n}})",
+        "rate": "{{rate}}٪ ({{n}})",
+        "others": "بنود أخرى فقط ({{n}})",
+        "empty": "لا يوجد تلميذ معفى في هذه الفئة.",
+        "heading": "معفون بنسبة {{rate}}٪ — {{label}} · {{n}} تلميذ",
+        "headingOthers": "غير معفين: {{label}} — معفون من بند آخر فقط · {{n}} تلميذ",
+        "byRate": "النسبة: {{label}}",
+        "byReason": "السبب",
+        "reason": "{{label}} ({{n}})",
+        "headingReason": "السبب: {{label}} · {{n}} تلميذ"
       }
     },
     "cols": {
@@ -2632,7 +2650,21 @@
       "imprimeLe": "طُبع في {{date}}",
       "signatureComptable": "المحاسب",
       "signatureDirection": "الإدارة العامة",
-      "aucun": "لا يوجد تلميذ للطباعة."
+      "aucun": "لا يوجد تلميذ للطباعة.",
+      "dePoste": {
+        "mensualites": "من الأقساط الشهرية",
+        "inscription": "من التسجيل",
+        "fraisAnnexes": "من الرسوم الإضافية"
+      },
+      "categorie": "معفون بنسبة {{taux}} {{poste}}",
+      "categorieAutres": "غير معفين {{poste}} (معفون من بند آخر فقط)",
+      "categorieChoisie": "الفئة: {{categorie}}",
+      "categorieTitre": "{{categorie}} — {{n}} تلميذ",
+      "parCategorie": "حسب نسبة الإعفاء {{poste}}",
+      "colTaux": "النسبة",
+      "autresPostes": "بنود أخرى فقط",
+      "aucunCategorie": "لا يوجد تلميذ معفى في هذه الفئة.",
+      "categorieMotif": "معفون بسبب «{{motif}}»"
     }
   },
   "school": {

@@ -18,7 +18,9 @@ import {
   retirerDemandeDispense, retirerExoneration,
 } from "../exoneration-actions";
 import { brouillonDepuis, versExoneration } from "./exoneration-brouillon";
+import { ChoixCategorie, TitreCategorie } from "./ChoixCategorie";
 import { ImpressionDispenses } from "./ImpressionDispenses";
+import { CRITERE_CATEGORIE, categorieEleve, parCategorie } from "./situation-dispenses";
 
 const nomComplet = (e) => `${e.nom || ""} ${e.prenom || ""}`.trim();
 
@@ -79,6 +81,9 @@ const titreBloc = { margin: "0 0 8px", fontSize: 12, fontWeight: 800, color: C.b
 // l'Enrôlement), cherché dans `sectionInitiale`.
 // « 🖨️ Imprimer la situation » (tous les rôles) : liste des dispensés et
 // statistiques, de la section affichée ou de toutes (ImpressionDispenses).
+// Les dispenses en cours sont rangées par catégorie (taux des mensualités ou
+// d'un autre poste, ou motif) et filtrables ; la catégorie choisie est aussi
+// celle de l'impression.
 export function ExonerationsModale({
   elevesParSection = {}, modParSection = {}, sections = [], sectionInitiale = "", eleveInitialId = null,
   moisAnnee, tarifsClasses, annee, estDirection, peutDemander = false, schoolInfo = {}, fermer, deps,
@@ -95,6 +100,8 @@ export function ExonerationsModale({
   // Refus en cours de rédaction : { id, raison }.
   const [refus, setRefus] = useState(null);
   const [impression, setImpression] = useState(false);
+  // Catégorie affichée (et imprimée) : { critere, valeur } — valeur null : toutes.
+  const [categorie, setCategorie] = useState({ critere: CRITERE_CATEGORIE, valeur: null });
   const formulaire = useRef(null);
   const attentes = useMemo(
     () => attentesParSection(elevesParSection, sections, annee, { direction: estDirection }),
@@ -102,6 +109,13 @@ export function ExonerationsModale({
   );
 
   const exoneres = useMemo(() => eleves.filter(aUneExoneration), [eleves]);
+  // Dispensés rangés par catégorie (100 %, 50 %…, autres postes en dernier ;
+  // ou par motif), puis ceux de la catégorie choisie.
+  const categories = useMemo(
+    () => parCategorie(exoneres, (e) => categorieEleve(e, categorie.critere), categorie.critere),
+    [exoneres, categorie.critere],
+  );
+  const categoriesAffichees = categorie.valeur === null ? categories : categories.filter((c) => c.valeur === categorie.valeur);
   const enAttente = useMemo(() => elevesDemandeEnAttente(eleves, annee), [eleves, annee]);
   const refusees = useMemo(() => elevesDemandeRefusee(eleves, annee), [eleves, annee]);
   const overview = useMemo(
@@ -233,6 +247,7 @@ export function ExonerationsModale({
       {impression && (
         <ImpressionDispenses elevesParSection={elevesParSection} sections={sections} section={section}
           moisAnnee={moisAnnee} tarifsClasses={tarifsClasses} annee={annee} schoolInfo={schoolInfo}
+          categorie={categorie} setCategorie={setCategorie}
           fermer={() => setImpression(false)} />
       )}
 
@@ -410,13 +425,27 @@ export function ExonerationsModale({
       <p style={{ ...titreBloc, margin: "0 0 6px" }}>
         {t("accounting.exempt.inProgress", { count: exoneres.length })}
       </p>
+      {exoneres.length > 0 && (
+        <div style={{ margin: "0 0 10px" }}>
+          <ChoixCategorie nom="categorie-liste" categorie={categorie} onChange={setCategorie} total={exoneres.length}
+            categories={categories.map((c) => ({ valeur: c.valeur, n: c.items.length }))} />
+        </div>
+      )}
       {exoneres.length === 0
         ? <p style={{ fontSize: 12.5, color: "#94a3b8" }}>{t("accounting.exempt.none")}</p>
-        : (
+        : categoriesAffichees.length === 0
+          ? <p style={{ fontSize: 12.5, color: "#94a3b8" }}>{t("accounting.exempt.category.empty")}</p>
+          : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-              <tbody>
-                {exoneres.map((e) => {
+              {categoriesAffichees.map((c) => (
+              <tbody key={c.valeur}>
+                <tr>
+                  <td colSpan={6} style={{ padding: "8px 6px 5px", background: "#e0ebf8", fontWeight: 800, color: C.blueDark, fontSize: 12.5 }}>
+                    <TitreCategorie critere={categorie.critere} valeur={c.valeur} n={c.items.length} />
+                  </td>
+                </tr>
+                {c.items.map((e) => {
                   const exo = getExoneration(e);
                   return (
                     <tr key={e._id} style={{ borderBottom: "1px solid #f1f5f9" }}>
@@ -439,6 +468,7 @@ export function ExonerationsModale({
                   );
                 })}
               </tbody>
+              ))}
             </table>
           </div>
         )}

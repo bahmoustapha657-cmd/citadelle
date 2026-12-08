@@ -20,6 +20,15 @@
 // Effectif : les élèves de l'année, comme la grille des mensualités (partis
 // avant la rentrée sans rien payer et non réinscrits retirés exclus) — un
 // élève dispensé, lui, est toujours compté.
+//
+// Catégories : les dispensés rangés selon un CRITÈRE —
+//  • le taux d'un poste (les mensualités par défaut, ce qu'une école entend
+//    par « dispensé à 100 % »), du plus fort au plus faible ; un élève
+//    dispensé d'un autre poste seulement tombe dans la catégorie 0
+//    (« autres postes seulement ») ;
+//  • ou le motif (enfant du personnel, orphelin…), dans l'ordre des motifs.
+// Chaque dispensé est dans une catégorie et une seule. On peut afficher ou
+// imprimer une catégorie seule, ou toutes, rangées par catégorie.
 // Mise en page : reports/situation-dispenses.js. Aucune dépendance React.
 import { getDemande, STATUT_REFUSEE } from "../../../demande-dispense.js";
 import { sansNonReinscritsEcartes } from "../../../ecartes-non-reinscrits.js";
@@ -50,6 +59,61 @@ const montantsPoste = (paye, reste) => ({ aPayer: paye + reste, paye, reste });
 // « eleves » : la liste des élèves dispensés puis les statistiques ;
 // « stats » : les statistiques seules.
 export const DETAILS_DISPENSES = ["eleves", "stats"];
+
+// Critères de catégorie : le taux d'un poste, ou le motif. Par défaut, le
+// taux des mensualités.
+export const CRITERE_MOTIF = "motif";
+export const CRITERES_CATEGORIE = [...POSTES_EXONERABLES, CRITERE_MOTIF];
+export const CRITERE_CATEGORIE = "mensualites";
+
+// Valeur de catégorie d'une dispense (ou d'une demande, qui porte les mêmes
+// champs) : son motif, ou son taux sur le poste (1 à 100 ; 0 s'il n'en est
+// pas dispensé).
+export const valeurCategorie = (exo, critere = CRITERE_CATEGORIE) => (critere === CRITERE_MOTIF
+  ? exo?.motif || "autre"
+  : clampPourcentage(exo?.[critere]));
+
+// Catégorie d'un élève selon `critere`.
+export const categorieEleve = (eleve, critere = CRITERE_CATEGORIE) => valeurCategorie(getExoneration(eleve), critere);
+
+// Catégorie d'une ligne de ligneDispense.
+const categorieLigne = (l, critere) => valeurCategorie({ ...l.taux, motif: l.motif }, critere);
+
+const rangMotif = (motif) => {
+  const i = MOTIFS_EXONERATION.findIndex((m) => m.id === motif);
+  return i < 0 ? MOTIFS_EXONERATION.length : i;
+};
+
+// Ordre des catégories : taux du plus fort au plus faible, 0 (autres postes
+// seulement) en dernier ; motifs dans l'ordre de MOTIFS_EXONERATION.
+export const comparerCategories = (critere = CRITERE_CATEGORIE) => (critere === CRITERE_MOTIF
+  ? (a, b) => rangMotif(a) - rangMotif(b) || String(a).localeCompare(String(b))
+  : (a, b) => Number(a === 0) - Number(b === 0) || b - a);
+
+/**
+ * Range `items` par catégorie : [{ valeur, items }], dans l'ordre de
+ * comparerCategories(critere).
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => number | string} valeurDe
+ * @param {string} critere
+ */
+export function parCategorie(items = [], valeurDe = (e) => categorieEleve(e), critere = CRITERE_CATEGORIE) {
+  const groupes = new Map();
+  for (const item of items) {
+    const valeur = valeurDe(item);
+    if (!groupes.has(valeur)) groupes.set(valeur, []);
+    groupes.get(valeur).push(item);
+  }
+  const comparer = comparerCategories(critere);
+  return [...groupes].map(([valeur, membres]) => ({ valeur, items: membres }))
+    .sort((a, b) => comparer(a.valeur, b.valeur));
+}
+
+// La dispense (ou la demande) est-elle de la catégorie choisie ? `valeur`
+// null ou absente : toutes les catégories.
+const dansCategorie = (exo, { critere = CRITERE_CATEGORIE, valeur = null } = {}) =>
+  valeur === null || valeur === undefined || valeurCategorie(exo, critere) === valeur;
 
 // Élèves de l'année dans `eleves` (une section).
 export function elevesDeLAnnee(eleves = [], { moisAnnee = [], annee, schoolInfo = {}, aujourdhui = new Date() } = {}) {
@@ -155,12 +219,8 @@ export function statsDispenses(lignes = [], effectif = lignes.length) {
     moisDispenses += l.moisDispenses || 0;
   }
   for (const p of Object.values(parPoste)) p.tauxMoyen = p.eleves ? Math.round(p.sommeTaux / p.eleves) : 0;
-  const ordre = (motif) => {
-    const i = MOTIFS_EXONERATION.findIndex((m) => m.id === motif);
-    return i < 0 ? MOTIFS_EXONERATION.length : i;
-  };
   const parMotif = [...motifs.values()]
-    .sort((a, b) => b.eleves - a.eleves || b.montant - a.montant || ordre(a.motif) - ordre(b.motif));
+    .sort((a, b) => b.eleves - a.eleves || b.montant - a.montant || rangMotif(a.motif) - rangMotif(b.motif));
   const somme = (champ) => POSTES_EXONERABLES.reduce((n, poste) => n + paiement[poste][champ], 0);
   return {
     effectif, dispenses: lignes.length, parPoste, parMotif, montant, moisDispenses,
@@ -168,34 +228,58 @@ export function statsDispenses(lignes = [], effectif = lignes.length) {
   };
 }
 
+// Toutes les classes de `population` (ordre des niveaux) avec les
+// statistiques de leurs élèves pris dans `lignes`, et `lignes` = ceux-là.
+function classesDe(population, lignes) {
+  const parEleve = new Map(lignes.map((l) => [l.eleve, l]));
+  const dispensesDe = (items) => items.map(({ eleve }) => parEleve.get(eleve)).filter(Boolean);
+  return grouperParClasse(population.map((eleve) => ({ eleve })), (items) => statsDispenses(dispensesDe(items), items.length))
+    .map((g) => ({ ...g, lignes: dispensesDe(g.lignes) }));
+}
+
 /**
  * Situation des dispenses des `sections` choisies.
+ * Options, en plus de celles de ligneDispense : `critere` (un poste, dont
+ * le taux fait la catégorie, ou « motif » ; le taux des mensualités par
+ * défaut) et `valeur` (une catégorie seule : un taux ou un motif ; null ou
+ * absente : toutes). Une catégorie choisie ne garde que ses dispensés et ses
+ * demandes ; l'effectif reste celui de toute l'année.
  *  • lignes : les élèves dispensés ;
  *  • classes : TOUTES les classes de l'année (ordre des niveaux), dispensés
  *    ou non, avec leurs statistiques et `lignes` = leurs élèves dispensés ;
  *  • groupes : les classes qui ont au moins un élève dispensé ;
  *  • sections : statistiques de chaque section ;
  *  • total : statistiques de la sélection entière ;
+ *  • categories : TOUTES les catégories présentes selon le critère, quelle
+ *    que soit celle choisie (parCategorie) — { valeur, ...statistiques,
+ *    groupes : ses classes qui ont au moins un élève de la catégorie } ;
+ *  • critere, valeur : la catégorie choisie (valeur null : toutes) ;
  *  • demandes : demandes de l'année en attente puis refusées
  *    ({ eleve, section, demande }), sur toutes les fiches des sections.
  * @param {Record<string, Record<string, any>[]>} elevesParSection
  * @param {string[]} sections
  */
 export function situationDispenses(elevesParSection = {}, sections = [], options = {}) {
+  const critere = CRITERES_CATEGORIE.includes(options.critere) ? options.critere : CRITERE_CATEGORIE;
+  const valeur = options.valeur ?? null;
+  const categorie = { critere, valeur };
   const parSection = sections.map((section) => {
     const population = elevesDeLAnnee(elevesParSection[section] || [], options);
-    const lignes = population.map((e) => ligneDispense(e, options)).filter(Boolean);
-    return { section, population, lignes };
+    const toutes = population.map((e) => ligneDispense(e, options)).filter(Boolean);
+    return { section, population, toutes, lignes: toutes.filter((l) => dansCategorie({ ...l.taux, motif: l.motif }, categorie)) };
   });
   const population = parSection.flatMap((s) => s.population);
   const lignes = parSection.flatMap((s) => s.lignes);
-  const parEleve = new Map(lignes.map((l) => [l.eleve, l]));
-  const dispensesDe = (items) => items.map(({ eleve }) => parEleve.get(eleve)).filter(Boolean);
-  const classes = grouperParClasse(population.map((eleve) => ({ eleve })), (items) => statsDispenses(dispensesDe(items), items.length))
-    .map((g) => ({ ...g, lignes: dispensesDe(g.lignes) }));
+  const classes = classesDe(population, lignes);
+  const categories = parCategorie(parSection.flatMap((s) => s.toutes), (l) => categorieLigne(l, critere), critere)
+    .map((c) => ({
+      valeur: c.valeur,
+      ...statsDispenses(c.items, population.length),
+      groupes: classesDe(population, c.items).filter((g) => g.dispenses > 0),
+    }));
   const demandes = sections.flatMap((section) => (elevesParSection[section] || [])
     .map((eleve) => ({ eleve, section, demande: getDemande(eleve, options.annee) }))
-    .filter((d) => d.demande));
+    .filter((d) => d.demande && dansCategorie(d.demande, categorie)));
   const refusee = (d) => (d.demande.statut === STATUT_REFUSEE ? 1 : 0);
   return {
     lignes,
@@ -203,6 +287,9 @@ export function situationDispenses(elevesParSection = {}, sections = [], options
     groupes: classes.filter((g) => g.dispenses > 0),
     sections: parSection.map((s) => ({ section: s.section, ...statsDispenses(s.lignes, s.population.length) })),
     total: statsDispenses(lignes, population.length),
+    categories,
+    critere,
+    valeur,
     demandes: demandes.sort((a, b) => refusee(a) - refusee(b)),
   };
 }
