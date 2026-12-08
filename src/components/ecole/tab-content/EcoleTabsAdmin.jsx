@@ -5,6 +5,7 @@ import { EnseignementsTab } from "../EnseignementsTab";
 import { DisciplineTab } from "../DisciplineTab";
 import { BulletinsTab } from "../BulletinsTab";
 import { HonneurTab } from "../HonneurTab";
+import { AbsencesTab } from "../AbsencesTab";
 import { MatieresTab } from "../MatieresTab";
 import { DgecsTab } from "../DgecsTab";
 import { SignalerDepartsTab } from "../../departs-signales/SignalerDepartsTab";
@@ -58,6 +59,20 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         ens={e.ens}
         classesEcole={e.classes}
         emplois={e.emplois}
+      />}
+
+      {/* ── TABLEAU DES ABSENCES ── les plus absents sans justification, par
+          classe et pour la section ; affiches imprimées par qui imprime les
+          registres d'appel, et par le surveillant général. */}
+      {e.tab === "tableauAbsences" && <AbsencesTab
+        eleves={e.eleves}
+        absences={e.absences}
+        emplois={e.emplois}
+        classes={e.classes}
+        section={section}
+        anneeConsultee={e.anneeConsultee}
+        chargement={e.cAbs || e.cE}
+        peutImprimer={userRole === "direction" || userRole === "surveillant" || !readOnly}
       />}
 
       {/* ── BULLETINS ── */}

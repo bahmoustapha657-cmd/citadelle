@@ -2651,7 +2651,8 @@
       "schedule": "Timetable",
       "teachings": "Teachings",
       "certificates": "Certificates",
-      "certificatesPrimary": "Certificates"
+      "certificatesPrimary": "Certificates",
+      "absenceBoard": "Absence board"
     },
     "enrollmentNotice": "Student enrollment and removal are managed only from Accounting → Students.",
     "overview": {
@@ -2838,6 +2839,68 @@
       "none": "Not specified",
       "m": "Mr (man)",
       "mme": "Mrs/Ms (woman)"
+    },
+    "absenceBoard": {
+      "title": "Absence board",
+      "period": "Period",
+      "class": "Class",
+      "count": "Number of students",
+      "allClasses": "All classes",
+      "wholeSection": "Whole section",
+      "printOne": "Print the poster",
+      "printHint": "One A4 landscape poster per class, to hand to each class teacher",
+      "printClass": "Print the poster for {{classe}}",
+      "printBlocked": "The browser blocked the print window: allow pop-ups for EduGest.",
+      "rule": "Same counts as the attendance register: unexcused absences only, suspensions included; an excused absence never appears. At secondary level, in class hours with the number of days concerned; at primary level, in days. Suspensions, sanctions and warnings of the period are shown under the name. Students with the same count share the rank.",
+      "noneClass": "No unexcused absence over the period 👏",
+      "noneSection": "No unexcused absence in the section over the period 👏",
+      "noClasses": "No class in this section",
+      "periods": {
+        "thisWeek": "This week",
+        "lastWeek": "Last week",
+        "sinceStart": "Since the start of the year",
+        "weekRange": "Week of {{from}} to {{to}}",
+        "monthOf": "Month of {{month}}",
+        "sinceStartUntil": "Since the start of the year, as of {{date}}"
+      },
+      "print": {
+        "title": "Absence board",
+        "subtitle": "Students most absent without excuse",
+        "rank": "Rank",
+        "student": "Student",
+        "studentClass": "Student · Class",
+        "hours": "Hours · days absent",
+        "days": "Days absent",
+        "lates": "Lates",
+        "schoolYear": "School year {{year}}",
+        "rule": "Unexcused absences only, suspensions included. An excused absence (illness, absence announced and accepted by the Management) does not appear on this board. Under the name: suspensions, sanctions and warnings of the period.",
+        "motto": "Regular attendance is the first key to success.",
+        "madeAt": "Done at {{city}}, on {{date}}",
+        "postedOn": "Posted on {{date}}",
+        "direction": "The Management",
+        "count": "Students absent without excuse: {{count}} out of {{total}}",
+        "disciplineTitle": "Discipline: other students reported",
+        "noAbsence": "No unexcused absence over the period."
+      },
+      "firstPerClass": "{{count}} per class",
+      "firstSection": "Top {{count}}",
+      "printAll": "Print the {{count}} posters",
+      "intro": "The {{count}} most absent students in each class — {{period}}.",
+      "introSection": "The {{count}} most absent students in the section, all classes together — {{period}}.",
+      "concerned": "{{count}} absent out of {{total}}",
+      "daysValue": "{{count}} d",
+      "lates": "late: {{count}}",
+      "discipline": {
+        "renvois": "Suspensions: {{count}}",
+        "sanctions": "Sanctions: {{count}}",
+        "avertissements": "Warnings: {{count}}",
+        "autres": "Other incidents: {{count}}"
+      },
+      "disciplineBox": {
+        "title": "Discipline — other students reported",
+        "hint": "Suspensions, sanctions and warnings of the period, for students who are not on the absence board above.",
+        "more": "+ {{count}} more student(s) reported"
+      }
     }
   },
   "shell": {
