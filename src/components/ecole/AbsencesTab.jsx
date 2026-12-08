@@ -5,6 +5,8 @@ import { SchoolContext } from "../../contexts/SchoolContext";
 import { useFirestore } from "../../hooks/useFirestore";
 import { Btn, Card, Chargement, Vide } from "../ui";
 import { nomAffiche } from "../../ordre-eleves";
+import { aUnePhoto, initiales } from "../../identite-enfant";
+import { PhotoEleve } from "../identite-enfant/PhotoEleve";
 import { getJoursOuvrables } from "./edt/edt-utils";
 import { sectionParCours } from "../portail-enseignant/seances";
 import { joursDeConge, libelleDate, libelleMois } from "../portail-enseignant/registre-mensuel";
@@ -78,8 +80,9 @@ export function AbsencesTab({
   // Une affiche dès qu'il y a un absent ou un élève signalé (encadré Discipline).
   const aAfficher = (tb) => Boolean(tb?.classement.length || tb?.discipline.length);
   const aImprimer = affichees.filter(aAfficher);
+  // La photo voyage avec la ligne (initiales si l'élève n'en a pas).
   const versAffiche = (classement) => classement.map((l) => ({
-    nom: nomAffiche(l.eleve, tri), classe: l.eleve.classe, rang: l.rang, valeur: l.valeur, joursNJ: l.joursNJ, heures: l.heures,
+    nom: nomAffiche(l.eleve, tri), classe: l.eleve.classe, photo: l.eleve.photo || "", initiales: initiales(l.eleve), rang: l.rang, valeur: l.valeur, joursNJ: l.joursNJ, heures: l.heures,
     retards: l.retards, renvois: l.renvois, sanctions: l.sanctions, avertissements: l.avertissements, autres: l.autres,
   }));
   const options = { periodeLabel: periodeImprimee(periode), portee: libelleSection, annee };
@@ -176,11 +179,13 @@ const COULEURS_DISCIPLINE = {
 };
 
 // Les plus absents d'une classe (ou de la section, avec la classe sous le
-// nom). Sous le nom, la discipline de la période (renvois, sanctions…) ; à
-// droite, en grand ce qui classe, en petit l'autre mesure (les jours sous les
-// heures au secondaire).
+// nom). La photo de chacun, comme sur l'affiche, dès qu'un élève de la liste
+// en a une (les autres gardent leurs initiales). Sous le nom, la discipline
+// de la période (renvois, sanctions…) ; à droite, en grand ce qui classe, en
+// petit l'autre mesure (les jours sous les heures au secondaire).
 function ListeAbsents({ classement, unite, mesure, tri, avecClasse = false, vide, t }) {
   if (!classement.length) return <p style={{ margin: 0, padding: "18px 14px", fontSize: 12, color: "#15803d", textAlign: "center" }}>{vide}</p>;
+  const avecPhotos = classement.some((l) => aUnePhoto(l.eleve));
   return (
     <table style={{ width: "100%", borderCollapse: "collapse" }}>
       <tbody>{classement.map((l) => (
@@ -188,6 +193,7 @@ function ListeAbsents({ classement, unite, mesure, tri, avecClasse = false, vide
           <td style={{ padding: "8px 10px", width: 34 }}>
             <span style={{ display: "inline-flex", width: 24, height: 24, borderRadius: "50%", background: ROUGE, color: "#fff", fontSize: 12, fontWeight: 800, alignItems: "center", justifyContent: "center" }}>{l.rang}</span>
           </td>
+          {avecPhotos && <td style={{ padding: "6px 0", width: 36 }}><PhotoEleve eleve={l.eleve} largeur={34}/></td>}
           <td style={{ padding: "8px 6px", fontWeight: 800, color: C.blueDark, fontSize: 13 }}>
             {nomAffiche(l.eleve, tri)}
             {avecClasse && <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b" }}>{l.eleve.classe}</div>}
@@ -224,12 +230,14 @@ function PucesDiscipline({ ligne, t, style }) {
 // avertissement…) qui ne sont pas au tableau des absents ci-dessus.
 function EncadreDiscipline({ lignes, total, tri, avecClasse = false, t }) {
   if (!lignes.length) return null;
+  const avecPhotos = lignes.some((l) => aUnePhoto(l.eleve));
   return (
     <div style={{ margin: "4px 10px 12px", border: "1.5px solid #cbd5e1", borderRadius: 8, background: "#f8fafc", padding: "8px 10px" }}>
       <div style={{ fontSize: 12, fontWeight: 800, color: C.blueDark }}>⚖️ {t("school.absenceBoard.disciplineBox.title")}</div>
       <div style={{ fontSize: 10.5, color: "#64748b", margin: "2px 0 4px" }}>{t("school.absenceBoard.disciplineBox.hint")}</div>
       {lignes.map((l) => (
         <div key={l.eleve._id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, padding: "5px 0", borderTop: "1px solid #e2e8f0" }}>
+          {avecPhotos && <PhotoEleve eleve={l.eleve} largeur={24}/>}
           <span style={{ fontWeight: 800, fontSize: 12.5, color: C.blueDark }}>{nomAffiche(l.eleve, tri)}</span>
           {avecClasse && <span style={{ fontSize: 11, fontWeight: 600, color: "#64748b" }}>{l.eleve.classe}</span>}
           <PucesDiscipline ligne={l} t={t} style={{ marginInlineStart: "auto" }} />
