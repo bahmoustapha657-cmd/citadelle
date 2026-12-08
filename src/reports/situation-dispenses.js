@@ -6,11 +6,17 @@
 //    chaque poste, motif, qui l'a accordée et quand, manque à gagner, puis à
 //    payer / payé / reste et l'état (tout payé, à jour, mois en retard) —,
 //    avec un sous-total par classe et le total, puis les statistiques ;
+//    rangement « categorie » : un tableau par catégorie (100 %, 50 %… ou
+//    orphelins, enfants du personnel…), chacun classe par classe avec son
+//    total ;
 //  • detail « stats » : les statistiques seules.
-// Statistiques : vue d'ensemble, par poste, état des paiements des dispensés,
-// ce qu'ils paient poste par poste, par motif, par classe et, à plusieurs
-// sections, par section. Puis, si demandé, les demandes de la comptabilité
-// en attente ou refusées. Signatures : comptable et Direction.
+// Une catégorie choisie (situation.valeur, un taux ou un motif) est annoncée
+// sous le titre, et la feuille ne parle que d'elle.
+// Statistiques : vue d'ensemble, par poste, par taux de dispense (catégories
+// par taux, toutes), état des paiements des dispensés, ce qu'ils paient
+// poste par poste, par motif, par classe et, à plusieurs sections, par
+// section. Puis, si demandé, les demandes de la comptabilité en attente ou
+// refusées. Signatures : comptable et Direction.
 
 import { fmtN, getMonnaie, today } from "../constants.js";
 import { STATUT_REFUSEE } from "../demande-dispense.js";
@@ -30,6 +36,19 @@ const libelleMotif = (motif) => echapper(tr(`accounting.exempt.reason.${motif ||
 }));
 const nomClasse = (classe) => echapper(classe) || tr("reports.listeMois.sansClasse");
 const nomSection = (section) => echapper(tr(`accounting.sections.${section}`, { defaultValue: section }));
+
+// Une catégorie en toutes lettres : « Dispensés à 100 % des mensualités »,
+// « Non dispensés des mensualités (dispensés d'un autre poste seulement) »,
+// « Dispensés pour motif : Orphelin ».
+export const libelleCategorie = (valeur, critere = "mensualites") => {
+  if (critere === "motif") return tr("reports.dispenses.categorieMotif", { motif: libelleMotif(valeur) });
+  const dePoste = tr(`reports.dispenses.dePoste.${critere}`);
+  return valeur > 0
+    ? tr("reports.dispenses.categorie", { taux: tr("reports.situation.taux", { n: valeur }), poste: dePoste })
+    : tr("reports.dispenses.categorieAutres", { poste: dePoste });
+};
+// En tête de ligne d'un tableau : « 100 % », « Autres postes seulement ».
+const tauxCourt = (taux) => (taux > 0 ? tr("reports.situation.taux", { n: taux }) : tr("reports.dispenses.autresPostes"));
 
 // Taux d'un poste dans la liste : 100 % en gras, « — » s'il n'est pas dispensé.
 const celluleTaux = (taux) => (taux >= 100
@@ -166,6 +185,30 @@ function tableauPostes(total, monnaie) {
   </table>`;
 }
 
+// Par taux de dispense (catégories selon le taux d'un poste) : combien
+// d'élèves dans chaque catégorie (100 %, 50 %…), ce que chacune coûte, ce
+// qu'ils ont payé, ce qui leur reste. Selon le motif, c'est le tableau
+// « Par motif », toujours imprimé.
+function tableauCategories(categories, total, poste, monnaie) {
+  const cellules = (c) => `<td class="c"><strong>${c.dispenses}</strong></td><td class="c">${part(c.dispenses, total.dispenses)}</td>
+    <td class="m">${fmtN(c.montant)}</td><td class="c">${part(c.montant, total.montant)}</td>
+    <td class="m">${fmtN(c.paye)}</td><td class="m">${fmtN(c.reste)}</td>
+    <td class="c${c.etats.retard ? " ko" : ""}">${c.etats.retard}</td>`;
+  return `<table class="stats">
+    <caption>${tr("reports.dispenses.parCategorie", { poste: tr(`reports.dispenses.dePoste.${poste}`) })}</caption>
+    <thead><tr><th>${tr("reports.dispenses.colTaux")}</th><th class="c">${tr("reports.dispenses.colEleves")}</th>
+      <th class="c">${tr("reports.dispenses.colPartDispenses")}</th><th>${tr("reports.dispenses.colManque", { monnaie })}</th>
+      <th class="c">${tr("reports.dispenses.colPartManque")}</th>
+      <th>${tr("reports.dispenses.colPaye", { monnaie })}</th><th>${tr("reports.dispenses.colReste", { monnaie })}</th>
+      <th class="c">${tr("reports.dispenses.colRetard")}</th></tr></thead>
+    <tbody>${categories.map((c) => `<tr><td><strong>${tauxCourt(c.valeur)}</strong></td>${cellules(c)}</tr>`).join("")}</tbody>
+    <tfoot><tr><td>${tr("common.total")}</td><td class="c">${total.dispenses}</td><td class="c">${toutOuRien(total.dispenses)}</td>
+      <td class="m">${fmtN(total.montant)}</td><td class="c">${toutOuRien(total.montant)}</td>
+      <td class="m">${fmtN(total.paye)}</td><td class="m">${fmtN(total.reste)}</td>
+      <td class="c${total.etats.retard ? " ko" : ""}">${total.etats.retard}</td></tr></tfoot>
+  </table>`;
+}
+
 // Par motif : pourquoi l'école dispense, et ce que coûte chaque raison.
 function tableauMotifs(total, monnaie) {
   const corps = total.parMotif.length
@@ -231,19 +274,34 @@ function tableauDemandes(demandes) {
  * Situation des dispenses (calculs : situationDispenses de
  * components/comptabilite/mensualites-tab/situation-dispenses.js).
  * @param {{ groupes: Record<string, any>[], classes: Record<string, any>[], sections: Record<string, any>[],
- *   total: Record<string, any>, demandes: Record<string, any>[] }} situation
- * @param {{ detail?: string, avecDemandes?: boolean, schoolInfo?: Record<string, any>, annee?: string,
- *   perimetre?: string }} options
+ *   total: Record<string, any>, demandes: Record<string, any>[], categories?: Record<string, any>[],
+ *   critere?: string, valeur?: number | string | null }} situation
+ * @param {{ detail?: string, avecDemandes?: boolean, rangement?: string, schoolInfo?: Record<string, any>,
+ *   annee?: string, perimetre?: string }} options — rangement « categorie » : un tableau par catégorie
  */
-export function situationDispensesHTML(situation, { detail = "eleves", avecDemandes = true, ...options } = {}) {
-  const { groupes = [], classes = [], sections = [], total, demandes = [] } = situation || {};
+export function situationDispensesHTML(situation, { detail = "eleves", avecDemandes = true, rangement = "classe", ...options } = {}) {
+  const {
+    groupes = [], classes = [], sections = [], total, demandes = [], categories = [], critere = "mensualites", valeur = null,
+  } = situation || {};
   const monnaie = echapper(options.schoolInfo?.monnaie || getMonnaie());
-  const liste = detail === "eleves"
-    ? (groupes.length ? tableauEleves(groupes, total, monnaie) : `<p class="vide-liste">${tr("reports.dispenses.aucunDispense")}</p>`)
+  const uneCategorie = valeur !== null && valeur !== undefined;
+  const enTete = uneCategorie
+    ? `<p class="categorie">${tr("reports.dispenses.categorieChoisie", { categorie: libelleCategorie(valeur, critere) })}</p>`
     : "";
+  // Toutes les catégories, rangées : un tableau par catégorie.
+  const parCategorie = rangement === "categorie" && !uneCategorie && categories.length > 0;
+  const listeParCategorie = () => categories.map((c) => `<h3 class="cat">${tr("reports.dispenses.categorieTitre", {
+    categorie: libelleCategorie(c.valeur, critere), n: c.dispenses,
+  })}</h3>${tableauEleves(c.groupes, c, monnaie)}`).join("");
+  const vide = `<p class="vide-liste">${tr(uneCategorie ? "reports.dispenses.aucunCategorie" : "reports.dispenses.aucunDispense")}</p>`;
+  const liste = detail !== "eleves" ? ""
+    : parCategorie ? listeParCategorie()
+      : groupes.length ? tableauEleves(groupes, total, monnaie) : vide;
+  const parTaux = !uneCategorie && critere !== "motif" && categories.length > 0;
   const statistiques = `<div>
     <h3>${tr("reports.dispenses.statsTitre")}</h3>
     <div class="duo">${tableauEnsemble(total, demandes, monnaie)}${tableauPostes(total, monnaie)}</div>
+    ${parTaux ? tableauCategories(categories, total, critere, monnaie) : ""}
     <div class="duo">${tableauEtats(total, monnaie)}${tableauPaiements(total, monnaie)}</div>
     ${tableauMotifs(total, monnaie)}
     ${sections.length > 1 ? tableauGroupes(sections, total, {
@@ -266,9 +324,12 @@ export function situationDispensesHTML(situation, { detail = "eleves", avecDeman
       tr("reports.dispenses.noteTaux"), tr("reports.dispenses.noteManque"),
       tr("reports.dispenses.notePaiement"), tr("reports.dispenses.noteEffectif"),
     ].join("<br/>"),
-    tableau: liste + statistiques + blocDemandes,
+    tableau: enTete + liste + statistiques + blocDemandes,
     pied,
     css: `td{vertical-align:middle}
+      p.categorie{text-align:center;font-size:13px;font-weight:900;color:#0f4c81;margin:2px 0 10px;
+        border:1.5px solid #0f4c81;border-radius:6px;padding:5px 8px}
+      h3.cat{break-after:avoid;page-break-after:avoid;border-bottom:2px solid #0f4c81;padding-bottom:3px}
       td.tot{color:#166534;font-weight:900} td.vide{color:#94a3b8}
       td.signe{font-size:10px;white-space:nowrap}
       table.liste td{font-size:10.5px} table.liste td.m .mat,table.liste td.m span{font-weight:700;white-space:normal}

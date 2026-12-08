@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { fmtN } from "../src/constants.js";
 import {
-  elevesDeLAnnee, ligneDispense, situationDispenses, statsDispenses,
+  categorieEleve, elevesDeLAnnee, ligneDispense, parCategorie, situationDispenses, statsDispenses,
 } from "../src/components/comptabilite/mensualites-tab/situation-dispenses.js";
 import { situationDispensesHTML } from "../src/reports/situation-dispenses.js";
 
@@ -205,4 +205,109 @@ test("situationDispensesHTML : statistiques seules, sans demandes, une section ;
   assert.ok(!stats.includes("Par section"), "une seule section : pas de tableau par section");
   assert.ok(!stats.includes("DEMANDES DE DISPENSE"));
   assert.ok(stats.includes("Par poste"));
+});
+
+// ── Catégories : par taux d'un poste ou par motif ──────────────────────
+// Dispensé de l'inscription seulement (mensualités à 0 %) : catégorie
+// « autres postes seulement » selon le taux des mensualités.
+const inscriptionSeule = {
+  _id: "i", nom: "EXEMPLE", prenom: "Kadi", classe: "6e B", statut: "Actif", mens: {},
+  exoneration: exo({ inscription: 50, motif: "social" }),
+};
+const parSectionCat = { college: [...college, inscriptionSeule], primaire: [primaire] };
+const ids = (lignes) => lignes.map((l) => l.eleve._id);
+
+test("categorieEleve / parCategorie : taux du plus fort au plus faible, 0 en dernier ; motifs dans leur ordre", () => {
+  const dispenses = [inscriptionSeule, moitie, total, primaire];
+  assert.equal(categorieEleve(moitie), 50);
+  assert.equal(categorieEleve(inscriptionSeule), 0, "pas dispensé des mensualités");
+  assert.equal(categorieEleve(inscriptionSeule, "inscription"), 50);
+  assert.equal(categorieEleve(total, "motif"), "orphelin");
+  assert.deepEqual(
+    parCategorie(dispenses).map((c) => [c.valeur, c.items.map((e) => e._id)]),
+    [[100, ["a", "p"]], [50, ["b"]], [0, ["i"]]],
+  );
+  assert.deepEqual(
+    parCategorie(dispenses, (e) => categorieEleve(e, "motif"), "motif").map((c) => c.valeur),
+    ["personnel", "orphelin", "social", "fratrie"],
+  );
+});
+
+test("situationDispenses : toutes les catégories selon le taux des mensualités, puis une seule", () => {
+  const toutes = situationDispenses(parSectionCat, ["college", "primaire"], opts);
+  assert.equal(toutes.critere, "mensualites");
+  assert.equal(toutes.valeur, null);
+  assert.deepEqual(toutes.categories.map((c) => [c.valeur, c.dispenses, c.effectif]), [[100, 2, 6], [50, 1, 6], [0, 1, 6]]);
+  assert.deepEqual(toutes.categories[0].groupes.map((g) => [g.classe, ids(g.lignes)]), [["1ère Année A", ["p"]], ["6e A", ["a"]]]);
+  assert.equal(toutes.categories[0].montant, 270000 + 160000);
+
+  const cent = situationDispenses(parSectionCat, ["college", "primaire"], { ...opts, valeur: 100 });
+  assert.deepEqual(ids(cent.lignes), ["a", "p"]);
+  assert.equal(cent.total.effectif, 6, "l'effectif reste celui de toute l'année");
+  assert.equal(cent.total.dispenses, 2);
+  assert.deepEqual(cent.groupes.map((g) => g.classe), ["1ère Année A", "6e A"], "ordre des niveaux");
+  assert.equal(cent.categories.length, 3, "toutes les catégories restent proposées");
+  // Les deux demandes proposent 100 % des mensualités.
+  assert.equal(cent.demandes.length, 2);
+
+  const moitieSeule = situationDispenses(parSectionCat, ["college"], { ...opts, valeur: 50 });
+  assert.deepEqual(ids(moitieSeule.lignes), ["b"]);
+  assert.deepEqual(moitieSeule.demandes, []);
+
+  const autres = situationDispenses(parSectionCat, ["college"], { ...opts, valeur: 0 });
+  assert.deepEqual(ids(autres.lignes), ["i"]);
+});
+
+test("situationDispenses : catégories selon le taux d'un autre poste, ou selon le motif", () => {
+  const insc = situationDispenses(parSectionCat, ["college", "primaire"], { ...opts, critere: "inscription" });
+  assert.deepEqual(insc.categories.map((c) => [c.valeur, c.dispenses]), [[100, 1], [50, 1], [0, 2]]);
+
+  const motifs = situationDispenses(parSectionCat, ["college", "primaire"], { ...opts, critere: "motif" });
+  assert.deepEqual(motifs.categories.map((c) => [c.valeur, c.dispenses]),
+    [["personnel", 1], ["orphelin", 1], ["social", 1], ["fratrie", 1]]);
+
+  const orphelins = situationDispenses(parSectionCat, ["college", "primaire"], { ...opts, critere: "motif", valeur: "orphelin" });
+  assert.deepEqual(ids(orphelins.lignes), ["a"]);
+  assert.deepEqual(orphelins.demandes, [], "les demandes portent le motif « social »");
+  const social = situationDispenses(parSectionCat, ["college"], { ...opts, critere: "motif", valeur: "social" });
+  assert.deepEqual(ids(social.lignes), ["i"]);
+  assert.equal(social.demandes.length, 2);
+
+  // Critère inconnu : le taux des mensualités.
+  assert.equal(situationDispenses(parSectionCat, ["college"], { ...opts, critere: "n'importe" }).critere, "mensualites");
+});
+
+test("situationDispensesHTML : une catégorie annoncée, toutes rangées par catégorie, tableau par taux", () => {
+  const cent = situationDispenses(parSectionCat, ["college", "primaire"], { ...opts, valeur: 100 });
+  const htmlCent = situationDispensesHTML(cent, { schoolInfo: ecole, annee: ANNEE });
+  assert.ok(htmlCent.includes("Catégorie : Dispensés à 100 % des mensualités"));
+  assert.ok(htmlCent.includes("Aminata") && htmlCent.includes("Fanta"));
+  assert.ok(!htmlCent.includes("Paul") && !htmlCent.includes("Kadi"), "hors catégorie : absents");
+  assert.ok(!htmlCent.includes("Par taux de dispense"), "une seule catégorie : pas de tableau par taux");
+
+  const toutes = situationDispenses(parSectionCat, ["college", "primaire"], opts);
+  const parClasse = situationDispensesHTML(toutes, { schoolInfo: ecole, annee: ANNEE });
+  assert.ok(!parClasse.includes('class="cat"'), "rangement par classe par défaut");
+  assert.ok(parClasse.includes("Par taux de dispense des mensualités"));
+  assert.ok(parClasse.includes("Autres postes seulement"));
+
+  const rangee = situationDispensesHTML(toutes, { rangement: "categorie", schoolInfo: ecole, annee: ANNEE });
+  for (const titre of [
+    "Dispensés à 100 % des mensualités — 2 élève(s)",
+    "Dispensés à 50 % des mensualités — 1 élève(s)",
+    "Non dispensés des mensualités (dispensés d'un autre poste seulement) — 1 élève(s)",
+  ]) {
+    assert.ok(rangee.includes(titre), titre);
+  }
+  assert.ok(rangee.indexOf("Aminata") < rangee.indexOf("Paul") && rangee.indexOf("Paul") < rangee.indexOf("Kadi"));
+
+  const motifs = situationDispenses(parSectionCat, ["college", "primaire"], { ...opts, critere: "motif" });
+  const parMotif = situationDispensesHTML(motifs, { rangement: "categorie", schoolInfo: ecole, annee: ANNEE });
+  assert.ok(parMotif.includes("Dispensés pour le motif « Orphelin » — 1 élève(s)"));
+  assert.ok(parMotif.includes("Dispensés pour le motif « Enfant du personnel » — 1 élève(s)"));
+  assert.ok(!parMotif.includes("Par taux de dispense"), "selon le motif : le tableau « Par motif » suffit");
+  assert.ok(parMotif.includes("Par motif"));
+
+  const vide = situationDispenses(parSectionCat, ["college"], { ...opts, critere: "motif", valeur: "boursier" });
+  assert.ok(situationDispensesHTML(vide, { schoolInfo: ecole }).includes("Aucun élève dispensé dans cette catégorie."));
 });

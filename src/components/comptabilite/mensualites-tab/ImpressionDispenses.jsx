@@ -5,36 +5,49 @@ import { STATUT_REFUSEE } from "../../../demande-dispense";
 import { libelleSection } from "../../../i18n/libelles";
 import { imprimerSituationDispenses } from "../../../reports";
 import { Btn } from "../../ui";
+import { ChoixCategorie } from "./ChoixCategorie";
 import { Choix } from "./ListePayesModale";
-import { situationDispenses } from "./situation-dispenses";
+import { CRITERE_CATEGORIE, CRITERE_MOTIF, situationDispenses } from "./situation-dispenses";
 
 const titreBloc = { fontSize: 13, fontWeight: 700, margin: "14px 0 6px" };
 const taux = (n, sur) => (sur > 0 ? Math.round((n * 100) / sur) : 0);
 
 // Fenêtre « Dispenses » → « 🖨️ Imprimer la situation » : la section affichée
-// ou toutes les sections, la liste des élèves dispensés avec les
-// statistiques ou les statistiques seules, les demandes jointes ou non —
-// avec les chiffres qui seront imprimés. Calculs : situation-dispenses.js.
+// ou toutes les sections, une catégorie (taux de dispense ou motif) ou
+// toutes, la liste des élèves dispensés avec les statistiques ou les
+// statistiques seules, rangée par classe ou par catégorie, les demandes
+// jointes ou non — avec les chiffres qui seront imprimés. Calculs :
+// situation-dispenses.js. `categorie` / `setCategorie` : la catégorie,
+// partagée avec la liste de la fenêtre (ce qu'on affiche est ce qu'on
+// imprime).
 export function ImpressionDispenses({
   elevesParSection = {}, sections = [], section, moisAnnee = [], tarifsClasses = [], annee, schoolInfo = {}, fermer,
+  categorie = { critere: CRITERE_CATEGORIE, valeur: null }, setCategorie = () => {},
 }) {
   const { t } = useTranslation();
   const plusieurs = sections.length > 1;
   const [toutes, setToutes] = useState(false);
   const [detail, setDetail] = useState("eleves");
+  const [rangement, setRangement] = useState("classe");
   const [avecDemandes, setAvecDemandes] = useState(true);
   const choisies = useMemo(() => (toutes ? sections : [section]), [toutes, sections, section]);
   const situation = useMemo(
-    () => situationDispenses(elevesParSection, choisies, { moisAnnee, annee, tarifsClasses, schoolInfo }),
-    [elevesParSection, choisies, moisAnnee, annee, tarifsClasses, schoolInfo],
+    () => situationDispenses(elevesParSection, choisies, {
+      moisAnnee, annee, tarifsClasses, schoolInfo, critere: categorie.critere, valeur: categorie.valeur,
+    }),
+    [elevesParSection, choisies, moisAnnee, annee, tarifsClasses, schoolInfo, categorie],
   );
-  const { total, groupes, demandes } = situation;
+  const { total, groupes, demandes, categories } = situation;
   const refusees = demandes.filter((d) => d.demande.statut === STATUT_REFUSEE).length;
   const monnaie = schoolInfo?.monnaie || getMonnaie();
   const perimetre = toutes ? t("accounting.exempt.print.scopeAll") : libelleSection(section);
+  const toutesCategories = categorie.valeur === null;
+  const nbDispenses = categories.reduce((n, c) => n + c.dispenses, 0);
 
   const imprimer = () => {
-    imprimerSituationDispenses(situation, { detail, avecDemandes, schoolInfo, annee, perimetre });
+    imprimerSituationDispenses(situation, {
+      detail, avecDemandes, rangement: toutesCategories ? rangement : "classe", schoolInfo, annee, perimetre,
+    });
     fermer();
   };
 
@@ -56,6 +69,10 @@ export function ImpressionDispenses({
         </div>
       </>}
 
+      <div style={titreBloc}>{t("accounting.exempt.print.category")}</div>
+      <ChoixCategorie nom="categorie-impression" categorie={categorie} onChange={setCategorie} total={nbDispenses}
+        categories={categories.map((c) => ({ valeur: c.valeur, n: c.dispenses }))} />
+
       <div style={titreBloc}>{t("accounting.exempt.print.content")}</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <Choix nom="detail-dispenses" actif={detail === "eleves"} onChange={() => setDetail("eleves")}>
@@ -65,6 +82,20 @@ export function ImpressionDispenses({
           📊 {t("accounting.exempt.print.contentStats")}
         </Choix>
       </div>
+      {/* Toutes les catégories : la liste par classe (comme avant) ou un
+          tableau par catégorie (100 %, 50 %… ou orphelins, enfants du
+          personnel…). */}
+      {detail === "eleves" && toutesCategories && categories.length > 0 && <>
+        <div style={titreBloc}>{t("accounting.exempt.print.order")}</div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <Choix nom="rangement-dispenses" actif={rangement === "classe"} onChange={() => setRangement("classe")}>
+            🏫 {t("accounting.exempt.print.orderClass")}
+          </Choix>
+          <Choix nom="rangement-dispenses" actif={rangement === "categorie"} onChange={() => setRangement("categorie")}>
+            🏷️ {t(categorie.critere === CRITERE_MOTIF ? "accounting.exempt.print.orderReason" : "accounting.exempt.print.orderRate")}
+          </Choix>
+        </div>
+      </>}
       <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, marginTop: 12, cursor: "pointer" }}>
         <input type="checkbox" checked={avecDemandes} onChange={(e) => setAvecDemandes(e.target.checked)} />
         {t("accounting.exempt.print.requests", { pending: demandes.length - refusees, refused: refusees })}

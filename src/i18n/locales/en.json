@@ -781,7 +781,25 @@
         "summary": "{{n}} exempt student(s) out of {{effectif}} ({{part}} %) · {{classes}} class(es) concerned · revenue forgone: {{amount}} {{currency}}",
         "postLine": "{{label}}: {{n}} student(s) — {{full}} at 100 %, {{partial}} partly — {{amount}} {{currency}}",
         "paySummary": "What exempted students pay: {{paid}} paid out of {{due}} {{currency}} ({{part}} %) · balance {{rest}} {{currency}} · {{late}} late · {{none}} have paid nothing yet",
-        "note": "Headcount = students of the year. Revenue forgone = what the school gives up on what was still due (amounts already collected are not counted)."
+        "note": "Headcount = students of the year. Revenue forgone = what the school gives up on what was still due (amounts already collected are not counted).",
+        "category": "Category (exemption rate or reason)",
+        "order": "Order the list",
+        "orderClass": "By class",
+        "orderRate": "By rate (100%, 50%…)",
+        "orderReason": "By reason"
+      },
+      "category": {
+        "label": "Categories by:",
+        "all": "All ({{n}})",
+        "rate": "{{rate}}% ({{n}})",
+        "others": "Other items only ({{n}})",
+        "empty": "No exempt student in this category.",
+        "heading": "Exempt at {{rate}}% — {{label}} · {{n}} student(s)",
+        "headingOthers": "Not exempt: {{label}} — exempt from another item only · {{n}} student(s)",
+        "byRate": "Rate: {{label}}",
+        "byReason": "Reason",
+        "reason": "{{label}} ({{n}})",
+        "headingReason": "Reason: {{label}} · {{n}} student(s)"
       }
     },
     "cols": {
@@ -2632,7 +2650,21 @@
       "imprimeLe": "Printed on {{date}}",
       "signatureComptable": "The Accountant",
       "signatureDirection": "The General Management",
-      "aucun": "No student to print."
+      "aucun": "No student to print.",
+      "dePoste": {
+        "mensualites": "from monthly fees",
+        "inscription": "from enrolment",
+        "fraisAnnexes": "from extra fees"
+      },
+      "categorie": "Exempt at {{taux}} {{poste}}",
+      "categorieAutres": "Not exempt {{poste}} (exempt from another item only)",
+      "categorieChoisie": "Category: {{categorie}}",
+      "categorieTitre": "{{categorie}} — {{n}} student(s)",
+      "parCategorie": "By rate of exemption {{poste}}",
+      "colTaux": "Rate",
+      "autresPostes": "Other items only",
+      "aucunCategorie": "No exempt student in this category.",
+      "categorieMotif": "Exempt for the reason “{{motif}}”"
     }
   },
   "school": {
