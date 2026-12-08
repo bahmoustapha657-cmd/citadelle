@@ -10,7 +10,7 @@ import { EcoleHeader } from "./ecole/EcoleHeader";
 import { EcoleTabContent } from "./ecole/EcoleTabContent";
 
 // Onglets visibles par le surveillant général (discipline des deux sections).
-const TABS_SURVEILLANT = new Set(["eleves", "discipline", "emploidutemps"]);
+const TABS_SURVEILLANT = new Set(["eleves", "discipline", "tableauAbsences", "emploidutemps"]);
 
 // Orchestrateur du module École : la logique vit dans useEcole, l'en-tête dans
 // EcoleHeader et l'aiguillage des onglets dans EcoleTabContent.
@@ -43,6 +43,8 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     { id: "notes", label: `${t("school.tabs.notes")} (${e.notes.length})` },
     { id: "enseignements", label: t("school.tabs.teachings") },
     { id: "discipline", label: t("school.tabs.discipline") },
+    // Les élèves les plus absents, à lire au mât et à afficher en classe.
+    { id: "tableauAbsences", label: t("school.tabs.absenceBoard") },
     { id: "bulletins", label: t("school.tabs.bulletins") },
     { id: "honneur", label: t("school.tabs.honorRoll") },
     { id: "livrets", label: "📋 Livrets" },

@@ -2651,7 +2651,8 @@
       "schedule": "Emploi du temps",
       "teachings": "Enseignements",
       "certificates": "Attestations",
-      "certificatesPrimary": "Certificats"
+      "certificatesPrimary": "Certificats",
+      "absenceBoard": "Tableau des absences"
     },
     "enrollmentNotice": "L'enrôlement et la suppression des élèves se font uniquement dans le module Comptabilité → Élèves.",
     "overview": {
@@ -2838,6 +2839,68 @@
       "none": "Non précisée",
       "m": "M. (homme)",
       "mme": "Mme (femme)"
+    },
+    "absenceBoard": {
+      "title": "Tableau des absences",
+      "period": "Période",
+      "class": "Classe",
+      "count": "Nombre d'élèves",
+      "allClasses": "Toutes les classes",
+      "wholeSection": "Toute la section",
+      "printOne": "Imprimer l'affiche",
+      "printHint": "Une affiche A4 paysage par classe, à remettre à chaque titulaire",
+      "printClass": "Imprimer l'affiche de {{classe}}",
+      "printBlocked": "Le navigateur a bloqué la fenêtre d'impression : autorisez les fenêtres pour EduGest.",
+      "rule": "Mêmes comptes que le registre d'appel : seules les absences non justifiées, renvois compris ; une absence justifiée n'apparaît jamais. Au secondaire, en heures de cours, avec le nombre de jours touchés ; au primaire, en journées. Renvois, sanctions et avertissements de la période sont signalés sous le nom. Deux élèves au même compte partagent le rang.",
+      "noneClass": "Aucune absence non justifiée sur la période 👏",
+      "noneSection": "Aucune absence non justifiée dans la section sur la période 👏",
+      "noClasses": "Aucune classe dans cette section",
+      "periods": {
+        "thisWeek": "Cette semaine",
+        "lastWeek": "La semaine dernière",
+        "sinceStart": "Depuis la rentrée",
+        "weekRange": "Semaine du {{from}} au {{to}}",
+        "monthOf": "Mois de {{month}}",
+        "sinceStartUntil": "Depuis la rentrée, au {{date}}"
+      },
+      "print": {
+        "title": "Tableau des absences",
+        "subtitle": "Élèves les plus absents sans justification",
+        "rank": "Rang",
+        "student": "Élève",
+        "studentClass": "Élève · Classe",
+        "hours": "Heures · jours d'absence",
+        "days": "Jours d'absence",
+        "lates": "Retards",
+        "schoolYear": "Année scolaire {{year}}",
+        "rule": "Absences non justifiées uniquement, renvois compris. Une absence justifiée (maladie, absence annoncée et acceptée par la Direction) ne figure pas sur ce tableau. Sous le nom : renvois, sanctions et avertissements de la période.",
+        "motto": "L'assiduité est la première clé de la réussite.",
+        "madeAt": "Fait à {{city}}, le {{date}}",
+        "postedOn": "Affiché le {{date}}",
+        "direction": "La Direction",
+        "count": "Élèves absents sans justification : {{count}} sur {{total}}",
+        "disciplineTitle": "Discipline : autres élèves signalés",
+        "noAbsence": "Aucune absence non justifiée sur la période."
+      },
+      "firstPerClass": "{{count}} par classe",
+      "firstSection": "{{count}} premiers",
+      "printAll": "Imprimer les {{count}} affiches",
+      "intro": "Les {{count}} élèves les plus absents de chaque classe — {{period}}.",
+      "introSection": "Les {{count}} élèves les plus absents de la section, toutes classes confondues — {{period}}.",
+      "concerned": "{{count}} absent(s) sur {{total}}",
+      "daysValue": "{{count}} j",
+      "lates": "{{count}} retard(s)",
+      "discipline": {
+        "renvois": "Renvois : {{count}}",
+        "sanctions": "Sanctions : {{count}}",
+        "avertissements": "Avertissements : {{count}}",
+        "autres": "Autres faits : {{count}}"
+      },
+      "disciplineBox": {
+        "title": "Discipline — autres élèves signalés",
+        "hint": "Renvois, sanctions et avertissements de la période, pour les élèves qui ne figurent pas au tableau des absences ci-dessus.",
+        "more": "+ {{count}} autre(s) élève(s) signalé(s)"
+      }
     }
   },
   "shell": {
