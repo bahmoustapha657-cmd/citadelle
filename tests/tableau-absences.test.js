@@ -260,3 +260,34 @@ test("affiche : encadré Discipline sous le tableau, « + N autres », et affich
   // Sans élève signalé, pas d'encadré.
   assert.doesNotMatch(htmlTableauxAbsences([{ classe: "CM1", unite: "jours", classement: [{ nom: "ESSAI", valeur: 1, joursNJ: 1, retards: 0, rang: 1 }] }]), /class="encadre"/);
 });
+
+// ── Photos des élèves ──────────────────────────────────────────────────────
+test("affiche : la photo de chaque élève à côté du rang, les initiales de qui n'en a pas, l'encadré aussi", async () => {
+  const { htmlTableauxAbsences } = await import("../src/reports/tableau-absences.js");
+  const html = htmlTableauxAbsences([{
+    classe: "CM1", unite: "jours", concernes: 2, effectif: 30,
+    classement: [
+      { nom: "ESSAI Aminata", initiales: "AE", photo: "https://exemple.test/photos/a.jpg?v=1&t=2", valeur: 4, joursNJ: 4, retards: 0, rang: 1 },
+      { nom: "ESSAI Fatou", initiales: "FE", photo: "", valeur: 2, joursNJ: 2, retards: 1, rang: 2 },
+    ],
+    discipline: [{ nom: "ESSAI Hawa", initiales: "HE", photo: "https://exemple.test/photos/h.jpg", sanctions: 1 }], disciplineTotal: 1,
+  }], {}, {});
+  assert.match(html, /class="affiche[^"]* portraits"/);
+  // Adresse échappée, chargée en CORS (COEP de l'application).
+  assert.match(html, /<span class="ph"><span>AE<\/span><img crossOrigin="anonymous" src="https:\/\/exemple\.test\/photos\/a\.jpg\?v=1&amp;t=2" alt=""\/><\/span>/);
+  assert.match(html, /<span class="ph"><span>FE<\/span><\/span>/); // pas de photo : les initiales
+  assert.match(html, /<div class="fait"><span class="ph"><span>HE<\/span><img[^>]*h\.jpg/);
+  assert.match(html, /\.ph img/); // photo qui ne se charge pas : retirée, les initiales réapparaissent
+  // Personne n'a de photo : l'affiche reste celle d'avant.
+  const sans = htmlTableauxAbsences([{ classe: "CM1", unite: "jours", classement: [{ nom: "ESSAI", initiales: "E", valeur: 1, joursNJ: 1, retards: 0, rang: 1 }] }]);
+  assert.doesNotMatch(sans, /class="ph"/);
+  assert.doesNotMatch(sans, /class="affiche[^"]*portraits/);
+});
+
+test("affiche avec photos : deux colonnes dès huit élèves (dix sans photo)", async () => {
+  const { htmlTableauxAbsences } = await import("../src/reports/tableau-absences.js");
+  const classement = (photo) => Array.from({ length: 8 }, (_, i) => ({ nom: `ESSAI ${i}`, initiales: "E", photo: i === 0 ? photo : "", valeur: 8 - i, retards: 0, rang: i + 1 }));
+  const colonnes = (html) => (html.match(/class="colonne"/g) || []).length;
+  assert.equal(colonnes(htmlTableauxAbsences([{ classe: "CM1", unite: "jours", classement: classement("https://exemple.test/p.jpg") }])), 2);
+  assert.equal(colonnes(htmlTableauxAbsences([{ classe: "CM1", unite: "jours", classement: classement("") }])), 1);
+});

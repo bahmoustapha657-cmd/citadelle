@@ -18,17 +18,25 @@
 // de la période : renvois, sanctions, avertissements, autres faits.
 // L'affiche rappelle qu'une absence justifiée n'y figure jamais : un parent
 // d'enfant malade ne doit pas croire son enfant montré du doigt.
+//
+// Les PHOTOS : dès qu'un élève de l'affiche a la sienne, chaque ligne (et
+// chaque élève de l'encadré Discipline) montre sa photo d'identité, à côté du
+// rang ; un enfant sans photo, ou dont la photo ne se charge pas, y garde ses
+// initiales. Avec les photos, la liste passe plus tôt sur deux colonnes et se
+// resserre plus tôt : une photo est plus haute qu'une ligne de texte.
 import { PRINT_TRIGGER, printDir, printLang, printResetFor, tr } from "./print-helpers.js";
 import { dateDuJour, echapper, identiteEcole } from "./bulletins/bulletin-pro-commun.js";
-import { SERIF, ajusterPagesScript, monogramme } from "./ornements.js";
+import { SERIF, ajusterPagesScript, monogramme, photosEnEchecScript } from "./ornements.js";
 import { disciplineDe, mesureAbsence } from "../components/ecole/absences-tab/classement-absences.js";
+import { aUnePhoto } from "../identite-enfant.js";
 
 const ROUGE = "#b91c1c";
 
 // Une affiche = une feuille A4 paysage (297 × 210 mm). La hauteur est un
 // minimum : une longue liste est d'abord réduite (ajusterPagesScript). Sur
 // deux colonnes, elles s'alignent en haut, l'ensemble centré dans la place
-// restante (.scene > .liste).
+// restante (.scene > .liste). Les photos (.ph) sont au format d'identité
+// (4:5), les initiales dessous ; leur taille suit la densité.
 const css = () => `${printResetFor("size:A4 landscape;margin:0")}
 body { margin: 0; padding: 0; color: #1d1d1f; font-family: ${SERIF}; font-variant-numeric: lining-nums; background: #fff; }
 @media screen { body { background: #e5e7eb; } .affiche { margin: 0 auto 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); } }
@@ -104,6 +112,25 @@ body { margin: 0; padding: 0; color: #1d1d1f; font-family: ${SERIF}; font-varian
 .serre .encadre .fait { font-size: 11.5px; }
 .tres-serre .encadre { padding: 1mm 4mm 1.2mm; }
 .tres-serre .encadre .fait { font-size: 10px; line-height: 1.25; }
+.ph { position: relative; width: 10mm; height: 12.5mm; border-radius: 1mm; overflow: hidden; display: flex; align-items: center; justify-content: center; border: .3mm solid #94a3b8; box-sizing: border-box; background: #f1f5f9; }
+.ph span { font-size: 11px; font-weight: 700; color: var(--c1); }
+.ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.portraits .ligne { grid-template-columns: 13mm 10mm 1fr 30mm 18mm; }
+.ample.portraits .ligne { grid-template-columns: 15mm 13mm 1fr 38mm 22mm; }
+.ample .ph { width: 13mm; height: 16.25mm; }
+.ample .ph span { font-size: 14px; }
+.portraits .liste > .colonne:only-child { flex-basis: 170mm; }
+.serre.portraits .ligne { grid-template-columns: 10mm 8.5mm 1fr 27mm 15mm; }
+.serre .ph { width: 8.5mm; height: 10.6mm; }
+.tres-serre.portraits .ligne { grid-template-columns: 9mm 6.6mm 1fr 26mm 14mm; }
+.tres-serre.portraits .ligne .n { line-height: 1.08; }
+.tres-serre.portraits .ligne .n .cl { font-size: 9.5px; }
+.tres-serre .ph { width: 6.6mm; height: 8.25mm; }
+.tres-serre .ph span { font-size: 8px; }
+.encadre .fait { display: flex; align-items: center; gap: 2mm; }
+.encadre .ph { flex: none; width: 6.4mm; height: 8mm; }
+.encadre .ph span { font-size: 8px; }
+.tres-serre .encadre .ph { width: 5.2mm; height: 6.5mm; }
 .regle { margin-top: 1mm; text-align: center; font-size: 9.5px; color: #555; font-style: italic; }
 .pied { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 6mm; margin-top: 2mm; padding-top: 2mm; border-top: .25mm solid #d1d5db; font-size: 10px; color: #555; }
 .pied .devise { font-size: 13px; font-style: italic; font-weight: 700; color: var(--c1); text-align: center; }
@@ -116,10 +143,12 @@ body { margin: 0; padding: 0; color: #1d1d1f; font-family: ${SERIF}; font-varian
 // plus grand (.ample) ; au-delà de dix lignes, deux colonnes, puis tout se
 // resserre (.serre, .tres-serre).
 // Une ligne de discipline sous le nom compte aussi, comme l'encadré
-// Discipline (son titre, puis ses élèves sur deux colonnes).
-const densite = (n, avecClasse, avecDiscipline = 0, encadre = 0) => {
+// Discipline (son titre, puis ses élèves sur deux colonnes), et les photos,
+// plus hautes qu'une ligne de texte.
+const densite = (n, avecClasse, avecDiscipline = 0, encadre = 0, avecPhotos = false) => {
   const poids = n + (avecClasse ? Math.ceil(n / 3) : 0) + Math.ceil(avecDiscipline / 2)
-    + (encadre ? 1 + Math.ceil(encadre / 2) : 0);
+    + (encadre ? 1 + Math.ceil(encadre / 2) : 0)
+    + (avecPhotos ? Math.ceil(n / 2) + Math.ceil(encadre / 4) : 0);
   if (poids > 20) return " serre tres-serre";
   if (poids > 9) return " serre";
   return poids <= 6 ? " ample" : "";
@@ -134,10 +163,15 @@ const valeurHTML = (l, unite, langue) => {
   return `${echapper(grand)}${petit ? `<small>${echapper(petit)}</small>` : ""}`;
 };
 
-const colonne = (lignes, unite, avecClasse, langue) => `<div class="colonne">
-  <div class="ligne entete"><span class="r">${tr("school.absenceBoard.print.rank")}</span><span class="n">${tr(avecClasse ? "school.absenceBoard.print.studentClass" : "school.absenceBoard.print.student")}</span><span class="v">${tr(unite === "heures" ? "school.absenceBoard.print.hours" : "school.absenceBoard.print.days")}</span><span class="t">${tr("school.absenceBoard.print.lates")}</span></div>
+// Photo d'identité d'un élève ; ses initiales dessous, qui réapparaissent si
+// la photo manque ou ne se charge pas (photosEnEchecScript).
+const photoHTML = (l) => `<span class="ph"><span>${echapper(l.initiales || "")}</span>${l.photo
+  ? `<img crossOrigin="anonymous" src="${echapper(l.photo)}" alt=""/>` : ""}</span>`;
+
+const colonne = (lignes, unite, avecClasse, langue, avecPhotos) => `<div class="colonne">
+  <div class="ligne entete"><span class="r">${tr("school.absenceBoard.print.rank")}</span>${avecPhotos ? "<span></span>" : ""}<span class="n">${tr(avecClasse ? "school.absenceBoard.print.studentClass" : "school.absenceBoard.print.student")}</span><span class="v">${tr(unite === "heures" ? "school.absenceBoard.print.hours" : "school.absenceBoard.print.days")}</span><span class="t">${tr("school.absenceBoard.print.lates")}</span></div>
   ${lignes.map((l) => `<div class="ligne">
-    <span class="r">${l.rang}</span>
+    <span class="r">${l.rang}</span>${avecPhotos ? photoHTML(l) : ""}
     <span class="n">${echapper(l.nom)}${avecClasse ? `<span class="cl">${echapper(l.classe)}</span>` : ""}${discipline(l) ? `<span class="disc">${discipline(l)}</span>` : ""}</span>
     <span class="v">${valeurHTML(l, unite, langue)}</span>
     <span class="t">${l.retards || "–"}</span>
@@ -148,25 +182,27 @@ const colonne = (lignes, unite, avecClasse, langue) => `<div class="colonne">
 // tableau de toute la section (`portee` = nom de la section).
 // Encadré « Discipline » : élèves signalés (renvoi, sanction, avertissement…)
 // qui ne sont pas au tableau des absents ; « + 3 autres » s'il en reste.
-const encadreDiscipline = (lignes, total, avecClasse) => (lignes.length ? `
+const encadreDiscipline = (lignes, total, avecClasse, avecPhotos) => (lignes.length ? `
       <div class="encadre">
         <div class="titre-d">${tr("school.absenceBoard.print.disciplineTitle")}</div>
-        <div class="faits${lignes.length <= 3 ? " simple" : ""}">${lignes.map((l) => `<div class="fait"><b>${echapper(l.nom)}</b>${avecClasse ? ` <span class="cl">(${echapper(l.classe)})</span>` : ""} — <i>${discipline(l)}</i></div>`).join("")}</div>
+        <div class="faits${lignes.length <= 3 ? " simple" : ""}">${lignes.map((l) => `<div class="fait">${avecPhotos ? photoHTML(l) : ""}<span><b>${echapper(l.nom)}</b>${avecClasse ? ` <span class="cl">(${echapper(l.classe)})</span>` : ""} — <i>${discipline(l)}</i></span></div>`).join("")}</div>
         ${total > lignes.length ? `<div class="reste">${tr("school.absenceBoard.disciplineBox.more", { count: total - lignes.length })}</div>` : ""}
       </div>` : "");
 
 const affiche = ({ classe = "", unite = "jours", classement = [], concernes, effectif, discipline: signales = [], disciplineTotal }, schoolInfo, { periodeLabel, portee, annee }) => {
   const langue = printLang();
   const avecClasse = !classe;
+  const avecPhotos = [...classement, ...signales].some(aUnePhoto);
   const ecole = identiteEcole(schoolInfo);
-  // Deux colonnes équilibrées au-delà de dix lignes (la gauche prend l'impair).
-  const moitie = classement.length > 10 ? Math.ceil(classement.length / 2) : classement.length;
+  // Deux colonnes équilibrées au-delà de dix lignes, de sept avec les photos
+  // (la gauche prend l'impair).
+  const moitie = classement.length > (avecPhotos ? 7 : 10) ? Math.ceil(classement.length / 2) : classement.length;
   const colonnes = [classement.slice(0, moitie), classement.slice(moitie)].filter((c) => c.length);
   const periode = [periodeLabel, annee && tr("school.absenceBoard.print.schoolYear", { year: annee })].filter(Boolean).map(echapper).join(" · ");
   const date = dateDuJour();
   const lieu = ecole.ville ? tr("school.absenceBoard.print.madeAt", { city: ecole.ville, date }) : tr("school.absenceBoard.print.postedOn", { date });
   return `
-  <section class="affiche${densite(classement.length, avecClasse, classement.filter((l) => discipline(l)).length, signales.length)}" style="--c1:${echapper(schoolInfo.couleur1 || "#0A1628")}">
+  <section class="affiche${densite(classement.length, avecClasse, classement.filter((l) => discipline(l)).length, signales.length, avecPhotos)}${avecPhotos ? " portraits" : ""}" style="--c1:${echapper(schoolInfo.couleur1 || "#0A1628")}">
     <div class="cadre"><div class="ajustable">
       <div class="tete">
         <div class="etat">
@@ -191,9 +227,9 @@ const affiche = ({ classe = "", unite = "jours", classement = [], concernes, eff
         ${periode ? `<div class="per">${periode}</div>` : ""}
       </div>
       <div class="scene">${colonnes.length
-    ? `<div class="liste">${colonnes.map((c) => colonne(c, unite, avecClasse, langue)).join("")}</div>`
+    ? `<div class="liste">${colonnes.map((c) => colonne(c, unite, avecClasse, langue, avecPhotos)).join("")}</div>`
     : `<div class="liste"><div class="vide-abs">${tr("school.absenceBoard.print.noAbsence")}</div></div>`}</div>
-      ${encadreDiscipline(signales, Number.isFinite(disciplineTotal) ? disciplineTotal : signales.length, avecClasse)}
+      ${encadreDiscipline(signales, Number.isFinite(disciplineTotal) ? disciplineTotal : signales.length, avecClasse, avecPhotos)}
       <div class="regle">${tr("school.absenceBoard.print.rule")}</div>
       <div class="pied">
         <div>${Number.isFinite(effectif) ? tr("school.absenceBoard.print.count", { count: concernes ?? classement.length, total: effectif }) : ""}</div>
@@ -207,9 +243,10 @@ const affiche = ({ classe = "", unite = "jours", classement = [], concernes, eff
 /**
  * Document complet, sans l'ouvrir (séparé pour être testé).
  * @param {Array<{ classe?: string, unite: "heures"|"jours", classement: Array<object>, concernes?: number, effectif?: number }>} affiches
- *   lignes du classement : { nom, classe, rang, valeur, joursNJ, heures,
- *   retards, renvois, sanctions, avertissements, autres } — `nom` déjà écrit
- *   dans l'ordre de l'école ; `valeur` en minutes (heures) ou en journées.
+ *   lignes du classement : { nom, classe, photo, initiales, rang, valeur,
+ *   joursNJ, heures, retards, renvois, sanctions, avertissements, autres } —
+ *   `nom` déjà écrit dans l'ordre de l'école ; `valeur` en minutes (heures)
+ *   ou en journées ; `photo` = adresse de la photo d'identité (facultative).
  */
 export function htmlTableauxAbsences(affiches = [], schoolInfo = {}, options = {}) {
   const { periodeLabel = "", portee = "", annee = "" } = options;
@@ -222,6 +259,7 @@ export function htmlTableauxAbsences(affiches = [], schoolInfo = {}, options = {
   <style>${css()}</style></head><body>
   ${affiches.map((a) => affiche(a, schoolInfo, { periodeLabel, portee, annee })).join("")}
   <script>${ajusterPagesScript(".affiche", 210)}</script>
+  <script>${photosEnEchecScript(".ph img")}</script>
   <script>${PRINT_TRIGGER}</script>
   </body></html>`;
 }
