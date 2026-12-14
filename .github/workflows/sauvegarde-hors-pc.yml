@@ -11,8 +11,12 @@ name: Sauvegarde hors du PC
 # nombres de fichiers. Aucune donnée n'est déposée sur GitHub (ni artefact,
 # ni cache), et aucun paquet npm n'est installé à côté des secrets.
 #
-# Prérequis (environnement « production ») : SUPABASE_DB_URL,
-# SUPABASE_SERVICE_ROLE et RCLONE_DRIVE_TOKEN — cf. docs/sauvegarde-hors-pc.md.
+# Prérequis (environnement « production ») : SUPABASE_DB_URL, puis
+# SUPABASE_SERVICE_ROLE et les trois RCLONE_DRIVE_* rangés d'un coup par
+# « node scripts/connecter-drive.mjs » — cf. docs/sauvegarde-hors-pc.md.
+# L'identifiant Google est le NÔTRE : celui que rclone partage entre tous ses
+# utilisateurs est retiré en 2026. Ne pas en changer : avec la portée
+# drive.file, les copies faites avec l'ancien deviendraient invisibles.
 
 on:
   schedule:
@@ -37,14 +41,16 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          RCLONE_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+          RCLONE_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
           RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
         run: |
           manque=""
-          for s in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE RCLONE_DRIVE_TOKEN; do
+          for s in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE RCLONE_DRIVE_CLIENT_ID RCLONE_DRIVE_CLIENT_SECRET RCLONE_DRIVE_TOKEN; do
             [ -n "${!s}" ] || manque="$manque $s"
           done
           if [ -n "$manque" ]; then
-            echo "::error::Secret(s) absent(s) :$manque (Settings → Environments → production, cf. docs/sauvegarde-hors-pc.md)."
+            echo "::error::Secret(s) absent(s) :$manque (node scripts/connecter-drive.mjs, cf. docs/sauvegarde-hors-pc.md)."
             exit 1
           fi
 
@@ -74,6 +80,8 @@ jobs:
         env:
           RCLONE_CONFIG_DRIVE_TYPE: drive
           RCLONE_CONFIG_DRIVE_SCOPE: drive.file
+          RCLONE_CONFIG_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+          RCLONE_CONFIG_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
           RCLONE_CONFIG_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
         run: |
           rclone mkdir drive:EduGest-sauvegardes/fichiers
@@ -92,6 +100,8 @@ jobs:
         env:
           RCLONE_CONFIG_DRIVE_TYPE: drive
           RCLONE_CONFIG_DRIVE_SCOPE: drive.file
+          RCLONE_CONFIG_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+          RCLONE_CONFIG_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
           RCLONE_CONFIG_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
           NOM: ${{ steps.copie.outputs.nom }}
         run: |
@@ -113,6 +123,8 @@ jobs:
         env:
           RCLONE_CONFIG_DRIVE_TYPE: drive
           RCLONE_CONFIG_DRIVE_SCOPE: drive.file
+          RCLONE_CONFIG_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+          RCLONE_CONFIG_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
           RCLONE_CONFIG_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
         run: |
           rclone delete drive:EduGest-sauvegardes/sauvegardes --min-age 90d

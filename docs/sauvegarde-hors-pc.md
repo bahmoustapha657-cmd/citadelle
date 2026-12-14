@@ -63,36 +63,58 @@ photo dans un téléphone synchronisé.
   dans `supabase/cles-sauvegarde.txt`, puis supprimer de Drive les copies faites
   avec l'ancienne.
 
-### 2. L'accès à Google Drive (jeton rclone)
+### 2. Un identifiant Google à soi
 
-1. Sur https://rclone.org/downloads/, prendre **Windows, Intel/AMD 64 Bit** et
-   extraire le `.zip`, par exemple dans `C:\Users\ADMIN\outils\rclone`.
-2. Ouvrir PowerShell dans ce dossier et lancer :
+La tâche de la nuit écrit dans Drive avec l'outil rclone. L'identifiant Google
+que rclone partageait entre tous ses utilisateurs est **retiré en 2026** : il
+faut créer le sien. C'est gratuit et sans carte bancaire.
 
-   ```powershell
-   .\rclone.exe config create edugest drive scope=drive.file
-   ```
+Sur https://console.cloud.google.com, avec le **compte Google qui gardera les
+copies** :
 
-   Le navigateur s'ouvre. Se connecter au **compte Google qui gardera les
-   copies**, puis accepter. Si rclone pose des questions, garder la réponse par
-   défaut (Entrée).
-3. Lancer `.\rclone.exe config show edugest` et copier ce qui suit
-   `token = ` : tout le texte de `{` à `}`.
+1. en haut à gauche, sélecteur de projet → **Nouveau projet**, nom
+   `EduGest sauvegardes` → **Créer**, puis le sélectionner ;
+2. chercher **Google Drive API** dans la barre du haut → **Activer** ;
+3. menu **API et services → Écran de consentement OAuth** → **Commencer** :
+   nom `EduGest sauvegardes`, son adresse e-mail, audience **Externe**, de
+   nouveau son adresse, accepter, **Créer** ;
+4. menu **Audience** → **Publier l'application** → confirmer. **Étape
+   indispensable** : une application laissée « en test » perd son accès au bout
+   de 7 jours. Si le bouton est grisé, remplir d'abord la page d'accueil et les
+   règles de confidentialité dans **Branding** ;
+5. menu **Clients** → **Créer un client** → type **Application de bureau** →
+   **Créer**, puis **Télécharger le fichier JSON** tout de suite : Google ne
+   remontre plus le secret ensuite.
 
-La portée `drive.file` limite l'accès : rclone ne voit et ne touche que ce qu'il
-a créé lui-même, jamais le reste du Drive.
+Aucune portée n'est à ajouter. L'accès demandé (`drive.file`) est limité : la
+sauvegarde ne voit et ne touche que ce qu'elle a créé, jamais le reste du Drive.
 
-### 3. Les secrets GitHub
+### 3. La connexion, en une commande
 
-Sur GitHub, ouvrir le dépôt, puis **Settings → Environments → production →
-Add environment secret** :
+Dans PowerShell, depuis `C:\Users\ADMIN\citadelle` :
 
-| Nom | Valeur |
+```powershell
+node scripts/connecter-drive.mjs
+```
+
+Elle prend le fichier `client_secret_….json` du dossier Téléchargements et ouvre
+la page de Google. Choisir le compte, puis accepter. Si Google affiche
+« application non validée », c'est la vôtre : **Paramètres avancés → Accéder**.
+
+La commande vérifie que l'accès est durable et que Drive répond. Elle range
+ensuite dans GitHub (environnement **production**) les quatre secrets, sans en
+afficher aucun :
+
+| Nom | Contenu |
 |---|---|
-| `RCLONE_DRIVE_TOKEN` | le jeton copié à l'étape 2 |
-| `SUPABASE_SERVICE_ROLE` | la clé *service_role*, la même que `serviceRole` dans `supabase/config.local.mjs` (ou tableau de bord Supabase → Project Settings → API Keys) |
+| `RCLONE_DRIVE_CLIENT_ID`, `RCLONE_DRIVE_CLIENT_SECRET` | l'identifiant de l'étape 2 |
+| `RCLONE_DRIVE_TOKEN` | l'autorisation donnée dans le navigateur |
+| `SUPABASE_SERVICE_ROLE` | la clé `serviceRole` de `supabase/config.local.mjs` |
 
-`SUPABASE_DB_URL` s'y trouve déjà.
+`SUPABASE_DB_URL` s'y trouve déjà. Déplacer ensuite le fichier JSON à côté de la
+clé privée : il resservira s'il faut refaire l'accès. **Ne pas créer un autre
+identifiant** pour cela, sinon les copies déjà rangées deviennent invisibles
+pour la sauvegarde (elles restent dans Drive, lisibles par vous).
 
 ### 4. Ne pas créer le dossier dans Drive
 
@@ -101,15 +123,17 @@ Le workflow crée lui-même le dossier `EduGest-sauvegardes`. Avec la portée
 
 ### 5. Premier lancement
 
-Sur GitHub : **Actions → « Sauvegarde hors du PC » → Run workflow**. Une coche
+Sur GitHub : **Actions → « Sauvegarde hors du PC » → Run workflow** (ou
+`gh workflow run sauvegarde-hors-pc.yml --ref master`). Une coche
 verte signifie que la copie est arrivée dans Drive et qu'elle a été relue
 (mêmes empreintes MD5). Le premier lancement envoie tous les fichiers de la
 messagerie (environ 65 Mo) ; les suivants n'envoient que les nouveaux.
 
 ## Au quotidien
 
-- La copie se fait **chaque nuit à 01 h 41** (heure de Conakry). En cas
-  d'échec, GitHub envoie un e-mail.
+- La copie est demandée **chaque nuit à 01 h 41** (heure de Conakry). GitHub la
+  lance quand il a de la place : en décembre 2026, plutôt entre 10 h et 17 h.
+  Elle reste quotidienne. En cas d'échec, GitHub envoie un e-mail.
 - **Place occupée** : environ 2 Mo par jour pour la base, plus les nouveaux
   fichiers. Les copies sont gardées 90 jours, puis passent par la corbeille de
   Drive (30 jours). Cela fait moins de 1 Go aujourd'hui, et les 15 Go gratuits
@@ -123,9 +147,9 @@ messagerie (environ 65 Mo) ; les suivants n'envoient que les nouveaux.
 
 | Cause | Signe | Remède |
 |---|---|---|
-| Accès rclone retiré du compte Google | e-mail d'échec ; étape « Inventaire de Drive » en rouge | refaire l'étape 2, remplacer `RCLONE_DRIVE_TOKEN` |
+| Accès rclone retiré du compte Google | e-mail d'échec ; étape « Inventaire de Drive » en rouge | refaire l'étape 3 avec le **même** fichier JSON : `node scripts/connecter-drive.mjs <fichier>` |
 | Mot de passe de la base changé | étape « Copie chiffrée » en rouge | mettre à jour `SUPABASE_DB_URL` |
-| Clé *service_role* changée | « fichier(s) déposé(s) illisible(s) » | mettre à jour `SUPABASE_SERVICE_ROLE` |
+| Clé *service_role* changée | « fichier(s) déposé(s) illisible(s) » | mettre à jour `supabase/config.local.mjs`, puis refaire l'étape 3 |
 | 60 jours sans activité dans le dépôt | GitHub suspend les tâches planifiées (avec un e-mail avant) | Actions → « Sauvegarde hors du PC » → **Enable workflow** |
 | Drive plein | étape « Envoi dans Google Drive » en rouge | libérer de la place |
 
