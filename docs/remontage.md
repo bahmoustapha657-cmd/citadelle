@@ -65,6 +65,14 @@ Sur la machine de secours (ce PC, ou plus tard le serveur de l'école) :
 > `wsl --install --no-distribution`, redémarrer, puis rouvrir Docker Desktop
 > et accepter ses conditions (constaté à l'installation du 2026-11-14).
 
+> **Fermer les ports au réseau, une seule fois.** Docker Desktop ouvre par
+> défaut la base à tous les appareils du Wi-Fi, avec un mot de passe connu de
+> tous. Dans Docker Desktop : roue dentée (**Settings**) → **Resources** →
+> **Network** → **Port binding behavior** → **Localhost only** → **Apply**. Le
+> script le contrôle et s'arrête avant de verser la moindre donnée si ce n'est
+> pas fait. (Corrigé le 2026-12-14 : cette page disait à tort que la pile
+> n'écoutait que sur ce PC.)
+
 ```
 node scripts/remonter-edugest.mjs
 ```
@@ -109,9 +117,9 @@ sans le mode hors ligne.
 - Ce qui dépend d'un service extérieur : SMS et WhatsApp, paiement Mobile
   Money, notifications push, IA, appels via le relais TURN. Les fonctions
   Edge tournent, mais sans leurs secrets (`supabase/functions/.env`).
-- L'accès depuis d'autres appareils : la pile écoute sur `127.0.0.1`. Pour
-  servir toute l'école par le Wi-Fi, il faudra un nom de domaine et un
-  certificat HTTPS (étape 2 du plan : le serveur dans l'école).
+- L'accès depuis d'autres appareils : l'application ne répond que sur ce PC.
+  Pour l'essayer avec des téléphones du même Wi-Fi :
+  [essai-serveur-ecole.md](essai-serveur-ecole.md).
 
 ## 4. Exercice chronométré
 
