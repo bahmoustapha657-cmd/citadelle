@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { C } from "../../../constants";
 import { Card } from "../../ui";
+import { periodeRetenue } from "../../../period-utils";
 
 // Couleur selon le taux de saisie.
 const couleur = (p) => (p >= 90 ? C.greenDk : p >= 50 ? "#b45309" : "#b91c1c");
@@ -11,7 +12,8 @@ const fond = (p) => (p >= 90 ? "#e7f6ec" : p >= 50 ? "#fef3c7" : "#fee2e2");
 // qu'il porte au moins une note sur la période. Réservé au personnel (staff).
 export function NotesApercu({ eleves, notes, matieresForClasse, periodes, cycleLabel }) {
   const [ouvert, setOuvert] = useState(false);
-  const [periode, setPeriode] = useState(periodes[0] || "");
+  const [periodeChoisie, setPeriode] = useState("");
+  const periode = periodeRetenue(periodeChoisie, periodes);
 
   const { lignes, total } = useMemo(() => {
     const notesP = notes.filter((n) => n.periode === periode);

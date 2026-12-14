@@ -5,6 +5,8 @@ import {
   getPeriodesForSchool,
   getDefaultPeriode,
   getPeriodeLongLabel,
+  getPeriodesForSection,
+  periodeRetenue,
   isPeriodeValid,
   PERIODICITES,
 } from "../src/period-utils.ts";
@@ -72,4 +74,21 @@ test("PERIODICITES exposes all three options with labels", () => {
   assert.equal(PERIODICITES.length, 3);
   const values = PERIODICITES.map((p) => p.value);
   assert.deepEqual(values.sort(), ["mensuel", "semestre", "trimestre"]);
+});
+
+// Portail enseignant, 2026-12-14 : la période était figée à l'ouverture, avant
+// l'arrivée des réglages de l'école. Le sélecteur montrait « S1 », la note
+// partait en « T1 » — hors de tous les bulletins.
+test("periodeRetenue suit les périodes de l'école, jamais une période qu'elle n'utilise pas", () => {
+  const avant = getPeriodesForSection({ periodicite: "trimestre" }, "college");
+  const apres = getPeriodesForSection({ periodicite: "trimestre", periodiciteSecondaire: "semestre" }, "college");
+  // Rien de choisi : la première période, celle d'attente puis la vraie.
+  assert.equal(periodeRetenue("", avant), "T1");
+  assert.equal(periodeRetenue("", apres), "S1");
+  // Une période d'attente ne survit pas à l'arrivée des réglages…
+  assert.equal(periodeRetenue("T1", apres), "S1");
+  // …un vrai choix, si.
+  assert.equal(periodeRetenue("S2", apres), "S2");
+  assert.equal(periodeRetenue("T1", ["Oct", "Nov"]), "Oct");
+  assert.equal(periodeRetenue("T1", []), "");
 });

@@ -138,6 +138,20 @@ export function getDefaultPeriodeForSection(
 }
 
 /**
+ * Période retenue par un écran : celle qu'on a choisie tant que l'école
+ * l'utilise, sinon la première de `periodes`.
+ *
+ * À recalculer à CHAQUE rendu, jamais à figer dans un useState : les réglages
+ * de l'école arrivent après le premier affichage (trimestres par défaut en
+ * attendant). Le portail enseignant gardait ce « T1 » provisoire dans une école
+ * en semestres — le sélecteur montrait « S1 », la note partait en « T1 », donc
+ * hors de tous les bulletins (constaté le 2026-12-14).
+ */
+export function periodeRetenue(choisie: string = "", periodes: string[] = []): string {
+  return periodes.includes(choisie) ? choisie : (periodes[0] || "");
+}
+
+/**
  * Libellé long pour l'impression bulletin / titres.
  * Les mois passent tels quels (ils sont déjà lisibles : "Oct", "Nov"...).
  */

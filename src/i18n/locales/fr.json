@@ -2096,6 +2096,7 @@
       "nothingNew": "Aucune note nouvelle ou modifiée à enregistrer.",
       "invalid": "Note invalide détectée (doit être un nombre entre 0 et {{max}}).",
       "loadError": "Erreur de chargement du portail enseignant.",
+      "settingsLoading": "Les réglages de l'école arrivent : réessayez dans un instant.",
       "synced": "{{count}} note(s) synchronisée(s).",
       "rejected": "{{count}} note(s) non synchronisées (rejetées par le serveur)."
     },

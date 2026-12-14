@@ -2096,6 +2096,7 @@
       "nothingNew": "No new or changed grade to save.",
       "invalid": "Invalid grade found (must be a number between 0 and {{max}}).",
       "loadError": "Error loading the teacher portal.",
+      "settingsLoading": "The school settings are still loading: try again in a moment.",
       "synced": "{{count}} grade(s) synced.",
       "rejected": "{{count}} grade(s) not synced (rejected by the server)."
     },

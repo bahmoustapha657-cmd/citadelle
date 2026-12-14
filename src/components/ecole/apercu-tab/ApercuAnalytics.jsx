@@ -4,6 +4,7 @@ import {
 } from "recharts";
 import { C } from "../../../constants";
 import { elevesPourPeriode } from "../../../depart-utils";
+import { periodeRetenue } from "../../../period-utils";
 import { Card, Stat } from "../../ui";
 import {
   statsGroupe, statsParClasse, moyenneParMatiere, evolutionMoyenne, statsGenre,
@@ -15,7 +16,8 @@ import {
 // périodes.
 export function ApercuAnalytics({ classes, eleves, notes, matieresForClasse, periodes = [], maxNote = 20, couleur }) {
   const seuil = maxNote / 2;
-  const [periode, setPeriode] = useState(periodes[0] || "");
+  const [periodeChoisie, setPeriode] = useState("");
+  const periode = periodeRetenue(periodeChoisie, periodes);
   // Les présents, plus les partis notés sur la période — comme les bulletins.
   // Les partis sans note (partis avant, ou d'autres années) gonflaient le
   // nombre d'élèves évaluables.
