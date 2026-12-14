@@ -12,7 +12,7 @@
 //        [--adresse <IP>]  si l'adresse Wi-Fi n'est pas trouvée toute seule
 //
 // Prérequis : Docker Desktop démarré, ports réservés à ce PC (contrôlé).
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
@@ -207,6 +207,31 @@ function ouvrirPorte(ip, env) {
   return Promise.all([ecouter(porte, 443), ecouter(aide, PORT_CERTIFICAT)]);
 }
 
+// ── Fermeture ──────────────────────────────────────────────────────────────
+// La copie des données ne reste jamais en marche sans surveillance : ni après
+// Ctrl+C, ni après un échec, ni si l'on ferme la fenêtre.
+let pileLancee = false;
+function arreterPile() {
+  if (!pileLancee) return;
+  pileLancee = false;
+  try { const noms = conteneursEssai(); if (noms.length) lancer("docker", ["stop", ...noms], { capturer: true }); } catch { console.error("⚠️  arrêt incomplet : fermer Docker Desktop"); }
+}
+// Posé AVANT de commencer : la préparation bloque le programme, un Ctrl+C y
+// tuerait le lanceur en laissant la base allumée (constaté le 2026-12-14).
+process.on("SIGINT", () => {
+  console.log("\n⏹  Fermeture de l'essai…");
+  arreterPile();
+  console.log("   Fermé. Pour rouvrir : --reprendre. Pour tout supprimer : --effacer.");
+  process.exit(0);
+});
+// Fenêtre fermée : Windows ne laisse que quelques secondes. L'arrêt part donc
+// dans un programme détaché, qui survit à la fenêtre.
+process.on("SIGHUP", () => {
+  if (pileLancee) spawn("docker", ["stop", ...nomsEnMarche], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+  process.exit(0);
+});
+let nomsEnMarche = [];
+
 // ── Déroulé ────────────────────────────────────────────────────────────────
 async function main() {
   try { lancer("docker", ["info", "--format", "{{.ServerVersion}}"], { capturer: true }); } catch { throw new Error("Docker ne répond pas : ouvrir Docker Desktop, attendre « Engine running », puis relancer"); }
@@ -224,19 +249,25 @@ async function main() {
 
   const ip = valeur("--adresse") || adresseWifi(networkInterfaces());
   if (!ip) throw new Error("aucune adresse Wi-Fi trouvée : connecter ce PC au Wi-Fi, ou préciser --adresse <IP>");
+  // Préparer repart de zéro : jamais par-dessus un essai en cours.
+  const pris = await portsOuverts([ip], [443, PORT_CERTIFICAT]);
+  if (pris.length) throw new Error(`l'essai est déjà ouvert dans une autre fenêtre, ou un autre programme occupe ${pris.join(" et ")} : le fermer d'abord`);
   const fiche = join(DOSSIER, "essai.json");
 
   if (option("--reprendre")) {
     if (!existsSync(fiche)) throw new Error("rien à reprendre : lancer d'abord sans --reprendre");
     const avant = JSON.parse(readFileSync(fiche, "utf8"));
     if (avant.ip !== ip) throw new Error(`l'adresse du PC a changé (${avant.ip} → ${ip}) : relancer sans --reprendre (les saisies de l'essai seront perdues)`);
+    pileLancee = true;
     await redemarrer();
   } else {
     preparerDossier();
     preparerCertificat(ip);
+    pileLancee = true;
     lancer(process.execPath, ["scripts/remonter-edugest.mjs", "--projet", DOSSIER, "--adresse", `https://${ip}`, ...(option("--fictif") ? ["--sans-donnees"] : [])]);
     writeFileSync(fiche, JSON.stringify({ ip, fictif: option("--fictif"), date: new Date().toISOString() }));
   }
+  nomsEnMarche = conteneursEssai();
   const env = await lireCles();
   if (option("--fictif") && !option("--reprendre")) await ecoleFictive(env);
 
@@ -244,8 +275,7 @@ async function main() {
   if (!JSON.parse(readFileSync(fiche, "utf8")).fictif) {
     const ouverts = await portsOuverts(adressesExterieures(networkInterfaces()), [Number(new URL(env.API_URL).port), Number(new URL(env.DB_URL).port), 8080]);
     if (ouverts.length) {
-      lancer("docker", ["stop", ...conteneursEssai()], { capturer: true });
-      throw new Error(`pile arrêtée : joignable depuis d'autres appareils (${ouverts.join(", ")}).\n   ${CONSEIL_PORTS}`);
+      throw new Error(`essai refusé : joignable depuis d'autres appareils (${ouverts.join(", ")}).\n   ${CONSEIL_PORTS}`);
     }
   }
   await ouvrirPorte(ip, env);
@@ -262,12 +292,6 @@ async function main() {
 
 main().catch((e) => {
   console.error(`\n❌ ${e.message}`);
+  arreterPile();
   process.exit(1);
-});
-process.on("SIGINT", () => {
-  // La copie des données ne reste pas en marche sans surveillance.
-  console.log("\n⏹  Fermeture de l'essai…");
-  try { const noms = conteneursEssai(); if (noms.length) lancer("docker", ["stop", ...noms], { capturer: true }); } catch { /* Docker déjà arrêté */ }
-  console.log("   Fermé. Pour rouvrir : --reprendre. Pour tout supprimer : --effacer.");
-  process.exit(0);
 });

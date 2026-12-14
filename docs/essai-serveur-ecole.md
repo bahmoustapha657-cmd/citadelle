@@ -68,7 +68,8 @@ d'élèves enregistrées dans le cloud peuvent manquer sans Internet.
 
 ## 5. Finir
 
-- **Pause** : Ctrl+C dans la fenêtre. Pour rouvrir avec les mêmes saisies :
+- **Pause** : Ctrl+C dans la fenêtre, ou la fermer. Pour rouvrir avec les mêmes
+  saisies :
   `node scripts/essai-serveur-ecole.mjs --reprendre`.
 - **Fin** : `node scripts/essai-serveur-ecole.mjs --effacer` supprime du PC la
   copie, les clés et le certificat. Retirer ensuite le certificat « EduGest
