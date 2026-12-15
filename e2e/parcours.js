@@ -13,8 +13,9 @@ export async function seConnecter(page, { login, mdp }) {
   await page.getByPlaceholder("Identifiant, téléphone ou e-mail").fill(login);
   await page.getByPlaceholder("Votre mot de passe").fill(mdp);
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
-  // Connecté = le bouton de déconnexion de la barre latérale est là.
-  await expect(page.getByRole("button", { name: /Se déconnecter/ })).toBeVisible({ timeout: 30_000 });
+  // Connecté = le bouton de déconnexion de la barre latérale est là (le portail
+  // enseignant en a un second dans son en-tête).
+  await expect(page.getByRole("button", { name: /Se déconnecter/ }).first()).toBeVisible({ timeout: 30_000 });
 }
 
 export async function ouvrirModule(page, libelle) {
