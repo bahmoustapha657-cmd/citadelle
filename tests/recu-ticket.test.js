@@ -25,6 +25,23 @@ const contexte = (largeurMm = 58) => ({
   qr: "<img src=\"data:image/png;base64,xxx\"/>", largeurMm,
 });
 
+test("le numéro du comptable s'imprime sous l'école, seulement s'il est renseigné", () => {
+  const sans = lisible(blocTicket(contexte()));
+  assert.ok(!sans.includes("Tél. du comptable"));
+  const ctx = contexte();
+  const avec = lisible(blocTicket({ ...ctx, schoolInfo: { ...ctx.schoolInfo, telephoneComptable: "622 12 34 56" } }));
+  assert.ok(avec.includes("Tél. du comptable : <strong>622 12 34 56</strong>"));
+  assert.ok(avec.indexOf("Tél. du comptable") < avec.indexOf("Reçu de paiement"));
+});
+
+test("le ticket met en avant le versement du jour", () => {
+  const html = lisible(blocTicket({ ...contexte(), versement: {
+    date: "15/12/2026", total: 200000, lignes: [{ libelle: "Novembre", montant: 200000 }],
+  } }));
+  assert.ok(html.includes("Versement du 15/12/2026"));
+  assert.ok(html.includes("200 000 GNF"));
+});
+
 test("le ticket ne détaille que les mois réglés, au montant figé à l'encaissement", () => {
   const html = lisible(blocTicket(contexte()));
 

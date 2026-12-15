@@ -4,8 +4,23 @@ import { getNationalDeviseHTML } from "../../national-symbols.js";
 import { MINISTERE_DEFAUT, tr } from "../print-helpers.js";
 import { blocsSignatures, cachetOuEspace } from "../signatures.js";
 
+const echapper = (v) => String(v ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Numéro du comptable (Paramètres de l'école) : les parents le demandent pour
+// joindre la comptabilité. Texte court saisi par l'école, imprimé échappé.
+export const telephoneComptable = (schoolInfo = {}) => String(schoolInfo?.telephoneComptable || "").trim();
+
+// « Tél. du comptable : 622 … », ou rien si l'école ne l'a pas renseigné.
+export const contactComptable = (schoolInfo = {}) => {
+  const tel = telephoneComptable(schoolInfo);
+  return tel ? `${tr("reports.receipt.accountantPhone")} : <strong>${echapper(tel)}</strong>` : "";
+};
+
 // En-tête compacte (logo + infos en ligne) — sans doublon type/nom.
-export const enteteCompact = (schoolInfo, lf) => `
+// `contact` (facultatif) : ligne imprimée sous le nom de l'école — le numéro
+// du comptable sur les reçus.
+export const enteteCompact = (schoolInfo, lf, { contact = "" } = {}) => `
   <div style="display:flex;align-items:center;gap:8px;border-bottom:2px solid #0A1628;padding-bottom:6px;margin-bottom:6px">
     ${schoolInfo.logo?`<img crossOrigin="anonymous" src="${schoolInfo.logo}" alt="" style="width:38px;height:38px;object-fit:contain;flex-shrink:0"/>`:''}
     <div style="flex:1;display:flex;justify-content:space-between;align-items:center">
@@ -17,6 +32,7 @@ export const enteteCompact = (schoolInfo, lf) => `
       <div style="text-align:right">
         <strong style="font-size:13px;color:#0A1628;display:block">${schoolInfo.nom||""}</strong>
         ${lf.agrement?`<span style="font-size:7px;color:#555">Agrém. : ${lf.agrement}</span>`:""}
+        ${contact?`<span style="font-size:8.5px;color:#0A1628;display:block;margin-top:1px">${contact}</span>`:""}
       </div>
     </div>
   </div>`;
@@ -45,7 +61,7 @@ export const blocRecu = (titre, ctx) => {
   <div class="recu">
     ${schoolInfo.logo?`<div class="watermark"><img crossOrigin="anonymous" src="${schoolInfo.logo}" alt=""/></div>`:""}
     <div class="recu-corps">
-    ${enteteCompact(schoolInfo, lf)}
+    ${enteteCompact(schoolInfo, lf, { contact: contactComptable(schoolInfo) })}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
       <div>
         <div class="badge">${tr("reports.receipt.title").toUpperCase()}</div>

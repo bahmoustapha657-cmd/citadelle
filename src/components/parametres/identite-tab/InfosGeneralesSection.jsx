@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { C, MONNAIES } from "../../../constants";
 import { estEspaceEnseignant } from "../../../espace-enseignant";
-import { typeApresChangementStatut } from "../../../ecole-publique";
+import { sansComptabilite, typeApresChangementStatut } from "../../../ecole-publique";
+import { ChampTelephoneComptable } from "../ChampTelephoneComptable";
 
 // Section "Informations générales" : nom, type, statut public/privé, ville,
-// pays, devise, monnaie.
+// pays, devise, monnaie, numéro du comptable sur les reçus.
 export function InfosGeneralesSection({ form, setForm, chg, schoolInfo = {}, inp, lbl, sec }) {
   const { t } = useTranslation();
   // Statut public/privé (src/ecole-publique.js) : sans objet dans l'espace
@@ -63,6 +64,10 @@ export function InfosGeneralesSection({ form, setForm, chg, schoolInfo = {}, inp
           <span style={{ fontSize: 11, color: "#64748b" }}>Affichée après chaque montant (ex. « 125 000 {form.monnaie || "GNF"} »).</span>
         </div>
       </div>
+      {/* Pas de reçus sans comptabilité (espace enseignant, école publique). */}
+      {!sansComptabilite({ ...schoolInfo, statutEtablissement: form.statutEtablissement }) && (
+        <ChampTelephoneComptable form={form} chg={chg} inp={inp} lbl={lbl} />
+      )}
     </div>
   );
 }

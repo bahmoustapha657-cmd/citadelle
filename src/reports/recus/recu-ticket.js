@@ -18,6 +18,7 @@
 import { fmt, fmtN, today } from "../../constants.js";
 import { montantMoisPaye } from "../../mensualite-utils.js";
 import { EDUGEST_SITE, printResetFor, tr } from "../print-helpers.js";
+import { contactComptable } from "./recu-blocs.js";
 
 // Largeurs de rouleau proposées à l'utilisateur (mm).
 export const TICKET_LARGEURS = [58, 80];
@@ -84,12 +85,14 @@ export const blocTicket = (ctx) => {
   // Contact école : téléphone/adresse si renseignés, sinon rien (pas de ligne vide).
   const contactEcole = [schoolInfo.telephone, schoolInfo.adresse || schoolInfo.ville]
     .filter((v) => String(v || "").trim()).join(" · ");
+  const comptable = contactComptable(schoolInfo);
 
   return `
   <div class="t-recu">
     ${schoolInfo.logo ? `<img crossOrigin="anonymous" class="t-logo" src="${schoolInfo.logo}" alt=""/>` : ""}
     <div class="t-ecole">${schoolInfo.nom || ""}</div>
     ${contactEcole ? `<div class="t-sous">${contactEcole}</div>` : ""}
+    ${comptable ? `<div class="t-sous">${comptable}</div>` : ""}
     <div class="t-titre">${tr("reports.receipt.title")}</div>
     <div class="t-sep"></div>
     <div class="t-info"><span>${tr("reports.studentName")}</span><b>${eleve.nom || ""} ${eleve.prenom || ""}</b></div>

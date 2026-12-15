@@ -26,6 +26,8 @@ export function MensualitesRow({
   peutDecocherMois = canEdit,
   toggleMens, toggleFraisAnnexe, getTarifInscriptionEleve, ouvrirEncaissement,
   fratrie = [], ouvrirRecuFamille,
+  // Ce que l'élève a payé aujourd'hui (journal) — cf. versement-du-jour.
+  versementDuJour,
 }) {
   // Frères et sœurs (même tuteur, toutes sections) : un reçu famille possible.
   const { t } = useTranslation();
@@ -66,14 +68,17 @@ export function MensualitesRow({
   const nbFraisEntames = lignesFrais.filter((l) => !l.paye && l.verse > 0).length;
   const [menuFrais, setMenuFrais] = useState(false);
   // Impression du reçu : le 🖨️ imprime aussitôt dans le format retenu sur ce
-  // poste (un clic pour le caissier) ; le ▾ permet d'en changer.
+  // poste (un clic pour le caissier) ; le ▾ permet d'en changer. Ce que le
+  // parent a payé aujourd'hui y figure, comme sur le reçu de l'encaissement.
   const [menuImpr, setMenuImpr] = useState(false);
   const [formatRecu, setFormatRecu] = useState(getRecuFormat);
   const imprimer = (format) => {
     setMenuImpr(false);
     setFormatRecu(format);
     setRecuFormat(format);
-    imprimerRecuEleve({ eleve: e, tarifsClasses, moisAnnee, annee, schoolInfo, format });
+    imprimerRecuEleve({
+      eleve: e, tarifsClasses, moisAnnee, annee, schoolInfo, format, versement: versementDuJour?.(e._id) || null,
+    });
   };
   // Un clic solde le frais : son dû net (l'acompte éventuel est déduit par
   // l'action) ; sur un frais payé, il le retire au montant encaissé.

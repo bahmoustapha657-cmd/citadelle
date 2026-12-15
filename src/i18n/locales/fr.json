@@ -871,7 +871,15 @@
       "intro": "Enfants rattachés à ce tuteur : même numéro de téléphone (même si le nom du tuteur est écrit autrement d'une fiche à l'autre), ou même nom avec la même filiation. Décochez ceux à ne pas faire figurer sur le reçu.",
       "upToDate": "à jour",
       "printOne": "Imprimer ({{count}} enfant)",
-      "printMany": "Imprimer ({{count}} enfants)"
+      "printMany": "Imprimer ({{count}} enfants)",
+      "paidToday": "Payé aujourd'hui : {{amount}}"
+    },
+    "accountantPhone": {
+      "title": "📞 Numéro du comptable sur les reçus",
+      "hint": "Les parents le demandent pour joindre la comptabilité : il s'imprime en haut de chaque reçu de paiement (A4 et ticket). Laissez vide pour ne rien imprimer.",
+      "placeholder": "Ex. : 622 12 34 56",
+      "invalid": "Numéro invalide : chiffres, espaces et + ( ) . / - seulement, 40 caractères au plus.",
+      "save": "Enregistrer"
     },
     "receiptFormat": {
       "a4": "A4 — 2 exemplaires",
@@ -2278,7 +2286,9 @@
       "family": "Famille",
       "children": "Enfants",
       "paidMonths": "Mois réglés",
-      "familyTotal": "Total famille"
+      "familyTotal": "Total famille",
+      "accountantPhone": "Tél. du comptable",
+      "paidToday": "Payé ce jour"
     },
     "monthlyReport": {
       "title": "Rapport mensuel",

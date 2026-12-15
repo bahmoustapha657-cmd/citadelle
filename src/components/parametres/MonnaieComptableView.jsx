@@ -1,9 +1,11 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { C, MONNAIES } from "../../constants";
+import { ChampTelephoneComptable } from "./ChampTelephoneComptable";
 
-// Vue ultra-minimaliste affichée quand l'utilisateur est comptable :
-// uniquement le sélecteur de monnaie (seul champ de l'écran que ce rôle peut
-// modifier — firestore.rules §/ecoles, RPC maj_reglages_compta sur Supabase).
+// Vue ultra-minimaliste affichée quand l'utilisateur est comptable : la
+// monnaie et son numéro imprimé sur les reçus (seuls champs de l'écran que ce
+// rôle peut modifier — RPC maj_reglages_compta).
 // Court-circuite le rendu à onglets complet de ParametresEcole.
 export function MonnaieComptableView({
   form,
@@ -17,6 +19,7 @@ export function MonnaieComptableView({
   lbl,
   sec,
 }) {
+  const { t } = useTranslation();
   return (
     <div style={{padding:"28px 32px",fontFamily:"'Segoe UI',system-ui,sans-serif",maxWidth:560,margin:"0 auto"}}>
       <h2 style={{margin:"0 0 4px",fontSize:20,fontWeight:900,color:C.blueDark}}>💰 Monnaie de l'école</h2>
@@ -40,8 +43,11 @@ export function MonnaieComptableView({
         </div>
         <p style={{marginTop:10,fontSize:11,color:"#64748b"}}>Aperçu : « 125 000 {form.monnaie||"GNF"} ».</p>
       </div>
+      <div style={{...sec,marginTop:14}}>
+        <ChampTelephoneComptable form={form} chg={chg} inp={inp} lbl={lbl}/>
+      </div>
       <button onClick={sauvegarder} disabled={chargement} style={{marginTop:18,padding:"10px 22px",background:C.green,color:"#fff",border:"none",borderRadius:8,cursor:"pointer",fontSize:13,fontWeight:800,opacity:chargement?0.6:1}}>
-        {chargement?"Enregistrement…":"Enregistrer la monnaie"}
+        {chargement?"Enregistrement…":t("accounting.accountantPhone.save")}
       </button>
     </div>
   );

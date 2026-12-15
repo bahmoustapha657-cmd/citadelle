@@ -871,7 +871,15 @@
       "intro": "Children linked to this guardian: same phone number (even when the guardian's name is written differently from one record to another), or same name with the same parentage. Untick those not to show on the receipt.",
       "upToDate": "up to date",
       "printOne": "Print ({{count}} child)",
-      "printMany": "Print ({{count}} children)"
+      "printMany": "Print ({{count}} children)",
+      "paidToday": "Paid today: {{amount}}"
+    },
+    "accountantPhone": {
+      "title": "📞 Accountant's number on receipts",
+      "hint": "Parents ask for it to reach the accounts office: it is printed at the top of every payment receipt (A4 and ticket). Leave empty to print nothing.",
+      "placeholder": "E.g. 622 12 34 56",
+      "invalid": "Invalid number: digits, spaces and + ( ) . / - only, 40 characters at most.",
+      "save": "Save"
     },
     "receiptFormat": {
       "a4": "A4 — 2 copies",
@@ -2278,7 +2286,9 @@
       "family": "Family",
       "children": "Children",
       "paidMonths": "Months paid",
-      "familyTotal": "Family total"
+      "familyTotal": "Family total",
+      "accountantPhone": "Accountant's phone",
+      "paidToday": "Paid today"
     },
     "annualReport": {
       "title": "Annual report",

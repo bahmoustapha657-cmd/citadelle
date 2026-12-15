@@ -121,12 +121,13 @@ export const imprimerRecuTicket = async (eleve, montantUnit, schoolInfo={}, mois
 };
 
 // Reçu FAMILLE : plusieurs enfants d'un même tuteur sur un seul reçu.
-// `enfants` : [{ eleve, montantUnit, fraisAnnexes, resteAPayer }] — chacun
-// avec SES tarifs (les enfants sont souvent dans des classes différentes).
+// `enfants` : [{ eleve, montantUnit, fraisAnnexes, resteAPayer, versement }] —
+// chacun avec SES tarifs (les enfants sont souvent dans des classes
+// différentes) et ce qu'il a payé aujourd'hui (`versement`, facultatif).
 // `format` : "a4" (2 exemplaires) ou 58/80 (ticket thermique).
 export const imprimerRecuFamille = async (enfants = [], schoolInfo={}, moisAnnee=MOIS_ANNEE, format="a4") => {
-  const lignes = enfants.map(({ eleve, montantUnit, fraisAnnexes, resteAPayer }) => ({
-    eleve, resteAPayer, totaux: getRecuTotals(eleve, montantUnit, moisAnnee, fraisAnnexes),
+  const lignes = enfants.map(({ eleve, montantUnit, fraisAnnexes, resteAPayer, versement = null }) => ({
+    eleve, resteAPayer, versement, totaux: getRecuTotals(eleve, montantUnit, moisAnnee, fraisAnnexes),
   }));
   const { totalGeneral } = totauxFamille(lignes);
 

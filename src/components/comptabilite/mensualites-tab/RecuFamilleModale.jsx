@@ -14,7 +14,7 @@ import { imprimerRecuFamilleEleves } from "./recu-eleve";
 // confondues : même tuteur, ou même numéro quel que soit le nom de tuteur
 // écrit sur chaque fiche (cf. fratrie.js). Tous sont cochés ; le caissier
 // décoche ceux que le parent ne règle pas aujourd'hui.
-export function RecuFamilleModale({ fratrie = [], moisAnnee, annee, tarifsClasses, schoolInfo, fermer }) {
+export function RecuFamilleModale({ fratrie = [], moisAnnee, annee, tarifsClasses, schoolInfo, versementDuJour, fermer }) {
   const { t } = useTranslation();
   const [coches, setCoches] = useState(() => new Set(fratrie.map((e) => e._id)));
   const [format, setFormat] = useState(getRecuFormat);
@@ -27,7 +27,7 @@ export function RecuFamilleModale({ fratrie = [], moisAnnee, annee, tarifsClasse
   const imprimer = () => {
     if (!choisis.length) return;
     setRecuFormat(format);
-    imprimerRecuFamilleEleves({ eleves: choisis, tarifsClasses, moisAnnee, annee, schoolInfo, format });
+    imprimerRecuFamilleEleves({ eleves: choisis, tarifsClasses, moisAnnee, annee, schoolInfo, format, versementDuJour });
   };
   const tuteur = tuteurFamille(fratrie) || "—";
 
@@ -39,6 +39,8 @@ export function RecuFamilleModale({ fratrie = [], moisAnnee, annee, tarifsClasse
         </p>
         {fratrie.map((e) => {
           const reste = getEleveSolde(e, moisAnnee, tarifsClasses, annee);
+          // Ce que l'enfant a payé aujourd'hui : le reçu en donnera le détail.
+          const duJour = versementDuJour?.(e._id);
           return (
             <label key={e._id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 10px", borderRadius: 8,
               border: "1px solid var(--lc-border, #e2e8f0)", marginBottom: 6, cursor: "pointer",
@@ -47,6 +49,11 @@ export function RecuFamilleModale({ fratrie = [], moisAnnee, annee, tarifsClasse
               <span style={{ flex: 1, fontSize: 13 }}>
                 <strong>{e.nom} {e.prenom}</strong>
                 <span style={{ color: "#64748b" }}> · {e.classe}{e.matricule ? ` · ${e.matricule}` : ""}</span>
+                {duJour && (
+                  <span style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#166534" }}>
+                    {t("accounting.familyRcpt.paidToday", { amount: fmt(duJour.total) })}
+                  </span>
+                )}
               </span>
               <span style={{ fontSize: 12, fontWeight: 700, color: reste > 0 ? "#b91c1c" : C.greenDk }}>
                 {reste > 0 ? t("accounting.collect.rest", { amount: fmt(reste) }) : t("accounting.familyRcpt.upToDate")}
