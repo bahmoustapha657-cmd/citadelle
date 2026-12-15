@@ -22,6 +22,7 @@ import { lireImageEnBase64 } from "./use-parametres/parametres-uploads";
 import { ongletParametresOuvert } from "../../espace-enseignant";
 import { ongletParametresOuvertPublique } from "../../ecole-publique";
 import { useRangementNotes } from "../migration-periodes/use-rangement-notes";
+import { estComptableSeul } from "./reglages-comptable";
 
 export function useParametresEcole({ utilisateurRole = "", onSchoolClosed = null, initialTab = null, onTabConsumed = null }) {
   const {schoolId,schoolInfo,setSchoolInfo,toast} = useContext(SchoolContext);
@@ -79,7 +80,7 @@ export function useParametresEcole({ utilisateurRole = "", onSchoolClosed = null
   const peutEditerLegal = ["direction","admin","superadmin"].includes(utilisateurRole);
   // Le comptable n'a accès qu'à la monnaie et à son numéro sur les reçus
   // (RPC maj_reglages_compta — migration 20261215132943_telephone_comptable.sql).
-  const isComptableSeul = utilisateurRole === "comptable";
+  const isComptableSeul = estComptableSeul(utilisateurRole);
 
   // Upload logo fichier → base64 + extraction couleurs
   const handleLogoFile = e => {
