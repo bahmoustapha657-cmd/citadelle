@@ -17,6 +17,10 @@ import { blocsSignatures, cachetOuEspace } from "./signatures.js";
 import { enteteCompact } from "./recus/recu-blocs.js";
 import { RECU_AJUSTEMENT } from "./recus/recus-styles.js";
 import { TICKET_STYLES, normaliserLargeur } from "./recus/recu-ticket.js";
+import {
+  PHOTO_MATERNELLE_CSS, PHOTO_MATERNELLE_SCRIPT, estMaternelle, surnomHTML, vignetteHTML,
+} from "./photo-maternelle.js";
+import { aUnePhoto } from "../identite-enfant.js";
 
 // Noms, tuteurs, contacts sont saisis à la main : un « < » ou un « & » ne
 // doit ni casser la page ni y injecter de balise.
@@ -42,10 +46,17 @@ export const dateLimiteFr = (iso = "") => {
 // Accord au sexe de l'élève quand il est connu.
 const renvoye = (eleve = {}) => (eleve.sexe === "F" ? "renvoyée" : eleve.sexe === "M" ? "renvoyé" : "renvoyé(e)");
 
+// Enfant de maternelle : sa photo sur le préavis, pour qu'on le reconnaisse
+// (photo-maternelle.js) — seulement s'il en a une : un préavis est seul sur
+// son emplacement, pas de vignette d'initiales à aligner.
+const photoPreavis = (eleve) => (estMaternelle(eleve) && aUnePhoto(eleve) ? vignetteHTML(eleve, "ph-preavis") : "");
+
 // Ce que chaque mise en page affiche, calculé une fois.
 const donnees = ({ eleve = {}, mois = [], montant = 0 }, { schoolInfo = {}, dateLimite = "" }) => ({
   eleve,
   nom: `${echapper(eleve.nom)} ${echapper(eleve.prenom)}`.trim(),
+  surnom: surnomHTML(eleve),
+  photo: photoPreavis(eleve),
   mois: mois.map(echapper).join(", "),
   nbMois: mois.length,
   reste: montant > 0 ? `${fmtN(montant)} ${echapper(schoolInfo.monnaie || getMonnaie())}` : "",
@@ -94,6 +105,9 @@ const STYLES_A4 = (c1, parPage) => `
     .badge{text-align:center;background:#9b2020;color:#fff;padding:5px;font-size:13px;font-weight:900;letter-spacing:.08em;margin:4px 0 2px;border-radius:3px}
     .sous-titre{text-align:center;font-size:9.5px;font-weight:700;color:#475569;margin-bottom:6px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin-bottom:6px}
+    .ident{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+    .ident .grid{flex:1;min-width:0;margin-bottom:0}
+    .ph-preavis{width:17mm;height:21mm}
     .row{font-size:10.5px}.lbl{font-weight:bold;color:${c1}}
     .texte{font-size:11px;line-height:1.55;margin:2px 0 4px}
     .alerte{margin:4px 0;padding:7px 10px;border:1.5px solid #9b2020;border-radius:3px;background:#fdf2f2;
@@ -117,12 +131,14 @@ const preavisA4 = (r, options) => {
       ${enteteCompact(schoolInfo, resolveLegalFields(schoolInfo))}
       <div class="badge">PRÉAVIS DE RENVOI</div>
       <div class="sous-titre">${[annee ? `Année scolaire ${echapper(annee)}` : "", `Fait à ${echapper(schoolInfo.ville || "—")}, le ${today()}`].filter(Boolean).join(" · ")}</div>
+      <div class="ident">
       <div class="grid">
-        ${ligne("Élève", `<strong>${d.nom}</strong>`)}
+        ${ligne("Élève", `<strong>${d.nom}</strong>${d.surnom}`)}
         ${ligne("Code élève", echapper(e.matricule))}
         ${ligne("Classe", echapper(e.classe))}
         ${ligne("Parent / tuteur", echapper(e.tuteur))}
         ${ligne("Téléphone", echapper(e.contactTuteur))}
+      </div>${d.photo}
       </div>
       <div class="texte">Madame, Monsieur, la scolarité de votre enfant n'est pas à jour.<br/>
         <strong>Mois impayés (${d.nbMois})</strong> : ${d.mois}${d.reste ? `<br/><strong>Reste dû</strong> : <strong>${d.reste}</strong>` : ""}</div>
@@ -153,9 +169,9 @@ const documentA4 = (retards, options) => {
   }
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/>
   <title>Préavis de renvoi — ${echapper(schoolInfo.nom || "")}</title>
-  <style>${printResetFor(PAGE_A4)}${STYLES_A4(schoolInfo.couleur1 || "#0A1628", parPage)}</style></head><body>
+  <style>${printResetFor(PAGE_A4)}${PHOTO_MATERNELLE_CSS}${STYLES_A4(schoolInfo.couleur1 || "#0A1628", parPage)}</style></head><body>
     ${pages.join("")}
-    <script>${RECU_AJUSTEMENT}${PRINT_TRIGGER}</script>
+    <script>${PHOTO_MATERNELLE_SCRIPT}${RECU_AJUSTEMENT}${PRINT_TRIGGER}</script>
   </body></html>`;
 };
 
@@ -174,7 +190,8 @@ const preavisTicket = (r, options) => {
     ${contactEcole ? `<div class="t-sous">${contactEcole}</div>` : ""}
     <div class="t-titre">Préavis de renvoi</div>
     <div class="t-sep"></div>
-    ${info("Élève", d.nom)}
+    ${d.photo ? `<div class="t-photo">${d.photo}</div>` : ""}
+    ${info("Élève", `${d.nom}${d.surnom}`)}
     ${info("Code élève", echapper(e.matricule))}
     ${info("Classe", echapper(e.classe))}
     ${info("Parent", echapper(e.tuteur))}
@@ -200,7 +217,9 @@ const documentTicket = (retards, options) => {
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Préavis de renvoi — ${echapper(schoolInfo.nom || "")}</title>
   <style>
-    ${printResetFor(`size:${largeurMm}mm auto;margin:0`)}${TICKET_STYLES(largeurMm)}
+    ${printResetFor(`size:${largeurMm}mm auto;margin:0`)}${TICKET_STYLES(largeurMm)}${PHOTO_MATERNELLE_CSS}
+    .t-photo{text-align:center;margin:3px 0 4px}
+    .t-photo .ph-preavis{width:20mm;height:25mm}
     .t-preavis{break-after:page;page-break-after:always}
     .t-preavis:last-of-type{break-after:auto;page-break-after:auto}
     .t-texte{margin:3px 0;line-height:1.4}
@@ -208,7 +227,7 @@ const documentTicket = (retards, options) => {
     .t-coupe{text-align:center;margin:10px 0 4px}
   </style></head><body>
     ${retards.map((r) => preavisTicket(r, options)).join("")}
-    <script>${PRINT_TRIGGER}</script>
+    <script>${PHOTO_MATERNELLE_SCRIPT}${PRINT_TRIGGER}</script>
   </body></html>`;
 };
 

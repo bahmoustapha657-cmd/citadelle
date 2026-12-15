@@ -18,6 +18,9 @@ import { TOUS_MOIS_COURTS, TOUS_MOIS_LONGS, fmtN, getMonnaie, today } from "../c
 import {
   PRINT_RESET, PRINT_TRIGGER, WATERMARK_CSS, enteteDoc, printDir, printLang, tr, watermarkHtml,
 } from "./print-helpers.js";
+import {
+  PHOTO_MATERNELLE_CSS, PHOTO_MATERNELLE_SCRIPT, avecVignette, photosMaternelle, surnomHTML,
+} from "./photo-maternelle.js";
 
 // Noms, tuteurs, contacts sont saisis à la main : un « < » ou un « & » ne
 // doit ni casser le tableau ni injecter de balise dans la page imprimée.
@@ -30,8 +33,14 @@ const moisCourt = (mois) => {
   return i >= 0 ? TOUS_MOIS_COURTS[i] : mois;
 };
 
-export const celluleEleve = (e) => `<strong>${echapper(e.nom)} ${echapper(e.prenom)}</strong>`
-  + (e.matricule ? `<br/><span class="mat">${echapper(e.matricule)}</span>` : "");
+// `photos` (photosMaternelle de la liste) : la photo d'un enfant de
+// maternelle devant son nom, pour le reconnaître (photo-maternelle.js).
+export const celluleEleve = (e, photos = false) => avecVignette(e, `<strong>${echapper(e.nom)} ${echapper(e.prenom)}</strong>`
+  + surnomHTML(e)
+  + (e.matricule ? `<br/><span class="mat">${echapper(e.matricule)}</span>` : ""), photos);
+
+// Élèves des lignes d'une liste rangée par groupes (classes).
+export const elevesDesGroupes = (groupes = []) => groupes.flatMap((g) => (g.lignes || []).map((l) => l.eleve));
 
 // Page commune : en-tête de l'école, titre, périmètre, tableau, signature.
 // `css` : règles propres à une liste, ajoutées aux règles communes ;
@@ -61,6 +70,7 @@ export const pageListe = ({ schoolInfo = {}, annee = "", perimetre = "", titre, 
   tfoot td{background:#f1f5f9!important;font-weight:900}
   .pied{margin-top:22px;display:flex;justify-content:space-between;font-size:11px}
   ${css}
+  ${PHOTO_MATERNELLE_CSS}
   ${WATERMARK_CSS}</style></head><body>
   ${watermarkHtml(schoolInfo)}
   ${enteteDoc(schoolInfo, schoolInfo.logo)}
@@ -69,7 +79,7 @@ export const pageListe = ({ schoolInfo = {}, annee = "", perimetre = "", titre, 
   ${note ? `<div class="note">${note}</div>` : ""}
   ${tableau}
   ${pied || `<div class="pied"><span>Imprimé le ${today()}</span><span><strong>Le Comptable</strong><br/><br/><br/></span></div>`}
-  <script>${PRINT_TRIGGER}</script>
+  <script>${PHOTO_MATERNELLE_SCRIPT}${PRINT_TRIGGER}</script>
   </body></html>`;
 };
 
@@ -82,6 +92,7 @@ export const pageListe = ({ schoolInfo = {}, annee = "", perimetre = "", titre, 
 export function listePayesHTML(lignes = [], { moisAnnee = [], tri = "", ...options } = {}) {
   const monnaie = echapper(options.schoolInfo?.monnaie || getMonnaie());
   const total = lignes.reduce((s, l) => s + l.montant, 0);
+  const photos = photosMaternelle(lignes.map((l) => l.eleve));
   const corps = lignes.map((l, i) => {
     const payes = new Set(l.mois);
     const acomptes = Object.fromEntries(l.acomptes.map((a) => [a.mois, a.montant]));
@@ -90,7 +101,7 @@ export function listePayesHTML(lignes = [], { moisAnnee = [], tri = "", ...optio
       : acomptes[m] ? `<td class="mois acompte">◐<br/>${fmtN(acomptes[m])}</td>` : `<td class="mois"></td>`)).join("");
     return `<tr>
       <td class="c">${i + 1}</td>
-      <td>${celluleEleve(l.eleve)}</td>
+      <td>${celluleEleve(l.eleve, photos)}</td>
       <td class="c">${echapper(l.eleve.classe) || "—"}</td>
       ${cases}
       <td class="c"><strong>${l.mois.length}</strong></td>
@@ -119,9 +130,10 @@ export function listePayesHTML(lignes = [], { moisAnnee = [], tri = "", ...optio
 export function listeNonReinscritsHTML(lignes = [], options = {}) {
   const monnaie = echapper(options.schoolInfo?.monnaie || getMonnaie());
   const total = lignes.reduce((s, l) => s + l.reste, 0);
+  const photos = photosMaternelle(lignes.map((l) => l.eleve));
   const corps = lignes.map((l, i) => `<tr>
       <td class="c">${i + 1}</td>
-      <td>${celluleEleve(l.eleve)}</td>
+      <td>${celluleEleve(l.eleve, photos)}</td>
       <td class="c">${echapper(l.eleve.classe) || "—"}</td>
       <td>${l.type}${l.acompte > 0 ? `<br/><span class="mat">acompte ${fmtN(l.acompte)}</span>` : ""}</td>
       <td class="c">${l.moisPayes || "—"}</td>
@@ -167,6 +179,7 @@ export function listeMoisHTML(groupes = [], { mois = "", statut = "payes", pageP
   const nomMois = echapper(tr(`months.${mois}`, { defaultValue: mois }));
   const titre = tr(impayes ? "reports.listeMois.titreImpayes" : "reports.listeMois.titrePayes", { mois: nomMois.toUpperCase() });
   const nomClasse = (classe) => echapper(classe) || tr("reports.listeMois.sansClasse");
+  const photos = photosMaternelle(elevesDesGroupes(groupes));
   const colonnes = [
     `<th class="c">${tr("reports.rowNumber")}</th>`,
     `<th>${tr("reports.studentName")}</th>`,
@@ -194,7 +207,7 @@ export function listeMoisHTML(groupes = [], { mois = "", statut = "payes", pageP
       <td class="n">${fmtN(l.autres)}</td><td class="m">${fmtN(l.total)}</td>`);
   const ligne = (l, i) => `<tr>
       <td class="c">${i + 1}</td>
-      <td>${celluleEleve(l.eleve)}</td>
+      <td>${celluleEleve(l.eleve, photos)}</td>
       <td class="mp">${moisPayesCourts(l.moisPayes)}</td>
       ${montants(l)}
       ${impayes ? `<td>${echapper(l.eleve.tuteur) || "—"}</td><td class="tel">${echapper(l.eleve.contactTuteur) || "—"}</td>` : ""}
@@ -339,9 +352,10 @@ export function situationGeneraleHTML(groupes = [], {
     const thead = `<thead><tr><th class="c">${tr("reports.rowNumber")}</th><th>${tr("reports.studentName")}</th>
       ${enTetesMois}<th class="c">${tr("reports.situation.moisPayes")}</th>
       <th>${tr("reports.listeMois.totalPaye", { monnaie })}</th></tr></thead>`;
+    const photos = photosMaternelle(elevesDesGroupes(groupes));
     const ligne = (l, i) => `<tr>
       <td class="c">${i + 1}</td>
-      <td>${celluleEleve(l.eleve)}</td>
+      <td>${celluleEleve(l.eleve, photos)}</td>
       ${l.cases.map((c) => (CASES_SITUATION[c.etat] || CASES_SITUATION.avenir)(c)).join("")}
       <td class="c"><strong>${l.moisPayes}</strong></td>
       <td class="m">${fmtN(l.total)}</td>
