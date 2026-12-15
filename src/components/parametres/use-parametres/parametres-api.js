@@ -1,10 +1,12 @@
-// Appels réseau de l'écran « Paramètres de l'école » : sauvegarde de la
-// monnaie (comptable), sauvegarde complète des paramètres, et cycle de vie
-// (désactiver / supprimer).
+// Appels réseau de l'écran « Paramètres de l'école » : sauvegarde des
+// réglages du comptable (monnaie, numéro sur les reçus), sauvegarde complète
+// des paramètres, et cycle de vie (désactiver / supprimer).
+import i18n from "../../../i18n";
 import { JOURS_SEMAINE, getSectionsActives } from "../../../constants";
 import { uploadImage } from "../../../storageUtils";
 import { majReglagesCompta, sauverParametresEcole } from "../../../backend/data-supabase";
 import { statutNormalise } from "../../../ecole-publique";
+import { normaliserTelephoneComptable, telephoneComptableValide } from "./telephone-comptable";
 
 const normaliserMonnaie = (m) => (m || "GNF").trim().toUpperCase();
 
@@ -14,13 +16,20 @@ const joursValides = (brut) => {
   return retenus.length ? retenus : [...JOURS_SEMAINE];
 };
 
-// Sauvegarde restreinte au seul champ `monnaie` (rôle comptable). RPC
-// dédiée : la policy ecoles_update est fermée au comptable, un update direct
-// y était refusé en silence (monnaie jamais enregistrée).
-export async function sauvegarderMonnaie({ monnaie }) {
-  const valeur = normaliserMonnaie(monnaie);
-  await majReglagesCompta({ monnaie: valeur });
-  return valeur;
+// Un numéro hors des bornes du serveur : refusé avant tout envoi.
+const verifierTelephoneComptable = (valeur) => {
+  if (!telephoneComptableValide(valeur)) throw new Error(i18n.t("accounting.accountantPhone.invalid"));
+  return normaliserTelephoneComptable(valeur);
+};
+
+// Sauvegarde restreinte aux réglages du comptable : la monnaie et son numéro
+// imprimé sur les reçus. RPC dédiée : la policy ecoles_update est fermée au
+// comptable, un update direct y était refusé en silence (monnaie jamais
+// enregistrée). Renvoie les valeurs enregistrées.
+export async function sauvegarderReglagesComptable({ monnaie, telephoneComptable }) {
+  const champs = { monnaie: normaliserMonnaie(monnaie), telephoneComptable: verifierTelephoneComptable(telephoneComptable) };
+  await majReglagesCompta(champs);
+  return champs;
 }
 
 // Sauvegarde complète des paramètres.
@@ -29,6 +38,7 @@ export async function sauvegarderMonnaie({ monnaie }) {
 // migration-periodes/use-rangement-notes.js).
 // Renvoie l'objet `data` écrit (pour mettre à jour schoolInfo côté hook).
 export async function sauvegarderParametres({ schoolId, form, accueil, evaluationForms, reglagesAnnees }) {
+  const telephoneComptable = verifierTelephoneComptable(form.telephoneComptable);
   // Logo et signature arrivent en base64 (l'écran en a besoin pour l'aperçu
   // et l'extraction des couleurs) mais ne doivent pas FINIR en base64 dans la
   // colonne : un logo de 339 ko repartait à chaque lecture de la fiche école.
@@ -58,6 +68,7 @@ export async function sauvegarderParametres({ schoolId, form, accueil, evaluatio
     logo: logo || null,
     devise: form.devise.trim(),
     monnaie: normaliserMonnaie(form.monnaie),
+    telephoneComptable,
     // ministere / ire / dpe / agrement : MIGRÉS vers le profil légal (colonne
     // ecoles.legal, édité via le widget Conformité). Plus écrits par ce formulaire.
     // Les valeurs existantes restent en place (fusion), utilisées par

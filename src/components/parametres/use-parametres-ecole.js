@@ -16,7 +16,7 @@ import {
   buildFormInitial, buildAccueilInitial, dangerConfig, buildTabItems, inp, lbl, sec,
 } from "./use-parametres/parametres-config";
 import {
-  sauvegarderMonnaie, sauvegarderParametres, executerCycleVie,
+  sauvegarderReglagesComptable, sauvegarderParametres, executerCycleVie,
 } from "./use-parametres/parametres-api";
 import { lireImageEnBase64 } from "./use-parametres/parametres-uploads";
 import { ongletParametresOuvert } from "../../espace-enseignant";
@@ -77,8 +77,8 @@ export function useParametresEcole({ utilisateurRole = "", onSchoolClosed = null
   const canManageLifecycle = schoolId && schoolId !== "superadmin" && ["direction","superadmin"].includes(utilisateurRole);
   // Profil légal : direction/admin/superadmin (cf. règle Firestore).
   const peutEditerLegal = ["direction","admin","superadmin"].includes(utilisateurRole);
-  // Le comptable n'a accès qu'au sélecteur de monnaie (firestore.rules §/ecoles ;
-  // sur Supabase, RPC maj_reglages_compta — cf. supabase/historique/reglages-compta.sql).
+  // Le comptable n'a accès qu'à la monnaie et à son numéro sur les reçus
+  // (RPC maj_reglages_compta — migration 20261215132943_telephone_comptable.sql).
   const isComptableSeul = utilisateurRole === "comptable";
 
   // Upload logo fichier → base64 + extraction couleurs
@@ -131,10 +131,11 @@ export function useParametresEcole({ utilisateurRole = "", onSchoolClosed = null
     if(isComptableSeul) {
       setChargement(true); setErreur("");
       try {
-        const monnaie = await sauvegarderMonnaie({ schoolId, monnaie: form.monnaie });
-        setSchoolInfo(prev=>({...prev,monnaie}));
-        setMonnaie(monnaie);
-        setMsgSucces("Monnaie enregistrée.");
+        const reglages = await sauvegarderReglagesComptable(form);
+        setSchoolInfo(prev=>({...prev,...reglages}));
+        setForm(prev=>({...prev,...reglages}));
+        setMonnaie(reglages.monnaie);
+        setMsgSucces("Réglages enregistrés.");
         setTimeout(()=>setMsgSucces(""),3000);
       } catch(e) {
         setErreur("Erreur lors de la sauvegarde : "+(e.message||"réessayez."));

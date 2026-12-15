@@ -19,6 +19,8 @@ export function buildFormInitial(schoolInfo) {
     logo: schoolInfo.logo || "",
     devise: schoolInfo.devise || "",
     monnaie: schoolInfo.monnaie || "GNF",
+    // Numéro du comptable imprimé sur les reçus (cf. telephone-comptable.js).
+    telephoneComptable: schoolInfo.telephoneComptable || "",
     ministere: schoolInfo.ministere || "",
     ire: schoolInfo.ire || "",
     dpe: schoolInfo.dpe || "",

@@ -135,6 +135,7 @@ export function ComptaTabsScolarite({ c, readOnly, annee, userRole }) {
         dispenses={c.dispenses}
         encaisserVersement={c.encaisserVersement}
         retirerAcompte={c.retirerAcompte}
+        versementDuJour={c.versementDuJour}
         tranchesPaiement={c.tranchesPaiement}
         peutReglerTranches={c.peutReglerTranches}
         sauverTranches={c.sauverTranches}

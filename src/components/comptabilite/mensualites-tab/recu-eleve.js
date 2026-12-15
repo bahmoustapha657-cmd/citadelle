@@ -36,9 +36,14 @@ export function imprimerRecuEleve({
 }
 
 // Un seul reçu pour plusieurs enfants d'un même tuteur (cf. fratrie.js).
+// `versementDuJour(eleveId)` (facultatif) : ce que chaque enfant a payé
+// aujourd'hui (cf. versement-du-jour) — le reçu en donne le détail et le total.
 export function imprimerRecuFamilleEleves({
-  eleves = [], tarifsClasses = [], moisAnnee = [], annee, schoolInfo = {}, format = "a4",
+  eleves = [], tarifsClasses = [], moisAnnee = [], annee, schoolInfo = {}, format = "a4", versementDuJour = null,
 }) {
-  const enfants = eleves.map((e) => donneesRecu(e, tarifsClasses, moisAnnee, annee));
+  const enfants = eleves.map((e) => ({
+    ...donneesRecu(e, tarifsClasses, moisAnnee, annee),
+    versement: versementDuJour?.(e._id) || null,
+  }));
   return imprimerRecuFamille(enfants, schoolInfo, moisAnnee, format === "a4" ? "a4" : Number(format));
 }

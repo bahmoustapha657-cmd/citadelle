@@ -37,8 +37,8 @@ function ParametresEcole({ utilisateurRole = "", onSchoolClosed = null, initialT
     inp, lbl, sec, tabItems,
   } = p;
 
-  // Vue comptable : court-circuite le shell à onglets, sélecteur de
-  // monnaie uniquement (seul champ que la comptabilité peut modifier).
+  // Vue comptable : court-circuite le shell à onglets — monnaie et numéro du
+  // comptable sur les reçus (seuls champs que la comptabilité peut modifier).
   if(isComptableSeul) {
     return (
       <MonnaieComptableView

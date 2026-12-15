@@ -204,7 +204,7 @@
   "src/components/paiement-en-ligne/PaiementsEnLigneTab.jsx": 27,
   "src/components/paiement-en-ligne/RetourPaiement.jsx": 23,
   "src/components/parametres/EvaluationsTab.jsx": 26,
-  "src/components/parametres/MonnaieComptableView.jsx": 9,
+  "src/components/parametres/MonnaieComptableView.jsx": 8,
   "src/components/parametres/NotificationsTab.jsx": 18,
   "src/components/parametres/OfficielTab.jsx": 3,
   "src/components/parametres/PaiementEnLigneTab.jsx": 34,

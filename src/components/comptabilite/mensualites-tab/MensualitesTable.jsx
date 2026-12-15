@@ -12,7 +12,7 @@ const COULEURS_TRANCHES = ["#fbbf24", "#34d399", "#60a5fa", "#f472b6", "#a78bfa"
 export function MensualitesTable({
   eleves, elevesFiltres, moisAnnee, annee, tarifsClasses, readOnly, canCreate, canEdit, peutDecocherMois = canEdit,
   schoolInfo, toggleMens, toggleFraisAnnexe, getTarifInscriptionEleve, ouvrirEncaissement,
-  tranches = [], fratrieDe, ouvrirRecuFamille,
+  tranches = [], fratrieDe, ouvrirRecuFamille, versementDuJour,
 }) {
   const { t } = useTranslation();
   if (eleves.length === 0) return <Vide icone="🎓" msg={t("accounting.cols.noStudent")} />;
@@ -76,6 +76,7 @@ export function MensualitesTable({
               toggleMens={toggleMens} toggleFraisAnnexe={toggleFraisAnnexe}
               getTarifInscriptionEleve={getTarifInscriptionEleve} ouvrirEncaissement={ouvrirEncaissement}
               fratrie={fratrieDe ? fratrieDe(e) : [e]} ouvrirRecuFamille={ouvrirRecuFamille}
+              versementDuJour={versementDuJour}
             />
           ))}</tbody>
         </table>

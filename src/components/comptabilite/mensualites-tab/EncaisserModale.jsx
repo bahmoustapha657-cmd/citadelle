@@ -9,6 +9,7 @@ import { moisGarantieEcole, planVersement } from "../../../paiements-scolarite";
 import { ciblesVersement, montantPropose } from "../../../versements";
 import { getRecuFormat, labelRecuFormat } from "./recu-format";
 import { imprimerRecuEleve } from "./recu-eleve";
+import { versementPourRecu } from "../versement-du-jour";
 
 const aujourdhui = () => new Date().toLocaleDateString("fr-FR");
 
@@ -20,7 +21,7 @@ const aujourdhui = () => new Date().toLocaleDateString("fr-FR");
 // du versement s'imprime avec le reste à payer.
 export function EncaisserModale({
   eleve, moisAnnee, annee, tarifsClasses, tranches = [], schoolInfo, canEdit,
-  encaisserVersement, retirerAcompte, fermer,
+  encaisserVersement, retirerAcompte, versementDuJour, fermer,
 }) {
   const { t } = useTranslation();
   const nomEleve = `${eleve.nom || ""} ${eleve.prenom || ""}`.trim();
@@ -60,12 +61,15 @@ export function EncaisserModale({
     }
   };
 
+  // Le reçu met en avant TOUT ce que le parent a payé aujourd'hui (journal) —
+  // un acompte du matin et le solde de l'après-midi — et à défaut ce
+  // versement-ci.
   const imprimer = () => imprimerRecuEleve({
     eleve: resultat.eleveApres, tarifsClasses, moisAnnee, annee, schoolInfo, format: getRecuFormat(),
-    versement: {
+    versement: versementPourRecu(versementDuJour?.(eleve._id), {
       date: resultat.date, total: resultat.plan.total,
       lignes: resultat.plan.lignes.map(({ libelle, montant: m }) => ({ libelle, montant: m })),
-    },
+    }),
   });
 
   // Acomptes en cours : mois, inscription et frais entamés — annulables en cas

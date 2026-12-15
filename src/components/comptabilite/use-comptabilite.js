@@ -18,6 +18,8 @@ import {
 import { ensureClasse as ensureClasseHelper, sortAlphaEleves } from "./eleves-helpers";
 import { useComptaSalaires } from "./useComptaSalaires";
 import { useJournalEnAttente } from "./use-journal-en-attente";
+import { lireAttente } from "./journal-en-attente";
+import { versementDuJour as lireVersementDuJour } from "./versement-du-jour";
 import { getPeriodesForSchool } from "../../period-utils";
 import {
   acompteInscription, concerneParAnnee, getMensualiteOverview, getTarifMensuelForClasse, montantDuInscription, montantDuMois,
@@ -97,6 +99,10 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
   // Une ligne que le journal refuse est gardée sur l'appareil puis renvoyée,
   // au lieu d'être perdue (cf. journal-en-attente).
   const ajPaiement = useJournalEnAttente(schoolId, ajouterPaiement, toast);
+  // Ce qu'un élève a payé AUJOURD'HUI, relu au journal au moment d'imprimer
+  // son reçu — lignes encore gardées sur l'appareil comprises (cf.
+  // versement-du-jour).
+  const versementDuJour = (eleveId) => lireVersementDuJour([...paiements, ...lireAttente(schoolId)], eleveId);
   const { items: elevesCBrut, chargement: cEC, ajouter: ajEC, supprimer: supEC, modifierChamp: modEC, refresh: refEC } = useFirestore("elevesCollege");
   const { items: elevesPBrut, chargement: cEP, ajouter: ajEP, supprimer: supEP, modifierChamp: modEP, refresh: refEP } = useFirestore("elevesPrimaire");
   const { items: elevesLBrut, chargement: cEL, ajouter: ajEL, supprimer: supEL, modifierChamp: modEL, refresh: refEL } = useFirestore("elevesLycee");
@@ -418,7 +424,7 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
     presences, cPres, ajPres, modPres, supPres,
     personnel, cPers, supPers,
     versements, cV, ajV, modV, supV,
-    paiements, cPaie, ajPaiement,
+    paiements, cPaie, ajPaiement, versementDuJour,
     elevesC, elevesP, elevesL, elevesPre, cEC, cEP, cEL, cEPre,
     tarifsClasses,
     ensCollege, ensLycee, ensPrimaire, ensPrescolaire, ensPaiePrimaire,

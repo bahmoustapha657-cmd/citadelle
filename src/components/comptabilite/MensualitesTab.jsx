@@ -70,6 +70,8 @@ export function MensualitesTab({
   // paiements libres et tranches
   encaisserVersement,
   retirerAcompte,
+  // Ce qu'un élève a payé aujourd'hui (journal) : mis en avant sur ses reçus.
+  versementDuJour,
   tranchesPaiement = [],
   peutReglerTranches = false,
   sauverTranches,
@@ -189,12 +191,13 @@ export function MensualitesTab({
         eleve={eleveEncaisse} moisAnnee={moisAnnee} annee={anneeScolarite} tarifsClasses={tarifsClasses}
         tranches={tranchesPaiement} schoolInfo={schoolInfo} canEdit={canEdit}
         encaisserVersement={encaisserVersement} retirerAcompte={retirerAcompte}
+        versementDuJour={versementDuJour}
         fermer={() => setEncaisseId(null)}
       />}
 
       {eleveFamille && <RecuFamilleModale
         fratrie={fratrieDe(eleveFamille)} moisAnnee={moisAnnee} annee={anneeScolarite}
-        tarifsClasses={tarifsClasses} schoolInfo={schoolInfo}
+        tarifsClasses={tarifsClasses} schoolInfo={schoolInfo} versementDuJour={versementDuJour}
         fermer={() => setRecuFamilleId(null)}
       />}
 
@@ -236,6 +239,7 @@ export function MensualitesTab({
         toggleFraisAnnexe={toggleFraisAnnexe}
         getTarifInscriptionEleve={getTarifInscriptionEleve}
         ouvrirEncaissement={encaisserVersement ? (e) => setEncaisseId(e._id) : null}
+        versementDuJour={versementDuJour}
         tranches={tranchesPaiement}
         fratrieDe={fratrieDe}
         ouvrirRecuFamille={(e) => setRecuFamilleId(e._id)}
