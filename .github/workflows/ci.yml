@@ -390,6 +390,93 @@ jobs:
           rollback;
           SQL
 
+      # Note d'enseignant en T1/T3 dans une section en semestres : la base la
+      # range en S1/S2 (migration 20261215000605), sauf doute. Données
+      # jetables, annulées à la fin (rollback).
+      - name: Contrôler le rangement des notes en semestres
+        env:
+          LOCALE: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          psql "$LOCALE" -v ON_ERROR_STOP=1 -At <<'SQL'
+          begin;
+          do $$
+          declare
+            ecole uuid := gen_random_uuid();
+            prof uuid := gen_random_uuid();
+            el uuid := gen_random_uuid();
+            pri uuid := gen_random_uuid();
+            id1 uuid := gen_random_uuid();
+            p text;
+          begin
+            insert into auth.users (id, email) values (prof, 'ci-garde-periode@example.invalid');
+            insert into ecoles (id, code, nom, extra) values (ecole, 'ci-garde-periode', 'CI', jsonb_build_object(
+              'anneeScolaire', '2026-2027', 'moisDebut', 'Octobre', 'periodicite', 'semestre',
+              'periodicitePrimaire', 'trimestre', 'periodiciteSecondaire', 'semestre'));
+            insert into comptes (user_id, ecole_id, login, role, section, matiere)
+              values (prof, ecole, 'ci-prof', 'enseignant', 'college', 'Maths');
+            insert into eleves (id, ecole_id, section, classe, nom) values
+              (el, ecole, 'college', '7ème A', 'COLLEGE'),
+              (pri, ecole, 'primaire', '2ème Année A', 'PRIMAIRE');
+
+            -- Session de l'enseignant (portail).
+            perform set_config('request.jwt.claims', json_build_object('sub', prof, 'role', 'authenticated')::text, true);
+
+            insert into notes (id, ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (id1, ecole, 'college', el, 'Maths', 'Devoir 1', 'T1', 12, '2026-2027') returning periode into p;
+            if p is distinct from 'S1' then raise exception 'T1 en semestres : % (attendu S1)', p; end if;
+
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (ecole, 'college', el, 'Maths', 'Devoir 9', 'T3', 12, '2026-2027') returning periode into p;
+            if p is distinct from 'S2' then raise exception 'T3 en semestres : % (attendu S2)', p; end if;
+
+            -- Doute : T2 est à cheval sur les deux semestres.
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (ecole, 'college', el, 'Maths', 'Devoir 5', 'T2', 12, '2026-2027') returning periode into p;
+            if p is distinct from 'T2' then raise exception 'T2 rangé : %', p; end if;
+
+            -- Autre année que l'année officielle : intacte.
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (ecole, 'college', el, 'Maths', 'Devoir 1', 'T1', 12, '2025-2026') returning periode into p;
+            if p is distinct from 'T1' then raise exception 'Année close rangée : %', p; end if;
+
+            -- Primaire au trimestre : intact.
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (ecole, 'primaire', pri, 'Calcul', 'Devoir 1', 'T1', 8, '2026-2027') returning periode into p;
+            if p is distinct from 'T1' then raise exception 'Primaire au trimestre rangé : %', p; end if;
+
+            -- Même évaluation déjà en S1 : pas de doublon, la note reste en T1.
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (ecole, 'college', el, 'maths ', 'devoir 1', 'T1', 15, '2026-2027') returning periode into p;
+            if p is distinct from 'T1' then raise exception 'Doublon créé en S1 : %', p; end if;
+
+            -- Mois : dans S1 (Nov) rangé ; hors S1 (Mar) laissé.
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee, mois)
+              values (ecole, 'college', el, 'Maths', 'Interrogation', 'T1', 10, '2026-2027', 'Nov') returning periode into p;
+            if p is distinct from 'S1' then raise exception 'Mois de S1 : % (attendu S1)', p; end if;
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee, mois)
+              values (ecole, 'college', el, 'Maths', 'Interrogation', 'T1', 10, '2026-2027', 'Mar') returning periode into p;
+            if p is distinct from 'T1' then raise exception 'Mois hors de S1 rangé : %', p; end if;
+
+            -- Renvoi d'une note déjà enregistrée (upsert d'un vieux téléphone).
+            insert into notes (id, ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (id1, ecole, 'college', el, 'Maths', 'Devoir 1', 'T1', 13, '2026-2027')
+              on conflict (id) do update set periode = excluded.periode, note = excluded.note;
+            select periode into p from notes where id = id1;
+            if p is distinct from 'S1' then raise exception 'Upsert en T1 : % (attendu S1)', p; end if;
+            update notes set periode = 'T1' where id = id1 returning periode into p;
+            if p is distinct from 'S1' then raise exception 'Modification en T1 : % (attendu S1)', p; end if;
+
+            -- Hors portail enseignant (service_role, scripts) : jamais rangé.
+            perform set_config('request.jwt.claims', '', true);
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (ecole, 'college', el, 'Maths', 'Devoir 2', 'T1', 12, '2026-2027') returning periode into p;
+            if p is distinct from 'T1' then raise exception 'Note hors portail rangée : %', p; end if;
+
+            raise notice 'Rangement des notes en semestres : OK';
+          end $$;
+          rollback;
+          SQL
+
   # Applique à la PRODUCTION les migrations pas encore passées, AVANT le
   # front : le nouveau front trouve toujours la base dont il a besoin.
   # Règle : une migration reste compatible avec le front encore en ligne

@@ -30,10 +30,20 @@ export function draftKey({ ownerId, classe, type, periode, mois, matiere, multiP
   ].join("|");
 }
 
+// Clé du même brouillon gardé sous « T1 », la période provisoire que le portail
+// conservait par erreur dans une école qui n'a pas de trimestres (cf.
+// periodeRetenue) : la saisie commencée avant la correction se retrouve sous la
+// première période, celle que l'écran affichait. "" quand il n'y a rien à y
+// chercher.
+export function draftKeyPeriodeProvisoire({ periodes = [], ...ctx }) {
+  if (ctx.multiPeriode || !periodes.length || periodes.includes("T1") || ctx.periode !== periodes[0]) return "";
+  return draftKey({ ...ctx, periode: "T1" });
+}
+
 // Renvoie { notes, savedAt } ou null.
 export function loadDraft(key) {
   const ls = safeLocal();
-  if (!ls) return null;
+  if (!ls || !key) return null;
   try {
     const raw = ls.getItem(key);
     if (!raw) return null;

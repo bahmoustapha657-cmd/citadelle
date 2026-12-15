@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SchoolContext } from "../../contexts/SchoolContext";
 import { C, getBaremeForSection } from "../../constants";
-import { getPeriodesForSection } from "../../period-utils";
+import { getPeriodesForSection, periodeRetenue } from "../../period-utils";
 import { getActiveNoteForms } from "../../evaluation-forms";
 import { imprimerEdtEnseignant, imprimerPaiesEnseignant } from "../../reports";
 import { isTitulaireSection } from "../../backend/teacher-scope";
@@ -33,7 +33,7 @@ import { lireAnnonces } from "../../backend/vie-scolaire-supabase";
 import { fetchTeacherPortal } from "./portail-api";
 import { ecouterMiroir } from "../../backend/realtime-supabase";
 import { saveNotesApi } from "./notes-api";
-import { draftKey, loadDraft, saveDraft, clearDraft } from "./notes-draft";
+import { draftKey, draftKeyPeriodeProvisoire, loadDraft, saveDraft, clearDraft } from "./notes-draft";
 import { moisSaisi } from "../../notes-mois";
 import { enqueue, queueCount, processQueue } from "./notes-sync-queue";
 import {
@@ -63,6 +63,14 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     if (lectureSeule) { toast(msgLectureSeulePortail(), "error"); return undefined; }
     return action(...args);
   };
+  // Réglages de l'école arrivés (`code` : présent sur toute fiche école, absent
+  // des valeurs par défaut). Avant, les périodes sont provisoires : aucune note
+  // ne doit s'ouvrir ni partir avec elles.
+  const reglagesArrives = !!schoolInfo?.code;
+  const siReglagesArrives = (action) => (...args) => {
+    if (!reglagesArrives) { toast(i18n.t("teacher.notes.settingsLoading"), "warning"); return undefined; }
+    return action(...args);
+  };
   // Année des notes lues et saisies : l'année officielle de l'école (celle de
   // l'en-tête), jamais une valeur restée en cache sur l'appareil.
   const anneeNotes = schoolInfo?.anneeScolaire || annee || "";
@@ -75,7 +83,10 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   const periodes = getPeriodesForSection(schoolInfo, sectionPeriode, moisAnnee);
 
   const [tab, setTab] = useState("dashboard");
-  const [periodeN, setPeriodeN] = useState(periodes[0] || "");
+  // Période choisie par l'enseignant ; celle qui sert (liste, nouvelle note,
+  // grille) est toujours une période de l'école (cf. periodeRetenue).
+  const [periodeChoisie, setPeriodeN] = useState("");
+  const periodeN = periodeRetenue(periodeChoisie, periodes);
   // Classe de travail de l’onglet Notes (enseignant de plusieurs classes,
   // titulaire compris) : liste, nouvelle note et grille s’y limitent.
   const [classeChoisie, setClasseNotes] = useState("");
@@ -227,10 +238,10 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     return () => { clearTimeout(minuteur); arreter(); };
   }, []);
 
-  const ouvrirCreationNote = () => {
+  const ouvrirCreationNote = siReglagesArrives(() => {
     setFormNote(buildFormNoteCreation({ defaultNoteType, periodeN, matiere: matiereParDefaut }));
     setModalNote("add");
-  };
+  });
 
   // Noms des matières disponibles (colonnes du mode multi-matières au primaire).
   const nomsMatieres = matieresDispo.map((m) => m.nom).filter(Boolean);
@@ -254,6 +265,8 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   // Identité de l'enseignant pour la clé de brouillon local (par appareil).
   const ownerId = utilisateur.enseignantId || utilisateur.login || utilisateur.uid || "";
   const cleBrouillon = (ctx) => draftKey({ ownerId, ...ctx });
+  // Brouillon de la même grille, gardé sous la période provisoire (« T1 »).
+  const cleProvisoire = (ctx) => draftKeyPeriodeProvisoire({ ownerId, ...ctx, periodes });
 
   // Préremplit la grille depuis le serveur PUIS superpose l'éventuel brouillon
   // local (la saisie en cours non encore enregistrée gagne sur le prérempli).
@@ -263,11 +276,11 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     const base = ctx.classe
       ? construireGrille(ctx)
       : {};
-    const brouillon = loadDraft(cleBrouillon(ctx));
+    const brouillon = loadDraft(cleBrouillon(ctx)) || loadDraft(cleProvisoire(ctx));
     return { initiales: base, notes: brouillon ? { ...base, ...brouillon.notes } : base };
   };
 
-  const ouvrirGrille = () => {
+  const ouvrirGrille = siReglagesArrives(() => {
     const ctx = {
       classe: classeNotes,
       type: defaultNoteType,
@@ -280,7 +293,7 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     setGridForm({ ...ctx, ...construireGrilleAvecBrouillon(ctx) });
     setGridProgress({ done: 0, total: 0 });
     setModalNote("grid");
-  };
+  });
 
   const majGrid = (patch) => {
     setGridForm((current) => {
@@ -359,30 +372,39 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     });
   };
 
-  const enregistrerGrille = siModifiable(() => enregistrerGrilleAction({
-    gridForm, mesNotes, schoolInfo, utilisateur, maxNote, annee: anneeNotes, moisAnnee,
+  // La période enregistrée est celle que montre le sélecteur, même si l'école a
+  // changé de périodicité pendant que la fenêtre était ouverte.
+  const effacerBrouillons = () => {
+    clearDraft(cleBrouillon(gridForm));
+    const provisoire = cleProvisoire(gridForm);
+    if (provisoire) clearDraft(provisoire);
+  };
+  const enregistrerGrille = siModifiable(siReglagesArrives(() => enregistrerGrilleAction({
+    gridForm: { ...gridForm, periode: periodeRetenue(gridForm.periode, periodes) },
+    mesNotes, schoolInfo, utilisateur, maxNote, annee: anneeNotes, moisAnnee,
     setEnregistrement, setGridProgress, setModalNote, chargerPortail, toast,
     // Enregistrement complet réussi → le brouillon local n'a plus de raison d'être.
-    onSuccess: () => clearDraft(cleBrouillon(gridForm)),
+    onSuccess: effacerBrouillons,
     // Hors-ligne → mise en file pour synchro auto ; le brouillon devient inutile
     // (les données sont dans la file persistante).
     onQueued: (notesPayload) => {
       setPendingSync(enqueue(ownerId, notesPayload));
-      clearDraft(cleBrouillon(gridForm));
+      effacerBrouillons();
     },
     // Mise à jour locale (pas de rechargement) avec les notes renvoyées.
     onSavedNotes: fusionnerNotes,
-  }));
+  })));
 
   const ouvrirEditionNote = (note) => {
     setFormNote(buildFormNoteEdition(note, { defaultNoteType, periodeN, moisAnnee }));
     setModalNote("edit");
   };
 
-  const enregistrerNote = siModifiable(() => enregistrerNoteAction({
-    formNote, defaultNoteType, schoolInfo, utilisateur, maxNote, annee: anneeNotes, moisAnnee,
+  const enregistrerNote = siModifiable(siReglagesArrives(() => enregistrerNoteAction({
+    formNote: { ...formNote, periode: periodeRetenue(formNote.periode, periodes) },
+    defaultNoteType, schoolInfo, utilisateur, maxNote, annee: anneeNotes, moisAnnee,
     setEnregistrement, setModalNote, chargerPortail, toast,
-  }));
+  })));
   const supprimerNote = siModifiable((noteId) => supprimerNoteAction(noteId, {
     setEnregistrement, chargerPortail, toast,
   }));
