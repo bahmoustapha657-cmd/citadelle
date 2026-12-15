@@ -25,6 +25,7 @@ import { InvitationInstallationIphone } from "./components/installation-iphone/I
 import { estEspaceEnseignant, premierModuleEspaceEnseignant } from "./espace-enseignant";
 import { PAGE_MES_CLASSES } from "./components/mes-classes/mes-classes";
 import { prendreDestination } from "./components/app/destination-espace";
+import { reglagesComptableOuverts } from "./components/parametres/reglages-comptable";
 
 export default function App() {
   const { t } = useTranslation();
@@ -125,6 +126,9 @@ export default function App() {
     // La messagerie n'est pas un module de poste : ouverte à tout compte du
     // périmètre (personnel), hors carte de permissions.
     if (page === MODULE_MESSAGERIE.id && messagerieOuverteA(utilisateur)) return;
+    // Le comptable a SON écran de réglages (monnaie, numéro sur les reçus),
+    // hors carte de permissions — cf. reglages-comptable.js.
+    if (reglagesComptableOuverts(page, utilisateur)) return;
     const modulesCourants = (!ROLES_HORS_POSTES.includes(utilisateur.role)
       ? readableModules(getSessionPermissions(utilisateur, schoolInfo))
       : getModulesForRole(utilisateur.role, schoolInfo))
