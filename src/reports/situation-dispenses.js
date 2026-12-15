@@ -20,7 +20,8 @@
 
 import { fmtN, getMonnaie, today } from "../constants.js";
 import { STATUT_REFUSEE } from "../demande-dispense.js";
-import { celluleEleve, echapper, ouvrir, pageListe } from "./listes-mensualites.js";
+import { celluleEleve, echapper, elevesDesGroupes, ouvrir, pageListe } from "./listes-mensualites.js";
+import { photosMaternelle } from "./photo-maternelle.js";
 import { tr } from "./print-helpers.js";
 
 const POSTES = ["mensualites", "inscription", "fraisAnnexes"];
@@ -79,9 +80,10 @@ function tableauEleves(groupes, total, monnaie) {
       author: echapper(l.accordeePar) || "—", date: echapper(l.accordeeLe) || "—",
     })}</span>`
     : "");
+  const photos = photosMaternelle(elevesDesGroupes(groupes));
   const ligne = (l, i) => `<tr>
       <td class="c">${i + 1}</td>
-      <td>${celluleEleve(l.eleve)}</td>
+      <td>${celluleEleve(l.eleve, photos)}</td>
       ${POSTES.map((p) => celluleTaux(l.taux[p])).join("")}
       <td>${libelleMotif(l.motif)}${l.precision ? `<br/><span class="mat">${echapper(l.precision)}</span>` : ""}${accordee(l)}</td>
       <td class="m">${fmtN(l.total)}</td>
@@ -252,13 +254,14 @@ function tableauGroupes(groupes, total, { titre, colonne, nom, monnaie }) {
 
 // Demandes de la comptabilité : en attente, puis refusées avec la raison.
 function tableauDemandes(demandes) {
+  const photos = photosMaternelle(demandes.map((d) => d.eleve));
   const ligne = ({ eleve, demande: d }, i) => {
     const etat = d.statut === STATUT_REFUSEE
       ? `<span class="ko">${tr("reports.dispenses.refusee", {
         author: echapper(d.refuseePar) || "—", date: echapper(d.refuseeLe) || "—", reason: echapper(d.motifRefus) || "—",
       })}</span>`
       : `<span class="att">${tr("reports.dispenses.enAttente")}</span>`;
-    return `<tr><td class="c">${i + 1}</td><td>${celluleEleve(eleve)}</td><td class="c">${nomClasse(eleve.classe)}</td>
+    return `<tr><td class="c">${i + 1}</td><td>${celluleEleve(eleve, photos)}</td><td class="c">${nomClasse(eleve.classe)}</td>
       <td>${resumeDemande(d)}<br/><span class="mat">${libelleMotif(d.motif)}${d.precision ? ` — ${echapper(d.precision)}` : ""}</span></td>
       <td class="signe">${echapper(d.demandeePar) || "—"}${d.demandeeLe ? `<br/><span class="mat">${echapper(d.demandeeLe)}</span>` : ""}</td>
       <td>${etat}</td></tr>`;

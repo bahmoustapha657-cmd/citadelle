@@ -10,25 +10,24 @@ import { fmtN, getMonnaie, today } from "../constants.js";
 import {
   PRINT_RESET, PRINT_TRIGGER, WATERMARK_CSS, enteteDoc, printDir, printLang, watermarkHtml,
 } from "./print-helpers.js";
-
-// Noms, tuteurs, contacts sont saisis à la main : un « < » ou un « & » ne
-// doit ni casser le tableau ni injecter de balise dans la page imprimée.
-const echapper = (valeur) => String(valeur ?? "")
-  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+import { celluleEleve, echapper, ouvrir } from "./listes-mensualites.js";
+import { PHOTO_MATERNELLE_CSS, PHOTO_MATERNELLE_SCRIPT, photosMaternelle } from "./photo-maternelle.js";
 
 /**
+ * Page complète de l'alerte — séparée de l'ouverture de fenêtre pour être
+ * testable. Un enfant de maternelle y porte sa photo (photo-maternelle.js).
  * @param {{ eleve: Record<string, any>, mois: string[], montant: number }[]} retards
  * @param {{ schoolInfo?: Record<string, any>, annee?: string, perimetre?: string,
  *   regle?: string }} options — `regle` : la règle appliquée, en clair
  */
-export function imprimerAlerteMensualites(retards, { schoolInfo = {}, annee = "", perimetre = "", regle = "" }) {
-  if (!retards.length) { alert("Aucun élève en retard à imprimer."); return; }
+export function alerteMensualitesHTML(retards = [], { schoolInfo = {}, annee = "", perimetre = "", regle = "" } = {}) {
   const c1 = schoolInfo.couleur1 || "#0A1628";
   const monnaie = echapper(schoolInfo.monnaie || getMonnaie());
   const total = retards.reduce((s, r) => s + r.montant, 0);
+  const photos = photosMaternelle(retards.map((r) => r.eleve));
   const lignes = retards.map((r, i) => `<tr>
       <td class="c">${i + 1}</td>
-      <td><strong>${echapper(r.eleve.nom)} ${echapper(r.eleve.prenom)}</strong>${r.eleve.matricule ? `<br/><span class="mat">${echapper(r.eleve.matricule)}</span>` : ""}</td>
+      <td>${celluleEleve(r.eleve, photos)}</td>
       <td class="c">${echapper(r.eleve.classe) || "—"}</td>
       <td><strong>${r.mois.length}</strong> : ${r.mois.map(echapper).join(", ")}</td>
       <td class="m">${r.montant > 0 ? fmtN(r.montant) : "—"}</td>
@@ -37,9 +36,7 @@ export function imprimerAlerteMensualites(retards, { schoolInfo = {}, annee = ""
       <td class="obs"></td>
     </tr>`).join("");
 
-  const w = window.open("", "_blank");
-  if (!w) { alert("Autorisez les fenêtres pop-up pour imprimer."); return; }
-  w.document.write(`<!DOCTYPE html><html lang="${printLang()}" dir="${printDir()}"><head>
+  return `<!DOCTYPE html><html lang="${printLang()}" dir="${printDir()}"><head>
   <meta charset="utf-8"/>
   <title>Alerte mensualités — ${echapper(schoolInfo.nom || "")}</title>
   <style>${PRINT_RESET}
@@ -56,6 +53,7 @@ export function imprimerAlerteMensualites(retards, { schoolInfo = {}, annee = ""
   .mat{font-size:9px;color:#64748b}
   tfoot td{background:#fce8e8!important;font-weight:900;color:#9b2020}
   .pied{margin-top:22px;display:flex;justify-content:space-between;font-size:11px}
+  ${PHOTO_MATERNELLE_CSS}
   ${WATERMARK_CSS}</style></head><body>
   ${watermarkHtml(schoolInfo)}
   ${enteteDoc(schoolInfo, schoolInfo.logo)}
@@ -68,7 +66,11 @@ export function imprimerAlerteMensualites(retards, { schoolInfo = {}, annee = ""
     <tfoot><tr><td colspan="4" style="text-align:end">TOTAL — ${retards.length} élève(s)</td><td class="m">${fmtN(total)}</td><td colspan="3"></td></tr></tfoot>
   </table>
   <div class="pied"><span>Imprimé le ${today()}</span><span><strong>Le Comptable</strong><br/><br/><br/></span></div>
-  <script>${PRINT_TRIGGER}</script>
-  </body></html>`);
-  w.document.close();
+  <script>${PHOTO_MATERNELLE_SCRIPT}${PRINT_TRIGGER}</script>
+  </body></html>`;
+}
+
+export function imprimerAlerteMensualites(retards, options) {
+  if (!retards.length) { alert("Aucun élève en retard à imprimer."); return; }
+  ouvrir(alerteMensualitesHTML(retards, options));
 }
