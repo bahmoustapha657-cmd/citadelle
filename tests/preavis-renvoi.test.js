@@ -69,6 +69,18 @@ test("préavis ticket : un par élève, talon compris, saisie échappée", () =>
   assert.match(html, /size:58mm auto/);
 });
 
+test("préavis A4 et ticket : numéro du comptable en tête, échappé, absent s'il n'est pas renseigné", () => {
+  const avecNumero = { ...ecole, telephoneComptable: "622 12 34 56 <b>" };
+  for (const format of ["a4", "58", "80"]) {
+    const sans = preavisRenvoiHTML([retard("ESSAI")], { schoolInfo: ecole, dateLimite: "2026-10-22", format });
+    assert.ok(!sans.includes("Tél. du comptable"), format);
+    const avec = preavisRenvoiHTML([retard("ESSAI")], { schoolInfo: avecNumero, dateLimite: "2026-10-22", format });
+    assert.ok(avec.includes("Tél. du comptable : <strong>622 12 34 56 &lt;b&gt;</strong>"), format);
+    // En tête, avant le titre du document.
+    assert.ok(avec.indexOf("Tél. du comptable") < avec.search(/PRÉAVIS DE RENVOI|Préavis de renvoi<\/div>/), format);
+  }
+});
+
 test("matrice des signatures : le préavis est signé par le comptable, visé par la direction", () => {
   const [principal, visa] = signatairesDocument({}, "preavis", { section: "college", signataire: null });
   assert.equal(principal.cle, "comptable");
