@@ -48,3 +48,18 @@ test("nomDeMigration : horodatage UTC + nom nettoyé", () => {
   assert.equal(nomDeMigration("Notes : coefficient élève", d), "20261009070503_notes_coefficient_eleve.sql");
   assert.throws(() => nomDeMigration("  ", d));
 });
+
+test("rangement des notes en semestres : mêmes mois que l'application", async () => {
+  // notes_periode_reelle recalcule en SQL les mois de l'année (calcMoisAnnee) :
+  // un mois mal orthographié (accent) y laisserait la note en T1/T3.
+  const { TOUS_MOIS_COURTS, TOUS_MOIS_LONGS } = await import("../src/constants.js");
+  const sql = readFileSync(new URL("20261215000605_notes_periode_reelle.sql", dossier), "utf8");
+  const liste = (nom) => {
+    const m = new RegExp(`${nom} constant text\\[\\] := array\\[([^\\]]*)\\]`).exec(sql);
+    assert.ok(m, `${nom} introuvable`);
+    return [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]);
+  };
+  assert.deepEqual(liste("mois_courts"), TOUS_MOIS_COURTS);
+  assert.deepEqual(liste("mois_longs"), TOUS_MOIS_LONGS);
+  assert.match(sql, /create trigger trg_notes_periode_reelle\s+before insert or update of periode on public\.notes/);
+});
