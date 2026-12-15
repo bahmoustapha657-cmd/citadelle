@@ -9,12 +9,15 @@
 // Même support que les reçus de l'appareil (recu-format.js) :
 //  • « a4 » : 2, 3 ou 4 préavis par page A4 (`parPage`), à découper ;
 //  • « 58 » / « 80 » : un ticket thermique par élève, coupé entre deux.
+//
+// Le numéro du comptable (Paramètres école) s'imprime en tête, comme sur
+// les reçus : le parent sait qui appeler pour régulariser.
 
 import { fmtN, getMonnaie, getSectionForClasse, today } from "../constants.js";
 import { resolveLegalFields } from "../legal-utils.js";
 import { PRINT_TRIGGER, edugestBrandHTML, printResetFor } from "./print-helpers.js";
 import { blocsSignatures, cachetOuEspace } from "./signatures.js";
-import { enteteCompact } from "./recus/recu-blocs.js";
+import { contactComptable, enteteCompact } from "./recus/recu-blocs.js";
 import { RECU_AJUSTEMENT } from "./recus/recus-styles.js";
 import { TICKET_STYLES, normaliserLargeur } from "./recus/recu-ticket.js";
 import {
@@ -128,7 +131,7 @@ const preavisA4 = (r, options) => {
   return `
   <div class="recu">
     <div class="recu-corps">
-      ${enteteCompact(schoolInfo, resolveLegalFields(schoolInfo))}
+      ${enteteCompact(schoolInfo, resolveLegalFields(schoolInfo), { contact: contactComptable(schoolInfo) })}
       <div class="badge">PRÉAVIS DE RENVOI</div>
       <div class="sous-titre">${[annee ? `Année scolaire ${echapper(annee)}` : "", `Fait à ${echapper(schoolInfo.ville || "—")}, le ${today()}`].filter(Boolean).join(" · ")}</div>
       <div class="ident">
@@ -182,12 +185,14 @@ const preavisTicket = (r, options) => {
   const e = d.eleve;
   const contactEcole = [schoolInfo.telephone, schoolInfo.adresse || schoolInfo.ville]
     .filter((v) => String(v || "").trim()).map(echapper).join(" · ");
+  const comptable = contactComptable(schoolInfo);
   const info = (lbl, val) => `<div class="t-info"><span>${lbl}</span><b>${val || "—"}</b></div>`;
   return `
   <div class="t-preavis">
     ${schoolInfo.logo ? `<img crossOrigin="anonymous" class="t-logo" src="${schoolInfo.logo}" alt=""/>` : ""}
     <div class="t-ecole">${echapper(schoolInfo.nom)}</div>
     ${contactEcole ? `<div class="t-sous">${contactEcole}</div>` : ""}
+    ${comptable ? `<div class="t-sous">${comptable}</div>` : ""}
     <div class="t-titre">Préavis de renvoi</div>
     <div class="t-sep"></div>
     ${d.photo ? `<div class="t-photo">${d.photo}</div>` : ""}
