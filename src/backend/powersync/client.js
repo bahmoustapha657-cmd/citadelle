@@ -181,6 +181,26 @@ export function connectPowerSync(uid) {
   });
 }
 
+// Bouton « Réessayer » du bandeau « Synchronisation interrompue »
+// (BandeauSynchro.jsx) : referme puis rouvre le flux du compte connecté, sans
+// attendre le prochain essai automatique. La base locale et sa file d'envoi
+// restent intactes ; un envoi coupé en vol repart à l'identique (upserts).
+// Renvoie true si le flux a été rouvert.
+export function relancerSynchro() {
+  const uid = connecte;
+  if (!uid || !db) return Promise.resolve(false);
+  return enFile(async () => {
+    if (connecte !== uid || !db) return false;
+    const base = db;
+    await base.disconnect().catch(() => {});
+    if (connecte !== uid || db !== base) return false;
+    base.connect(new SupabaseConnector(uid)).catch((err) => {
+      console.warn("[powersync] reconnexion échouée :", err?.message || err);
+    });
+    return true;
+  }).catch(() => false);
+}
+
 // Attend que les écritures locales soient remontées à Supabase (file d'envoi
 // vide), pour une opération serveur qui doit les voir aussitôt — rattacher
 // à un compte parent des élèves tout juste inscrits. En ligne, la file se

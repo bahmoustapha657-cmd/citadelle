@@ -6,10 +6,13 @@ import { moduleLabel } from "./module-i18n";
 import { NotificationsMenu } from "./header/NotificationsMenu";
 import { ProfilMenu } from "./header/ProfilMenu";
 import { MessagerieBouton } from "../messagerie/MessagerieBouton";
+import { momentLisible } from "../../etat-synchro";
+import { localeCourante } from "../../i18n";
+import { momentTexte } from "./moment-synchro";
 
 export function AppHeader({
   isMobile, setSidebarOuvert, modulesVisibles, page, readOnly, abonnementExpire, t,
-  estHorsLigne, syncPendantes, planInfo, utilisateur, setUtilisateur, utilisateurLabel, schoolInfo,
+  estHorsLigne, syncPendantes, etatSynchro, planInfo, utilisateur, setUtilisateur, utilisateurLabel, schoolInfo,
   setRechercheOuverte, modeSombre, setModeSombre,
   notifOuvert, setNotifOuvert, notifNonLues, marquerNotifLues, notifListe, nowTs,
   profilOuvert, setProfilOuvert, setPage, setAideOuverte, setCentreAideOuvert, deconnecter,
@@ -20,6 +23,9 @@ export function AppHeader({
   // (Paramètres, Centre d'aide, Mon cachet, Déconnexion…) ne faisait que le
   // refermer.
   const menuOuvert = profilOuvert || notifOuvert;
+  // Hors ligne : heure (le jour même) ou date des dernières données reçues.
+  // `nowTs` : horloge du shell, avancée régulièrement par App.
+  const donneesDu = estHorsLigne ? momentLisible(etatSynchro?.fraiche, nowTs, localeCourante()) : null;
   return (
     <header style={{background:"#fff",borderBottom:`3px solid ${C.green}`,padding:"0 12px",height:52,display:"flex",alignItems:"center",gap:8,position:"sticky",top:0,zIndex:menuOuvert?160:30,minWidth:0}}>
       {/* Bouton hamburger mobile */}
@@ -35,10 +41,13 @@ export function AppHeader({
           : <span style={{marginInlineStart:10,fontSize:11,color:"#d97706",fontWeight:700,background:"#fef3e0",padding:"2px 8px",borderRadius:10}}>👁️ {t("common.readOnly")}</span>)}
       </div>
       <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+        {/* ── Hors ligne : jusqu'à quand les données de l'appareil sont sûres ── */}
         {estHorsLigne&&(
-          <div title={t("auth.headerOffline")} style={{display:"flex",alignItems:"center",gap:4,background:"#fef3c7",border:"1px solid #f59e0b",borderRadius:8,padding:"4px 9px",fontSize:11,fontWeight:700,color:"#92400e",flexShrink:0}}>
+          <div title={donneesDu ? t("auth.headerOfflineSince", { moment: momentTexte(etatSynchro?.fraiche, t, nowTs) }) : t("auth.headerOffline")} style={{display:"flex",alignItems:"center",gap:4,background:"#fef3c7",border:"1px solid #f59e0b",borderRadius:8,padding:"4px 9px",fontSize:11,fontWeight:700,color:"#92400e",flexShrink:0}}>
             <span style={{fontSize:13}}>📡</span>
-            {!isMobile&&<span>{t("auth.offlineShort")}</span>}
+            {isMobile
+              ? (donneesDu&&<span>{donneesDu.court}</span>)
+              : <span>{t("auth.offlineShort")}{donneesDu ? ` · ${donneesDu.court}` : ""}</span>}
           </div>
         )}
         {/* ── Notes/absences saisies hors ligne pas encore remontées (PowerSync) ── */}
