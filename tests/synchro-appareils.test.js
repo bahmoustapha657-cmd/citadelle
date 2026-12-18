@@ -111,6 +111,11 @@ test("ligne de la base → appareil", () => {
   assert.equal(a.panneDepuis, null);
   assert.equal(a.enAttente, 0);
   assert.equal(a.ancien, false);
+  assert.equal(a.nom, "");
+  // Lecture d'un chef de section : nom et libellé du compte donnés par la base.
+  const b = ligne({ nom: "Prof Exemple", libelle: "Enseignant" });
+  assert.equal(b.nom, "Prof Exemple");
+  assert.equal(b.libelle, "Enseignant");
 });
 
 test("à vérifier : saisies qui attendent depuis plus d'une heure, panne, navigateur trop ancien", () => {
@@ -165,4 +170,19 @@ test("migration : écriture par la fonction seule, hors du forfait PowerSync", (
   assert.doesNotMatch(migration, /alter publication/i);
   // Les parents ne signalent rien.
   assert.match(migration, /c\.role = 'parent'/);
+});
+
+test("migration : un chef de section ne lit que les enseignants de SA section", () => {
+  const corps = /create or replace function public\.synchro_appareils_enseignants\(p_section public\.section_scolaire\)([\s\S]*?)\$\$;/.exec(migration);
+  assert.ok(corps, "synchro_appareils_enseignants introuvable");
+  // Même droit que l'onglet École qui l'affiche : écrire la section.
+  assert.match(corps[1], /has_module_write\(section_module\(p_section\)\)/);
+  // Enseignants rattachés à CETTE section par leurs classes, dans son école.
+  assert.match(corps[1], /from enseignant_classes ec\s+where ec\.compte_id = s\.compte_id and ec\.ecole_id = s\.ecole_id and ec\.section = p_section/);
+  assert.match(corps[1], /s\.ecole_id = \(select auth_ecole_id\(\)\)/);
+  // Colonnes rendues = celles que lit versAppareil.
+  const colonnes = /returns table \(([^)]*)\)/.exec(corps[1])[1].split(",").map((c) => c.trim().split(/\s+/)[0]);
+  const lu = versAppareil(Object.fromEntries(colonnes.map((c) => [c, "x"])));
+  assert.ok(lu._id && lu.compteId && lu.nom && lu.libelle && lu.appareil && lu.navigateur && lu.etat);
+  assert.match(migration, /revoke all on function public\.synchro_appareils_enseignants\(public\.section_scolaire\) from public, anon;/);
 });

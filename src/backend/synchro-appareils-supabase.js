@@ -1,7 +1,8 @@
 // ── État de synchro des appareils via Supabase ──────────────────────────────
 // Appareil : signal par la fonction synchro_signaler (compte et école pris en
 // base). Direction : lecture des appareils de l'école (RLS : module
-// Comptes & Postes, ou ses propres appareils). Passe par l'API, jamais par
+// Comptes & Postes, ou ses propres appareils). Chef de section : les
+// enseignants de SA section, par synchro_appareils_enseignants. Passe par l'API, jamais par
 // PowerSync : rien sur le forfait de synchronisation. Logique pure :
 // src/synchro-appareils.js. Table : supabase/migrations/20261218181622_synchro_appareils.sql.
 import { getSupabase } from "../supabaseClient";
@@ -30,6 +31,21 @@ export async function lireAppareils() {
   for (let de = 0; ; de += PAGE) {
     const { data, error } = await getSupabase().from("synchro_appareils").select("*")
       .order("vu_le", { ascending: false }).order("id").range(de, de + PAGE - 1);
+    if (error) throw error;
+    lignes.push(...(data || []));
+    if (!data || data.length < PAGE) return lignes.map(versAppareil);
+  }
+}
+
+// Appareils des enseignants de la section `section` (classes attribuées), pour
+// qui écrit cette section : chef de section, Direction. Nom et libellé du
+// compte compris. Le plafond de 1000 lignes vaut aussi pour une fonction : on
+// pagine (ordre stable côté base : vu_le, puis id).
+export async function lireAppareilsEnseignants(section) {
+  const lignes = [];
+  for (let de = 0; ; de += PAGE) {
+    const { data, error } = await getSupabase().rpc("synchro_appareils_enseignants", { p_section: section })
+      .range(de, de + PAGE - 1);
     if (error) throw error;
     lignes.push(...(data || []));
     if (!data || data.length < PAGE) return lignes.map(versAppareil);

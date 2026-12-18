@@ -4,7 +4,8 @@
 // depuis des jours, un vieux Chrome bloqué à 99 %. Chaque appareil signale
 // désormais son état (fonction synchro_signaler, migration
 // 20261218181622_synchro_appareils.sql) et la Direction le lit dans
-// Comptes & Postes → Appareils.
+// Comptes & Postes → Appareils ; chaque chef de section voit les enseignants
+// de SA section dans le module École (📶 Appareils des enseignants).
 //   • côté appareil : quand signaler, et quoi (des DURÉES, pas des heures :
 //     l'horloge d'un téléphone peut être fausse, la base date elle-même) ;
 //   • côté Direction : ce qui est à vérifier sur chaque appareil.
@@ -118,9 +119,13 @@ const ms = (v) => {
   return Number.isFinite(t) ? t : null;
 };
 
+// `nom` / `libelle` : donnés par synchro_appareils_enseignants (chef de
+// section, qui n'a pas la liste des comptes sous la main) ; vides sinon.
 export const versAppareil = (d) => ({
   _id: d.id,
   compteId: d.compte_id,
+  nom: d.nom || "",
+  libelle: d.libelle || "",
   appareil: d.appareil,
   navigateur: d.navigateur || "",
   ancien: !!d.navigateur_ancien,

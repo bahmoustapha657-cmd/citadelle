@@ -6,7 +6,9 @@
 -- chiffres ne collaient pas. Chaque appareil signale désormais, quand il a du
 -- réseau (au plus toutes les 15 minutes, et à chaque changement d'état),
 -- l'âge de ses données, ses saisies pas encore envoyées et l'état de sa
--- synchro ; la Direction le lit dans Comptes & Postes → Appareils.
+-- synchro ; la Direction le lit dans Comptes & Postes → Appareils, et chaque
+-- chef de section, plus proche de ses enseignants, voit ceux de SA section
+-- dans le module École (onglet « 📶 Appareils des enseignants »).
 --
 -- Règles (docs/migrations-sql.md) :
 --  - appliquée UNE fois, dans l'ordre, par la CI au déploiement — jamais à
@@ -143,3 +145,36 @@ end $$;
 
 revoke all on function public.synchro_signaler(text, text, boolean, text, integer, integer, integer, integer, text) from public, anon;
 grant execute on function public.synchro_signaler(text, text, boolean, text, integer, integer, integer, integer, text) to authenticated, service_role;
+
+-- Chef de section : les appareils des enseignants de SA section (classes
+-- attribuées dans enseignant_classes), pour relancer celui qui garde des
+-- saisies ou dont la synchro est en panne. Ouvert à qui ÉCRIT la section
+-- (chef de section, Direction) : le même droit que l'onglet École qui
+-- l'affiche. Lecture seule ; la table garde sa règle (Comptes & Postes, ou
+-- ses propres appareils) : un chef ne voit ni le personnel, ni les
+-- enseignants d'une autre section.
+create or replace function public.synchro_appareils_enseignants(p_section public.section_scolaire)
+returns table (
+  id uuid, compte_id uuid, nom text, libelle text, appareil text, navigateur text,
+  navigateur_ancien boolean, version text, derniere_synchro timestamptz, panne_depuis timestamptz,
+  attente_depuis timestamptz, en_attente integer, etat text, vu_le timestamptz
+)
+    language sql stable security definer
+    set search_path to 'public'
+    as $$
+  select s.id, s.compte_id, coalesce(nullif(btrim(c.nom), ''), c.login), coalesce(c.label, ''),
+         s.appareil, s.navigateur, s.navigateur_ancien, s.version, s.derniere_synchro, s.panne_depuis,
+         s.attente_depuis, s.en_attente, s.etat, s.vu_le
+  from synchro_appareils s
+  join comptes c on c.id = s.compte_id
+  where s.ecole_id = (select auth_ecole_id())
+    and (select has_module_write(section_module(p_section)))
+    and exists (
+      select 1 from enseignant_classes ec
+      where ec.compte_id = s.compte_id and ec.ecole_id = s.ecole_id and ec.section = p_section
+    )
+  order by s.vu_le desc, s.id;
+$$;
+
+revoke all on function public.synchro_appareils_enseignants(public.section_scolaire) from public, anon;
+grant execute on function public.synchro_appareils_enseignants(public.section_scolaire) to authenticated, service_role;

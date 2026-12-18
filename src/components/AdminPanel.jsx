@@ -12,8 +12,8 @@ import { EspacesMultiplesCard } from "./admin/espaces/EspacesMultiplesCard";
 import { VerrousCard } from "./admin/VerrousCard";
 import { useAdminPanel } from "./admin/admin-panel/use-admin-panel";
 import { ComptesOnglet } from "./admin/admin-panel/ComptesOnglet";
-import { AppareilsOnglet } from "./admin/admin-panel/AppareilsOnglet";
-import { useSynchroAppareils } from "./admin/admin-panel/use-synchro-appareils";
+import { AppareilsOnglet } from "./appareils/AppareilsOnglet";
+import { useSynchroAppareils } from "./appareils/use-synchro-appareils";
 import { MdpsInitiauxModale } from "./admin/admin-panel/MdpsInitiauxModale";
 import { ResetMdpModale } from "./admin/admin-panel/ResetMdpModale";
 

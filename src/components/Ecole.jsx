@@ -8,6 +8,8 @@ import { sansComptabilite } from "../ecole-publique";
 import { useEcole } from "./ecole/use-ecole";
 import { EcoleHeader } from "./ecole/EcoleHeader";
 import { EcoleTabContent } from "./ecole/EcoleTabContent";
+import { AppareilsOnglet } from "./appareils/AppareilsOnglet";
+import { useSynchroAppareils } from "./appareils/use-synchro-appareils";
 
 // Onglets visibles par le surveillant général (discipline des deux sections).
 const TABS_SURVEILLANT = new Set(["eleves", "discipline", "tableauAbsences", "emploidutemps"]);
@@ -24,6 +26,11 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
   const { t } = useTranslation();
   const { schoolInfo } = useContext(SchoolContext);
   const e = useEcole({ cleClasses, cleEns, cleNotes, cleEleves, section, userRole, permissions, annee, readOnly, verrouOuvert });
+  // Appareils des enseignants de la section (synchro-appareils.js) : pour qui
+  // écrit la section — le chef de section, plus proche de ses enseignants que
+  // la Direction, et la Direction —, là où l'école a des enseignants.
+  const voitAppareils = avecEns && e.canCreate && userRole !== "surveillant" && ongletEcoleOuvert(schoolInfo, "ens");
+  const appareils = useSynchroAppareils({ section, actif: voitAppareils });
 
   const tabItems = [
     { id: "apercu", label: t("school.tabs.overview") },
@@ -40,6 +47,9 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     // seulement là où il y a des enseignants à signaler (pas dans l'espace
     // d'un enseignant seul, qui n'a pas de liste d'enseignants).
     ...(avecEns && e.canCreate && ongletEcoleOuvert(schoolInfo, "ens") ? [{ id: "signalerEns", label: t("staffReport.tab") }] : []),
+    // Qui garde des saisies non envoyées, dont la synchro est en panne : le
+    // titre compte les enseignants à relancer.
+    ...(voitAppareils ? [{ id: "appareilsEns", label: `${t("school.tabs.teacherDevices")}${appareils.aVerifier ? ` ⚠️ ${appareils.aVerifier}` : ""}` }] : []),
     { id: "notes", label: `${t("school.tabs.notes")} (${e.notes.length})` },
     { id: "enseignements", label: t("school.tabs.teachings") },
     { id: "discipline", label: t("school.tabs.discipline") },
@@ -83,6 +93,12 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
         cleEleves={cleEleves}
         couleur={couleur}
       />
+      {e.tab === "appareilsEns" && voitAppareils && (
+        <AppareilsOnglet
+          appareils={appareils.appareils} chargement={appareils.chargement} erreur={appareils.erreur}
+          maintenant={appareils.maintenant} recharger={appareils.recharger} portee="section"
+        />
+      )}
     </div>
   );
 }
