@@ -952,6 +952,19 @@
       "bonsConfirm": "Apply the {{month}} advances to salaries?\n\nEach teacher's \"{{field}}\" field will be updated.",
       "bonsDone": "{{count}} salary(ies) updated."
     },
+    "doubles": {
+      "title": "Counted more than once in the cash book ({{n}})",
+      "total": "{{amount}} too much in the cash book's income",
+      "intro": "These payments appear in the cash journal more times than the student's record keeps them. This happens when two devices take payment for the same student without a connection and then sync, or when a payment is taken on a record that was not yet up to date. Check the receipts, and with the parent if needed, before correcting.",
+      "line": "Counted {{counted}} in the cash book, the record keeps only {{kept}}: {{extra}} too much.",
+      "entry": "{{when}} · {{amount}} · {{author}}",
+      "unknownAuthor": "unknown author",
+      "fix": "Correct: remove {{amount}}",
+      "fixHelp": "“Correct” adds the cancellation of the extra amount to the journal, with your explanation: the student's record does not change and nothing is deleted. Choose “Data-entry error” if the money came in only once (the cash book stops counting it twice), “Refund” if the parent really paid twice and you give the money back (cash out).",
+      "needsAdmin": "Correcting requires the Management's authorisation (“Accountant” lock open), on the current year.",
+      "fixTitle": "Remove a payment counted too many times",
+      "fixMessage": "{{name}} · {{label}} — {{n}} payments in the journal, {{amount}} too much"
+    },
     "cash": {
       "cancelledTypo": "{{label}} — cancelled (data-entry error)",
       "correction": "Correction — {{label}}",

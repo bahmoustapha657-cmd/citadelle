@@ -32,7 +32,9 @@ function Comptabilite({ readOnly, annee, userRole, permissions = null, verrouOuv
     { id: "bilan", label: t("accounting.tabs.bilan") },
     // Journal de caisse : le bilan raisonne par période scolaire (T1/T2…),
     // la caisse répond à « combien est entré aujourd'hui / cette semaine ».
-    { id: "caisse", label: t("accounting.tabs.cash") },
+    // Paiements comptés plusieurs fois (cf. encaissements-doubles) : comptés
+    // sur l'onglet, visible de partout dans la Comptabilité.
+    { id: "caisse", label: c.encaissementsDoubles?.length ? `${t("accounting.tabs.cash")} (⚠️ ${c.encaissementsDoubles.length})` : t("accounting.tabs.cash") },
     // Paiements des parents en Mobile Money (imputés automatiquement).
     { id: "en-ligne", label: t("accounting.tabs.online") },
     { id: "recettes", label: `${t("accounting.tabs.revenues")} (${c.recettes.length})` },

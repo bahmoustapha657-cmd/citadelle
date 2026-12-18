@@ -332,6 +332,42 @@ export async function retirerAcompte(_id, { type, cle, label, nomEleve = "", ele
   return true;
 }
 
+// Corrige un poste compté plusieurs fois en caisse (cf. encaissements-doubles) :
+// une contre-passation du montant EN TROP au journal, rien sur la fiche — elle
+// ne retient déjà le paiement qu'une fois. Motif « erreur de saisie » : la
+// ligne en trop et sa correction sont neutralisées (lignesNeutralisees),
+// la caisse retombe sur ce que dit la fiche. Motif « remboursement » : le
+// parent avait vraiment payé deux fois et l'argent lui est rendu — sortie.
+// Mêmes droits que décocher un mois payé (`motifs`, cf. decochage-mois).
+// Renvoie true si c'est enregistré.
+export async function corrigerEncaissementEnTrop(poste, {
+  motifs = [], toast, logAction, ajPaiement = null, annee = "", auteur = "",
+}) {
+  if(!poste || !(poste.enTrop > 0)) return false;
+  if(!motifs.length){
+    toast?.(i18n.t("accounting.pay.uncheckNeedsAdmin"),"warning");
+    return false;
+  }
+  const libelle = poste.type === "mensualite" ? nomMois(poste.mois) : poste.libelle;
+  const retrait = await demanderMotifAnnulation({
+    titre: i18n.t("accounting.doubles.fixTitle"),
+    message: i18n.t("accounting.doubles.fixMessage", {
+      name: poste.eleveNom, label: libelle, amount: fmt(poste.enTrop), count: poste.encaissements.length,
+    }),
+    motifs,
+  });
+  if(!retrait || !motifs.includes(retrait.motif)) return false;
+  // i18n-ignore
+  logAction?.(retrait.motif === "remboursement" ? "Paiement remboursé" : "Encaissement en double corrigé",
+    detailRetrait(`${poste.eleveNom} · ${poste.libelle} · ${fmt(poste.enTrop)}`, retrait));
+  await journaliser(ajPaiement, ecritureAnnulation({
+    annee, eleve: poste.eleve || { _id: poste.eleveId, nom: poste.eleveNom },
+    type: poste.type, mois: poste.mois, libelle: poste.libelle, montant: poste.enTrop, auteur,
+    ...retrait,
+  }), toast);
+  return true;
+}
+
 // Applique le total des bons du mois sur les fiches de paie correspondantes.
 // sumBonsForSalary matche par (nom normalisé, mois, section) — le filtre
 // section évite qu'un bon Secondaire soit dupliqué sur la fiche Personnel

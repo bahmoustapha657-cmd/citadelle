@@ -10,6 +10,7 @@ import { useFirestore } from "../../hooks/useFirestore";
 import { useAnneeConsultee } from "../../hooks/use-annee-consultee";
 import { lireVersionsDoc, majReglagesCompta, sauverParametresEcole } from "../../backend/data-supabase";
 import {
+  corrigerEncaissementEnTrop as corrigerEncaissementEnTropAction,
   encaisserVersement as encaisserVersementAction,
   retirerAcompte as retirerAcompteAction,
   toggleFraisAnnexe as toggleFraisAnnexeAction,
@@ -32,6 +33,7 @@ import { avecPaie, indexerPaie } from "../../paie-enseignants";
 import { intentionDispenses } from "./ouvrir-dispenses";
 import { intentionDepartsSignales } from "../departs-signales/ouvrir-departs-signales";
 import { motifsDecochageMois } from "./decochage-mois";
+import { encaissementsEnTrop } from "./encaissements-doubles";
 
 // Toute la logique du module Comptabilité : chargement Firestore de
 // toutes les collections (filtrées par année consultée), permissions,
@@ -317,6 +319,20 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
     readOnly, canCreate, toast, modEleves, envoyerPush, logAction,
     ajPaiement, annee: anneeEcriture, auteur: signature, lireFiche,
   });
+  // Paiements comptés plusieurs fois en caisse : le journal en retient plus
+  // que la fiche de l'élève (deux postes hors ligne, fiche périmée). Comparés
+  // sur l'année consultée, aux fiches de cette année-là (un passage linéaire
+  // sur le journal ; le compilateur React le mémorise).
+  const encaissementsDoubles = encaissementsEnTrop({
+    paiements, eleves: tousElevesScolarite, tarifsClasses, annee: anneeConsultee,
+  });
+  // Correction : mêmes droits que décocher un mois payé (motifsDecochage,
+  // vide en lecture seule et sur une année archivée).
+  const corrigerEncaissementEnTrop = motifsDecochage.length
+    ? (poste) => corrigerEncaissementEnTropAction(poste, {
+      motifs: motifsDecochage, toast, logAction, ajPaiement, annee: anneeEcriture, auteur: signature,
+    })
+    : null;
   const retirerAcompte = (_id, opts) => retirerAcompteAction(_id, {
     ...opts, eleve: opts.eleve || tousElevesScolarite.find((e) => e._id === _id) || null,
   }, {
@@ -424,7 +440,7 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
     presences, cPres, ajPres, modPres, supPres,
     personnel, cPers, supPers,
     versements, cV, ajV, modV, supV,
-    paiements, cPaie, ajPaiement, versementDuJour,
+    paiements, cPaie, ajPaiement, versementDuJour, encaissementsDoubles, corrigerEncaissementEnTrop,
     elevesC, elevesP, elevesL, elevesPre, cEC, cEP, cEL, cEPre,
     tarifsClasses,
     ensCollege, ensLycee, ensPrimaire, ensPrescolaire, ensPaiePrimaire,
