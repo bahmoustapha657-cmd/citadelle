@@ -10,6 +10,7 @@ import { usePortailEnseignant } from "./portail-enseignant/use-portail-enseignan
 import { useMesFiches } from "./portail-enseignant/use-mes-fiches";
 import { useEstMobile } from "../hooks/use-est-mobile";
 import { BandeauPremiereSynchro } from "./app/BandeauPremiereSynchro";
+import { BandeauSynchro } from "./app/BandeauSynchro";
 import { BandeauLectureSeule } from "./app/BandeauLectureSeule";
 import { BandeauARenvoyer } from "./app/BandeauARenvoyer";
 import { MessagerieProvider } from "./messagerie/MessagerieContext";
@@ -20,7 +21,7 @@ import { BandeauReunions } from "./messagerie/BandeauReunions";
 // usePortailEnseignant, chaque onglet dans portail-enseignant/*Tab.jsx.
 // Même disposition que la coquille des autres comptes (app/AppShell) : menu
 // latéral fixe, en-tête, puis zone de contenu qui défile seule.
-function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premiereSynchro, estHorsLigne }) {
+function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premiereSynchro, etatSynchro, estHorsLigne }) {
   const { t } = useTranslation();
   const p = usePortailEnseignant({ utilisateur, annee, schoolInfo });
   const fiches = useMesFiches(utilisateur?.uid);
@@ -54,6 +55,7 @@ function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premie
           </div>
         )}
         <BandeauPremiereSynchro premiereSynchro={premiereSynchro} estHorsLigne={estHorsLigne} t={t} />
+        <BandeauSynchro etatSynchro={etatSynchro} t={t} />
         <BandeauLectureSeule />
         <BandeauARenvoyer t={t} />
         {!ongletMessages && <BandeauAnnonces />}

@@ -8,6 +8,7 @@ import { InstallBanner } from "./InstallBanner";
 import { Sidebar } from "./Sidebar";
 import { AppHeader } from "./AppHeader";
 import { BandeauPremiereSynchro } from "./BandeauPremiereSynchro";
+import { BandeauSynchro } from "./BandeauSynchro";
 import { BandeauARegulariser } from "./BandeauARegulariser";
 import { BandeauARenvoyer } from "./BandeauARenvoyer";
 import { PageRouter } from "./PageRouter";
@@ -86,7 +87,7 @@ export function AppShell(p) {
           <AppHeader
             isMobile={p.isMobile} setSidebarOuvert={p.setSidebarOuvert}
             modulesVisibles={modulesMenu} page={p.page} readOnly={p.readOnly} abonnementExpire={p.abonnementExpire} t={p.t}
-            estHorsLigne={p.estHorsLigne} syncPendantes={p.syncPendantes} planInfo={p.planInfo}
+            estHorsLigne={p.estHorsLigne} syncPendantes={p.syncPendantes} etatSynchro={p.etatSynchro} planInfo={p.planInfo}
             utilisateur={p.utilisateur} setUtilisateur={p.setUtilisateur} utilisateurLabel={p.utilisateurLabel} schoolInfo={p.schoolInfo}
             setRechercheOuverte={p.setRechercheOuverte} modeSombre={p.modeSombre} setModeSombre={p.setModeSombre}
             notifOuvert={p.notifOuvert} setNotifOuvert={p.setNotifOuvert}
@@ -95,6 +96,7 @@ export function AppShell(p) {
             setPage={p.setPage} setAideOuverte={p.setAideOuverte} setCentreAideOuvert={p.setCentreAideOuvert} deconnecter={p.deconnecter}
           />
           <BandeauPremiereSynchro premiereSynchro={p.premiereSynchro} estHorsLigne={p.estHorsLigne} t={p.t} />
+          <BandeauSynchro etatSynchro={p.etatSynchro} t={p.t} />
           <BandeauARegulariser t={p.t} />
           <BandeauARenvoyer t={p.t} />
           <BandeauRattachements utilisateur={p.utilisateur} schoolInfo={p.schoolInfo} estHorsLigne={p.estHorsLigne} />

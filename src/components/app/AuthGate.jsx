@@ -16,7 +16,7 @@ import ToastContainerView from "../ToastContainer";
 // ici, leurs messages (confirmations, erreurs) ne s'affichaient nulle part.
 export function AuthGate({
   utilisateur, page, schoolInfo, schoolId, schoolContextValue,
-  annee, connecter, deconnecter, setPage, setUtilisateur, premiereSynchro, estHorsLigne, toasts = [],
+  annee, connecter, deconnecter, setPage, setUtilisateur, premiereSynchro, etatSynchro, estHorsLigne, toasts = [],
 }) {
   const preAuth = PreAuthScreens({ utilisateur, page, schoolInfo, schoolContextValue, connecter, setPage, setUtilisateur });
   if (preAuth) return preAuth;
@@ -39,7 +39,7 @@ export function AuthGate({
       <GlobalStyles />
       <Suspense fallback={<FullScreenFallback />}>
         <PortailEnseignant utilisateur={utilisateur} deconnecter={deconnecter} annee={annee} schoolInfo={schoolInfo}
-          premiereSynchro={premiereSynchro} estHorsLigne={estHorsLigne} />
+          premiereSynchro={premiereSynchro} etatSynchro={etatSynchro} estHorsLigne={estHorsLigne} />
       </Suspense>
       <Suspense fallback={null}>
         <MessagesEcole utilisateur={utilisateur} schoolId={schoolId} />
