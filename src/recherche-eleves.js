@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Recherche d'élèves (Comptabilité → Élèves et Mensualités)
+//  Recherche d'élèves (Comptabilité → Élèves et Mensualités ; École → Élèves)
 // ══════════════════════════════════════════════════════════════
 // Module PUR (testé par tests/recherche-eleves.test.js). Une saisie, un
 // critère : matricule (celui de DGECS, champ `ien`) ou code élève (celui

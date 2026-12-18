@@ -6,6 +6,8 @@ import { ElevesToolbar } from "./eleves-tab/ElevesToolbar";
 import { ElevesTable } from "./eleves-tab/ElevesTable";
 import { ParentCompteModale } from "./eleves-tab/ParentCompteModale";
 import { TriElevesSelect } from "../TriElevesSelect";
+import { RechercheEleves } from "../RechercheEleves";
+import { useRechercheEleves } from "../use-recherche-eleves";
 import { useTriEleves } from "../use-tri-eleves";
 import { trierEleves } from "../../tri-eleves";
 import { Btn, Chargement } from "../ui";
@@ -36,11 +38,19 @@ export function ElevesTab({
   const nbPartis = eleves.filter(estSorti).length;
   const visibles = (liste) => (avecPartis ? liste : liste.filter((e) => !estSorti(e)));
   const [tri, setTri] = useTriEleves("eleves");
-  const listeAffichee = trierEleves(visibles(elevesFiltres), tri);
   const { peutCreerParent, ouvrirCompte } = useElevesTab({ canEdit, canCreateParent, setParentEleve });
   // En maternelle, les enfants se reconnaissent à leur visage avant leur
   // nom : le trombinoscope s'ouvre d'office. Ailleurs, la liste.
   const [vue, setVue] = useState(section === "prescolaire" ? "trombi" : "liste");
+  // Recherche du comptable (Comptabilité → Élèves), ici pour le chef de
+  // section : élève, matricule, filiation, nom ou numéro du tuteur, plusieurs
+  // à la fois. Vue Liste seulement : le trombinoscope a sa propre recherche,
+  // et ses impressions portent sur toute la classe. Cartes, badges et export
+  // de la barre d'outils suivent ce qui est affiché.
+  const recherche = useRechercheEleves("ecole");
+  const elevesDeLaClasse = visibles(elevesFiltres);
+  const listeClasse = trierEleves(elevesDeLaClasse, tri);
+  const listeAffichee = vue === "liste" ? recherche.filtrer(listeClasse) : listeClasse;
   // Séance photo : { classe, eleveId } ouverte, null fermée. Photos et
   // surnoms : direction et chef de section, qui écrit la section (canPhoto,
   // RLS eleves_write) ; le reste de la fiche reste à la Comptabilité.
@@ -64,6 +74,14 @@ export function ElevesTab({
           <Btn sm v={vue === "trombi" ? "blue" : "ghost"} onClick={() => setVue("trombi")}>🖼️ Trombinoscope</Btn>
         </span>}
       />
+      {vue === "liste" && !cE && <RechercheEleves
+        recherche={recherche} nbTrouves={listeAffichee.length}
+        sansResultat={recherche.sansResultat(elevesDeLaClasse)}
+        pistes={recherche.pistes({
+          nbDansClasse: listeAffichee.length, classe: filtreClasse, elevesSection: visibles(eleves),
+          section, schoolInfo, toutesClasses: () => setFiltreClasse("all"),
+        })}
+      />}
       {vue === "liste" ? (
         <ElevesTable
           cE={cE} elevesFiltres={listeAffichee} peutCreerParent={peutCreerParent}
