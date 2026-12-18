@@ -12,6 +12,8 @@ import { EspacesMultiplesCard } from "./admin/espaces/EspacesMultiplesCard";
 import { VerrousCard } from "./admin/VerrousCard";
 import { useAdminPanel } from "./admin/admin-panel/use-admin-panel";
 import { ComptesOnglet } from "./admin/admin-panel/ComptesOnglet";
+import { AppareilsOnglet } from "./appareils/AppareilsOnglet";
+import { useSynchroAppareils } from "./appareils/use-synchro-appareils";
 import { MdpsInitiauxModale } from "./admin/admin-panel/MdpsInitiauxModale";
 import { ResetMdpModale } from "./admin/admin-panel/ResetMdpModale";
 
@@ -26,8 +28,12 @@ import { ResetMdpModale } from "./admin/admin-panel/ResetMdpModale";
 function AdminPanel({ annee, setAnnee, verrous = {}, schoolId, userRole }) {
   const { t } = useTranslation();
   const a = useAdminPanel({ schoolId, userRole });
+  // État de synchro des appareils : lu dès l'ouverture, pour que l'onglet
+  // dise d'emblée combien d'appareils sont à vérifier.
+  const appareils = useSynchroAppareils();
   const onglets = [
     { id: "comptes", label: `${t("comptesPostes.onglets.comptes")}${a.chargement ? "" : ` (${a.comptes.length})`}` },
+    { id: "appareils", label: `${t("comptesPostes.onglets.appareils")}${appareils.aVerifier ? ` ⚠️ ${appareils.aVerifier}` : ""}` },
     { id: "postes", label: t("comptesPostes.onglets.postes") },
     { id: "signatures", label: t("comptesPostes.onglets.signatures") },
     a.peutGererRoles && { id: "autorisations", label: t("comptesPostes.onglets.autorisations") },
@@ -67,6 +73,13 @@ function AdminPanel({ annee, setAnnee, verrous = {}, schoolId, userRole }) {
             peutDesactiver: a.peutDesactiver, actionAcces: a.actionAcces,
             basculerActivation: a.basculerActivation, activationEnCours: a.activationEnCours,
           }}
+        />
+      ))}
+
+      {panneau("appareils", (
+        <AppareilsOnglet
+          appareils={appareils.appareils} chargement={appareils.chargement} erreur={appareils.erreur}
+          maintenant={appareils.maintenant} recharger={appareils.recharger} comptes={a.comptes}
         />
       ))}
 

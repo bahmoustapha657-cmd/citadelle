@@ -2709,7 +2709,8 @@
       "teachings": "Teachings",
       "certificates": "Certificates",
       "certificatesPrimary": "Certificates",
-      "absenceBoard": "Absence board"
+      "absenceBoard": "Absence board",
+      "teacherDevices": "📶 Teachers' devices"
     },
     "enrollmentNotice": "Student enrollment and removal are managed only from Accounting → Students.",
     "overview": {
@@ -4073,7 +4074,8 @@
       "signatures": "🖋️ Who signs what",
       "autorisations": "🔒 Edit permissions",
       "doublons": "🔗 Duplicates & spaces",
-      "annee": "📅 School year"
+      "annee": "📅 School year",
+      "appareils": "📶 Devices"
     },
     "anneeEtapes": "Once the year is over: ① close the year, then ② run the promotion of regular classes and ③ move up the students who passed in exam classes, as the results come in.",
     "comptes": {
@@ -4103,6 +4105,38 @@
         "tous": "All"
       }
     }
+  },
+  "appareilsSynchro": {
+    "intro": "Every phone or computer working with EduGest reports here, whenever it has a network, the time of its latest data and the entries it has not yet sent to the server.",
+    "introApparition": "A device appears after its first sign-in with this version of EduGest. Parent accounts are not concerned.",
+    "introSection": "Every teacher in this section reports here, from their phone or computer, whenever it has a network, the time of their latest data and the entries (marks, roll call…) not yet sent to the server. A teacher appears after their first sign-in with this version of EduGest.",
+    "actualiser": "🔄 Refresh",
+    "aVerifier": "⚠️ To check ({{n}})",
+    "rienAVerifier": "✅ No device is holding unsent entries, and no sync is broken.",
+    "tous": "All devices ({{n}})",
+    "aucun": "No device has reported yet. They will appear here at their next sign-in with a network.",
+    "aucunSection": "No teacher in this section has reported yet. They will appear here at their next sign-in with a network.",
+    "horsLigne": "A network connection is needed to see the devices' status.",
+    "erreur": "Unable to read the devices' status: {{message}}",
+    "colCompte": "Account",
+    "colAppareil": "Device",
+    "colEtat": "Status",
+    "colDonnees": "Latest data received",
+    "colAttente": "Pending entries",
+    "colSignal": "Last report",
+    "jamais": "never",
+    "etatOk": "✓ Up to date",
+    "etatSaisies": "Entries stuck",
+    "etatPanne": "Sync broken",
+    "etatAncien": "Old browser",
+    "probSaisies": "{{n}} entry(ies) not yet received by the server, pending since {{moment}}",
+    "probSaisiesConseil": "Reopen EduGest on this device with a network, without signing out, and wait until the pending entries counter is back to zero.",
+    "probPanne": "Sync interrupted since {{moment}}, although the device has a network",
+    "probPanneConseil": "On the device, tap “Retry” in the red banner; if it continues, try another network (Wi-Fi or mobile data).",
+    "probAncien": "Browser too old to keep data up to date ({{navigateur}})",
+    "probAncienConseil": "Update the browser (Chrome: from the Play Store) or the iPhone's software, then reopen EduGest.",
+    "dernierSignal": "Last report: {{moment}}",
+    "navigateurInconnu": "unknown browser"
   },
   "historiqueActions": {
     "titre": "Action history",

@@ -34,6 +34,9 @@ export const EXCLUES = {
   // Codes de réinitialisation de mot de passe : secrets à durée de vie de
   // quelques minutes, sans valeur après une restauration.
   codes_reinitialisation: "codes de mot de passe éphémères",
+  // Dernier état de synchro de chaque appareil : renvoyé par chacun au plus
+  // toutes les 15 minutes, sans valeur après une restauration.
+  synchro_appareils: "état de synchro des appareils, renvoyé en continu",
 };
 
 // Tri de pagination (défaut : id). Les tables sans `id` unique sont triées

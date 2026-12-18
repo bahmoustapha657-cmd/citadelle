@@ -5,8 +5,13 @@ import { lireProprietaire } from "../backend/powersync/proprietaire";
 import { compterSaisiesDeCote } from "../backend/powersync/saisies-de-cote";
 import { suivreSaisiesEnAttente } from "../rappel-saisies";
 import {
-  avancerSuivi, etatSynchro as calculerEtat, lireFraicheur, memesEtats, memoriserFraicheur,
+  avancerSuivi, estAJour, etatSynchro as calculerEtat, lireFraicheur, memesEtats, memoriserFraicheur,
+  navigateurTropAncien,
 } from "../etat-synchro";
+import {
+  DELAI_PREMIER_SIGNAL_MS, doitSignaler, idAppareil, libelleAppareil, parametresSignal,
+} from "../synchro-appareils";
+import { VERSION_APP } from "../version-app";
 import i18n from "../i18n";
 
 // État du mode hors ligne (PowerSync). No-op si PowerSync n'est pas configuré
@@ -22,6 +27,9 @@ import i18n from "../i18n";
 //   • etatSynchro : null, ou { type, fraiche, coupeDepuis } (etat-synchro.js) —
 //     jusqu'à quand les données de l'appareil sont sûres, et synchro coupée
 //     alors que le réseau est là (« panne »).
+// L'appareil signale aussi son état à la Direction (synchro-appareils.js),
+// par l'API et sans PowerSync : au plus toutes les 15 minutes quand il a du
+// réseau, et à chaque changement (panne, saisies en attente, rien à envoyer).
 // Le compte est aussi laissé au service worker, qui rappelle par une
 // notification, au retour du réseau, les saisies restées sur l'appareil
 // EduGest fermé (rappel-saisies.js) : d'où le recompte à la coupure du
@@ -60,12 +68,50 @@ export function usePowerSyncStatus() {
         suivi = { ...suite, uid, memorisee };
         const etat = calculerEtat({ suivi, enLigne, ouverte, maintenant });
         setEtatSynchro((prec) => (memesEtats(prec, etat) ? prec : etat));
+        return etat;
+      };
+
+      // Signal à la Direction : { uid, a (dernier réussi), signal, echecA, enCours }.
+      const ouvertA = Date.now();
+      const navigateur = libelleAppareil(navigator.userAgent);
+      const { ancien } = navigateurTropAncien();
+      let dernierSignal = { uid: null };
+      // Des saisies attendent leur envoi depuis (appli ouverte) : un envoi
+      // bloqué se voit même quand l'appareil est en ligne.
+      let attenteDepuis = null;
+
+      const signalerAppareil = (statut, etat, total) => {
+        const uid = lireProprietaire();
+        if (!uid || !etat) return;
+        const maintenant = Date.now();
+        if (dernierSignal.uid !== uid) { dernierSignal = { uid }; attenteDepuis = null; }
+        attenteDepuis = total > 0 ? (attenteDepuis ?? maintenant) : null;
+        if (dernierSignal.enCours) return;
+        const signal = {
+          etat: etat.type, enAttente: total, ancien, enLigne: navigator.onLine !== false,
+          pret: estAJour(statut) || etat.type === "panne" || maintenant - ouvertA >= DELAI_PREMIER_SIGNAL_MS,
+        };
+        if (!doitSignaler(dernierSignal, signal, maintenant)) return;
+        const parametres = parametresSignal({
+          appareil: idAppareil(), navigateur, ancien, version: VERSION_APP.court, etat: etat.type,
+          fraiche: suivi.fraiche, coupeDepuis: suivi.coupeDepuis, attenteDepuis, enAttente: total, maintenant,
+        });
+        dernierSignal = { ...dernierSignal, enCours: true };
+        const fin = (reussi) => {
+          if (dernierSignal.uid !== uid) return;
+          dernierSignal = reussi
+            ? { uid, a: Date.now(), signal }
+            : { uid, a: dernierSignal.a, signal: dernierSignal.signal, echecA: Date.now() };
+        };
+        import("../backend/synchro-appareils-supabase")
+          .then(({ signalerSynchro }) => signalerSynchro(parametres))
+          .then(() => fin(true), () => fin(false));
       };
 
       const rafraichir = async () => {
         if (!actif || !ps) return;
         const statut = ps.currentStatus;
-        suivreFraicheur(statut);
+        const etat = suivreFraicheur(statut);
         // hasSynced vaut undefined tant que la base locale s'ouvre : on
         // n'affiche rien plutôt qu'une fausse alerte.
         if (statut?.hasSynced === false) {
@@ -89,6 +135,7 @@ export function usePowerSyncStatus() {
           const total = (stats?.count || 0) + photos + deCote;
           if (!actif) return;
           setSyncPendantes(total);
+          signalerAppareil(statut, etat, total);
           suivreSaisiesEnAttente(total, {
             titre: i18n.t("auth.rappelSaisiesTitre", { count: total }),
             corps: i18n.t("auth.rappelSaisiesCorps"),
