@@ -14,7 +14,7 @@ Plus de Firebase ni de Vercel (cf. [retrait-firebase.md](retrait-firebase.md)).
   bout en bout en ligne ET hors ligne ([tests-e2e.md](tests-e2e.md)).
 - Déploiement uniquement depuis la CI : migrations puis front, puis
   vérification de `version.json` ([deploiement.md](deploiement.md)).
-- Surveillance de la synchro hors ligne toutes les 15 min, e-mail en cas
+- Surveillance de la synchro hors ligne toutes les 5 min, e-mail en cas
   d'alerte ([surveillance-synchro.md](surveillance-synchro.md)).
 - Écritures refusées par la base jamais silencieuses
   ([ecritures-sans-effet.md](ecritures-sans-effet.md)).

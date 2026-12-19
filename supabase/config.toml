@@ -17,3 +17,8 @@ verify_jwt = false
 # partagé (cf. la fonction).
 [functions.rappel-reinscriptions]
 verify_jwt = false
+
+# Surveillance de PowerSync : appelée par la base toutes les 5 minutes
+# (pg_cron), authentifiée par un jeton que la base tire elle-même.
+[functions.surveillance-synchro]
+verify_jwt = false

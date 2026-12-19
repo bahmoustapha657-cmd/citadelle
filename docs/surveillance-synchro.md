@@ -1,9 +1,25 @@
 # Surveillance de la synchro hors ligne (PowerSync)
 
-Le workflow **Surveillance synchro** vérifie toutes les 15 minutes, en
-lecture seule, que PowerSync lit bien la base de production et qu'il répond
-aux appareils. Tant que tout va
-bien, il est silencieux. S'il échoue, GitHub vous envoie un **e-mail**.
+La base contrôle **toutes les 5 minutes** que PowerSync la lit bien et qu'il
+répond aux appareils. Tant que tout va bien, rien ne se passe. Une panne vue à
+deux contrôles de suite (donc en 5 à 10 minutes environ) envoie un **e-mail**,
+rappelé toutes les 12 heures tant qu'elle dure, puis un autre quand tout est
+rentré dans l'ordre.
+
+Comment : `pg_cron` (tâche `surveillance-synchro`) appelle la fonction Edge
+`surveillance-synchro`, qui écrit son dernier contrôle dans la table
+`surveillance_synchro`. L'e-mail part de la boîte SMTP déjà utilisée pour les
+mots de passe oubliés, vers l'adresse du secret `SURVEILLANCE_EMAIL` (à défaut,
+cette même boîte). Les adresses sont posées par la CI à chaque déploiement :
+une base d'essai ne surveille rien.
+
+**Essayer l'e-mail :** Actions → « Surveillance synchro » → Run workflow, cocher
+« Envoyer aussi un e-mail d'essai ». À refaire après tout changement de boîte.
+
+**Second filet :** le workflow GitHub **Surveillance synchro** refait les mêmes
+contrôles et vérifie que la base tourne toujours. Réglé toutes les 15 minutes,
+il n'est lancé par GitHub que toutes les 3 à 7 heures, parfois plus d'un jour
+après : il ne suffit pas seul. S'il échoue, GitHub vous envoie un e-mail.
 
 À vérifier une fois : GitHub → Settings (de votre compte) → Notifications →
 **Actions** → « Notify me for failed workflows only », par e-mail.
@@ -17,6 +33,8 @@ bien, il est silencieux. S'il échoue, GitHub vous envoie un **e-mail**.
 | **Slot en état « lost » / « unreserved »** | la base abandonne le slot | réparer la connexion PUIS redéployer les Sync Rules |
 | **Aucun slot PowerSync** | règles jamais redéployées après une perte | redéployer les Sync Rules |
 | **PowerSync ne répond plus aux appareils** | forfait gratuit dépassé, service éteint faute de connexions, panne | rien d'urgent : EduGest est en synchronisation de secours (ci-dessous) ; dashboard PowerSync → Plan Usage et état de l'instance |
+| **La base ne contrôle plus PowerSync** (GitHub) | fonction Edge `surveillance-synchro` absente ou en échec | Supabase → Edge Functions → Logs ; la redéployer |
+| **L'alerte par e-mail ne part pas** (GitHub) | mot de passe d'application Gmail changé (secret `SMTP_PASS`) | reposer les secrets `SMTP_USER` / `SMTP_PASS` ; « mot de passe oublié » est touché aussi |
 | **Connexion à la base impossible** | le secret GitHub `SUPABASE_DB_URL` a un ancien mot de passe | mettre à jour le secret |
 
 ## Si PowerSync s'arrête : la synchronisation de secours
