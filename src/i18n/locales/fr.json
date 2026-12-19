@@ -95,6 +95,8 @@
     "momentDay": "le {{date}} à {{heure}}",
     "headerOfflineSince": "Mode hors ligne — dernières données reçues {{moment}}",
     "offlineDataAsOf": "Hors ligne — dernières données reçues {{moment}}. Vos saisies restent sur cet appareil et partiront au retour du réseau.",
+    "syncBackupTitle": "Synchronisation de secours",
+    "syncBackup": "EduGest lit vos données directement sur le serveur, environ chaque minute. Vos saisies partent normalement, et tout reste utilisable sans réseau.",
     "syncStalledTitle": "Synchronisation interrompue",
     "syncStalledSince": "Dernières données reçues {{moment}} : les saisies des autres postes n'arrivent plus sur cet appareil. Les vôtres y restent gardées et partiront dès que la synchronisation reprendra.",
     "syncStalled": "Les saisies des autres postes n'arrivent plus sur cet appareil. Les vôtres y restent gardées et partiront dès que la synchronisation reprendra.",

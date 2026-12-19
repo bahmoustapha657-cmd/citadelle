@@ -95,6 +95,8 @@
     "momentDay": "on {{date}} at {{heure}}",
     "headerOfflineSince": "Offline mode — latest data received {{moment}}",
     "offlineDataAsOf": "Offline — latest data received {{moment}}. Your entries stay on this device and will be sent when the network is back.",
+    "syncBackupTitle": "Backup sync",
+    "syncBackup": "EduGest is reading your data directly from the server, about every minute. Your entries are sent as usual, and everything still works offline.",
     "syncStalledTitle": "Sync interrupted",
     "syncStalledSince": "Latest data received {{moment}}: entries made on other devices no longer reach this one. Yours are kept on this device and will be sent as soon as sync resumes.",
     "syncStalled": "Entries made on other devices no longer reach this one. Yours are kept on this device and will be sent as soon as sync resumes.",

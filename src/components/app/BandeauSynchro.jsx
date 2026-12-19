@@ -1,10 +1,12 @@
 // ══════════════════════════════════════════════════════════════
-//  Bandeaux « synchro interrompue » et « navigateur trop ancien »
+//  Bandeaux « synchro interrompue », « synchro de secours » et « navigateur
+//  trop ancien »
 // ══════════════════════════════════════════════════════════════
 // Un appareil qui a du réseau mais ne reçoit plus rien montrait des données
 // de plus en plus anciennes sans le dire (etat-synchro.js). Ces bandeaux le
 // disent, avec l'heure des dernières données reçues, et rassurent sur les
-// saisies de l'utilisateur : elles restent sur l'appareil.
+// saisies de l'utilisateur : elles restent sur l'appareil. En secours
+// (mode-secours.js), les données arrivent : simple information.
 import { useMemo, useState } from "react";
 import { powerSyncConfigured } from "../../backend/powersync/tables";
 import { horsLigneAncien, navigateurTropAncien } from "../../etat-synchro";
@@ -26,11 +28,12 @@ export function BandeauSynchro({ etatSynchro, t }) {
   const nav = useMemo(() => (powerSyncConfigured ? navigateurTropAncien() : { ancien: false }), []);
   const [relance, setRelance] = useState(false);
   const enPanne = etatSynchro?.type === "panne";
+  const enSecours = etatSynchro?.type === "secours";
   const ancienHorsLigne = horsLigneAncien(etatSynchro);
   // Le conseil « navigateur trop ancien » vaut pour tout compte du personnel
   // ou enseignant (ces écrans-là seulement) : il s'affiche même si la synchro
   // n'a pas pu s'ouvrir — c'est justement le cas à expliquer.
-  if (!enPanne && !nav.ancien && !ancienHorsLigne) return null;
+  if (!enPanne && !enSecours && !nav.ancien && !ancienHorsLigne) return null;
 
   const reessayer = async () => {
     setRelance(true);
@@ -57,6 +60,14 @@ export function BandeauSynchro({ etatSynchro, t }) {
           <span style={{ fontSize: 15 }}>🧭</span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <strong>{t("auth.oldBrowserTitle")}</strong> — {texteNavigateur(nav, t)}
+          </span>
+        </div>
+      )}
+      {enSecours && (
+        <div role="status" data-testid="bandeau-secours" style={cadre("#eff6ff", "#bfdbfe", "#1e3a8a")}>
+          <span style={{ fontSize: 15 }}>🛟</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <strong>{t("auth.syncBackupTitle")}</strong> — {t("auth.syncBackup")}
           </span>
         </div>
       )}
