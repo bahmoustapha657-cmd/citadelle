@@ -21,6 +21,9 @@ export const INTERVALLE_SIGNAL_MS = 15 * 60_000;
 // Après un échec (réseau trop faible, session expirée), on attend avant de
 // retenter : jamais de rafale de requêtes sur un réseau qui peine.
 export const ATTENTE_APRES_ECHEC_MS = 5 * 60_000;
+// EduGest toujours pas rangé sur l'appareil d'un signal à l'autre, après ce
+// délai : ce n'est plus un premier téléchargement en cours.
+export const DELAI_APPLI_MS = 30 * 60_000;
 // Premier signal d'une ouverture : dès que les données sont à jour (ou la
 // panne constatée), au plus tard après ce délai — un appareil bloqué en plein
 // téléchargement (99 %) doit lui aussi se signaler.
@@ -145,6 +148,8 @@ export const versAppareil = (d) => ({
   vuLe: ms(d.vu_le),
   // null : appareil pas encore testé (version d'EduGest plus ancienne).
   controles: faitsDeLaBase(d.controles),
+  // Premier signal où EduGest n'était pas rangé, tant que ça dure.
+  appliAbsenteDepuis: ms(d.appli_absente_depuis),
 });
 
 // Ce qu'il faut vérifier sur un appareil, du plus grave au moins grave :
@@ -153,9 +158,10 @@ export const versAppareil = (d) => ({
 //             synchro en panne ; ce qu'elles contiennent n'est PAS au serveur ;
 //   panne   : réseau présent mais synchro coupée ;
 //   ancien  : navigateur qui ne peut pas tenir la synchro ;
-//   appli   : EduGest pas rangé sur l'appareil : il ne s'ouvre pas sans
-//             réseau (normal quelques minutes après une 1re connexion ;
-//             le signal suivant, 15 min plus tard, le corrige) ;
+//   appli   : EduGest toujours pas rangé sur l'appareil : il ne s'ouvre pas
+//             sans réseau. Compté entre deux signaux de l'appareil, pas
+//             jusqu'à maintenant : le premier signal part avant la fin du
+//             téléchargement, et un appareil vu une seule fois n'alerte pas ;
 //   iphone  : iPhone ouvert dans Safari, pas ajouté à l'écran d'accueil :
 //             Safari efface ses données après 7 jours sans visite ;
 //   espace  : moins de 50 Mo libres pour EduGest.
@@ -170,7 +176,9 @@ export function problemesAppareil(a, maintenant = Date.now(), delaiSaisies = DEL
   }
   if (a.etat === "panne") problemes.push({ type: "panne", depuis: a.panneDepuis || a.vuLe });
   if (a.ancien) problemes.push({ type: "ancien" });
-  if (a.controles?.appli === "non") problemes.push({ type: "appli" });
+  if (a.controles?.appli === "non" && a.appliAbsenteDepuis && a.vuLe - a.appliAbsenteDepuis >= DELAI_APPLI_MS) {
+    problemes.push({ type: "appli", depuis: a.appliAbsenteDepuis });
+  }
   if (a.controles?.iphone && !a.controles.installee) problemes.push({ type: "iphone" });
   if (Number.isFinite(a.controles?.libreMo) && a.controles.libreMo < LIBRE_GRAVE_MO) {
     problemes.push({ type: "espace", mo: a.controles.libreMo });

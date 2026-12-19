@@ -12,7 +12,8 @@
 //  · le test de l'appareil (migration 20261219084820) part avec le signal :
 //    la base ne garde que les clés connues, un signal sans test garde le
 //    dernier ; l'iPhone ouvert dans Safari et le téléphone plein sont « à
-//    vérifier » ;
+//    vérifier » ; EduGest pas encore rangé n'alerte que si ça dure (la base
+//    date le premier constat) ;
 //  · (variante hors ligne) l'appareil connecté se signale tout seul, avec
 //    son test.
 //
@@ -244,7 +245,32 @@ test("test de l'appareil : la base garde les clés connues, et le dernier test q
   expect(e4).toBeNull();
   const chef = await clientConnecte(CHEF_PRIMAIRE);
   const { data } = await chef.rpc("synchro_appareils_enseignants", { p_section: "primaire" });
-  expect(data.find((r) => r.appareil === appareilDe(PROF_PRIMAIRE))?.controles).toMatchObject({ appli: "non", libre_mo: 900 });
+  const deProf = data.find((r) => r.appareil === appareilDe(PROF_PRIMAIRE));
+  expect(deProf?.controles).toMatchObject({ appli: "non", libre_mo: 900 });
+  // EduGest pas rangé : la base date le premier « non »…
+  expect(deProf.appli_absente_depuis).not.toBeNull();
+});
+
+test("EduGest pas rangé : premier constat daté par la base, gardé tant que ça dure, effacé au premier « ok »", async () => {
+  const admin = clientAdmin();
+  const appareil = appareilDe(PROF_PRIMAIRE);
+  const prof = await clientConnecte(PROF_PRIMAIRE);
+  const signaler = async (appli) => {
+    const { error } = await prof.rpc("synchro_signaler", signal({
+      p_appareil: appareil, p_age_s: 60, ...(appli ? { p_controles: { appli } } : {}),
+    }));
+    expect(error).toBeNull();
+    return (await lireAppareil(appareil)).appli_absente_depuis;
+  };
+  const hier = new Date(Date.now() - JOUR * 1000).toISOString();
+  const { error } = await admin.from("synchro_appareils").update({ appli_absente_depuis: hier }).eq("appareil", appareil);
+  expect(error).toBeNull();
+  for (const appli of ["non", "inconnu", null]) {
+    expect(new Date(await signaler(appli)).getTime()).toBe(new Date(hier).getTime());
+  }
+  expect(await signaler("ok")).toBeNull();
+  const depuis = new Date(await signaler("non")).getTime();
+  expect(Math.abs(Date.now() - depuis)).toBeLessThan(5 * 60_000);
 });
 
 test("Comptes & Postes → Appareils : l'iPhone ouvert dans Safari et le téléphone plein sont à vérifier", async ({ page }) => {

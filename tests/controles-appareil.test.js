@@ -5,7 +5,7 @@ import {
   LIBRE_FAIBLE_MO, LIBRE_GRAVE_MO, estIphone, faitsDeLaBase, lignesControles, parametreControles,
   sonderAppareil, texteControle, verdictControles,
 } from "../src/controles-appareil.js";
-import { classerAppareils, parametresSignal, problemesAppareil, versAppareil } from "../src/synchro-appareils.js";
+import { DELAI_APPLI_MS, classerAppareils, parametresSignal, problemesAppareil, versAppareil } from "../src/synchro-appareils.js";
 
 const MO = 1024 * 1024;
 const UA_ANDROID = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
@@ -170,8 +170,6 @@ test("Direction : iPhone dans Safari et téléphone plein sont à vérifier ; l'
   const plein = ligne("plein", { appli: "ok", stockage: "ok", libre_mo: 12, iphone: false, installee: true });
   const accueil = ligne("accueil", { appli: "ok", stockage: "ok", libre_mo: 900, iphone: true, installee: true });
   const ancien = ligne("ancien", {});
-  const nonRange = ligne("nonRange", { appli: "non", stockage: "ok", libre_mo: 900, iphone: false, installee: true });
-  assert.deepEqual(problemesAppareil(nonRange), [{ type: "appli" }]);
   assert.deepEqual(problemesAppareil(iphone), [{ type: "iphone" }]);
   assert.deepEqual(problemesAppareil(plein), [{ type: "espace", mo: 12 }]);
   assert.deepEqual(problemesAppareil(accueil), []);
@@ -179,6 +177,25 @@ test("Direction : iPhone dans Safari et téléphone plein sont à vérifier ; l'
   assert.deepEqual(problemesAppareil(ancien), []);
   const classes = classerAppareils([accueil, ancien, plein, iphone], 1_000_000);
   assert.deepEqual(classes.slice(0, 2).map((a) => a._id).sort(), ["iphone", "plein"]);
+});
+
+test("EduGest pas rangé : la Direction n'est alertée que si ça dure d'un signal à l'autre", () => {
+  const vuLe = Date.parse("2026-12-19T08:00:00Z");
+  const appareil = (depuisMs, appli = "non") => versAppareil({
+    id: "a", compte_id: "c", appareil: "a", vu_le: new Date(vuLe).toISOString(),
+    controles: { appli, stockage: "ok", libre_mo: 900, iphone: false, installee: true },
+    appli_absente_depuis: depuisMs === null ? null : new Date(vuLe - depuisMs).toISOString(),
+  });
+  // Premier signal, téléchargement en cours : rien, même relu des jours après.
+  assert.deepEqual(problemesAppareil(appareil(0), vuLe), []);
+  assert.deepEqual(problemesAppareil(appareil(0), vuLe + 10 * 86400_000), []);
+  assert.deepEqual(problemesAppareil(appareil(DELAI_APPLI_MS - 1000), vuLe), []);
+  // Toujours « non » une demi-heure (ou un jour) plus tard : à vérifier.
+  assert.deepEqual(problemesAppareil(appareil(DELAI_APPLI_MS), vuLe), [{ type: "appli", depuis: vuLe - DELAI_APPLI_MS }]);
+  assert.deepEqual(problemesAppareil(appareil(86400_000), vuLe), [{ type: "appli", depuis: vuLe - 86400_000 }]);
+  // Rangé depuis, ou mesure impossible : rien.
+  assert.deepEqual(problemesAppareil(appareil(null, "ok"), vuLe), []);
+  assert.deepEqual(problemesAppareil(appareil(86400_000, "inconnu"), vuLe), []);
 });
 
 const lireJson = (langue) => JSON.parse(readFileSync(new URL(`../src/i18n/locales/${langue}.json`, import.meta.url), "utf8"));
@@ -201,6 +218,7 @@ test("chaque ligne du test a son texte, dans les trois langues, avec ses variabl
     for (const n of ["ok", "faible", "grave"]) assert.match(a.ctrl.espace[n], /\{\{mo\}\}/, `${langue} espace.${n}`);
     for (const v of ["pret", "attention", "grave"]) assert.ok(a.verdict[v], `${langue} verdict.${v}`);
     assert.match(a.probEspace, /\{\{mo\}\}/);
+    assert.match(a.probAppli, /\{\{moment\}\}/);
     assert.match(a.testARegler, /\{\{n\}\}/);
     for (const k of ["etatAppli", "probAppli", "probAppliConseil", "etatIphone", "etatEspace", "probIphone", "probIphoneConseil", "probEspaceConseil", "colTest", "testAucun", "testPret", "cetAppareil", "cetAppareilTitre", "testEnCours", "testEnvoye", "refaireTest"]) {
       assert.ok(a[k], `${langue} ${k}`);

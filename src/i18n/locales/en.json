@@ -4230,8 +4230,8 @@
         }
       },
       "etatAppli": "Won't open offline",
-      "probAppli": "EduGest does not open offline on this device yet",
-      "probAppliConseil": "Normal for a few minutes after a first sign-in. Otherwise, have EduGest kept open a few minutes with a network, then checked in the menu under “📶 This device”.",
+      "probAppli": "EduGest still does not open offline on this device (seen since: {{moment}})",
+      "probAppliConseil": "Its download could not finish. Have EduGest kept open a few minutes with a good network, then checked in the menu under “📶 This device”.",
       "etatIphone": "iPhone not on home screen",
       "etatEspace": "Out of space",
       "probIphone": "iPhone opened in Safari, not added to the home screen",

@@ -29,6 +29,15 @@ alter table public.synchro_appareils
 comment on column public.synchro_appareils.controles is
   'Dernier test de l''appareil (src/controles-appareil.js) : appli, stockage, notifications (ok|non|inconnu), libre_mo, iphone, installee. {} : pas encore testé.';
 
+-- Un appareil qui vient de se connecter n'a pas fini de ranger EduGest : son
+-- premier signal dit toujours « non ». La base date le premier « non » (horloge
+-- du serveur) et l'efface au premier « ok » ; l'écran n'alerte que si ça dure.
+alter table public.synchro_appareils
+  add column if not exists appli_absente_depuis timestamptz;
+
+comment on column public.synchro_appareils.appli_absente_depuis is
+  'Premier signal où EduGest n''était pas rangé sur l''appareil (controles.appli = non), tant que ça dure. NULL : rangé, ou pas testé.';
+
 -- Nouvelle signature (p_controles en plus) : l'ancienne est retirée pour
 -- qu'un appel nommé ne trouve qu'une seule fonction.
 drop function if exists public.synchro_signaler(text, text, boolean, text, integer, integer, integer, integer, text);
@@ -79,7 +88,8 @@ begin
 
   insert into synchro_appareils (
     ecole_id, compte_id, appareil, navigateur, navigateur_ancien, version,
-    derniere_synchro, panne_depuis, attente_depuis, en_attente, etat, vu_le, controles
+    derniere_synchro, panne_depuis, attente_depuis, en_attente, etat, vu_le, controles,
+    appli_absente_depuis
   ) values (
     c.ecole_id, c.id, p_appareil,
     left(btrim(coalesce(p_navigateur, '')), 80),
@@ -94,7 +104,8 @@ begin
     least(greatest(coalesce(p_en_attente, 0), 0), 1000000),
     case when p_etat in ('ok', 'panne', 'hors_ligne') then p_etat else 'ok' end,
     now(),
-    coalesce(v_controles, '{}'::jsonb)
+    coalesce(v_controles, '{}'::jsonb),
+    case when v_controles->>'appli' = 'non' then now() end
   )
   on conflict (compte_id, appareil) do update set
     navigateur = excluded.navigateur,
@@ -107,7 +118,12 @@ begin
     etat = excluded.etat,
     vu_le = excluded.vu_le,
     -- Signal sans test (front plus ancien, test pas fini) : on garde le dernier.
-    controles = case when v_controles is null then synchro_appareils.controles else excluded.controles end;
+    controles = case when v_controles is null then synchro_appareils.controles else excluded.controles end,
+    -- « inconnu » ou pas de test : la date ne bouge pas.
+    appli_absente_depuis = case v_controles->>'appli'
+      when 'non' then coalesce(synchro_appareils.appli_absente_depuis, excluded.appli_absente_depuis)
+      when 'ok' then null
+      else synchro_appareils.appli_absente_depuis end;
 
   delete from synchro_appareils
   where id in (
@@ -129,14 +145,16 @@ create function public.synchro_appareils_enseignants(p_section public.section_sc
 returns table (
   id uuid, compte_id uuid, nom text, libelle text, appareil text, navigateur text,
   navigateur_ancien boolean, version text, derniere_synchro timestamptz, panne_depuis timestamptz,
-  attente_depuis timestamptz, en_attente integer, etat text, vu_le timestamptz, controles jsonb
+  attente_depuis timestamptz, en_attente integer, etat text, vu_le timestamptz, controles jsonb,
+  appli_absente_depuis timestamptz
 )
     language sql stable security definer
     set search_path to 'public'
     as $$
   select s.id, s.compte_id, coalesce(nullif(btrim(c.nom), ''), c.login), coalesce(c.label, ''),
          s.appareil, s.navigateur, s.navigateur_ancien, s.version, s.derniere_synchro, s.panne_depuis,
-         s.attente_depuis, s.en_attente, s.etat, s.vu_le, s.controles
+         s.attente_depuis, s.en_attente, s.etat, s.vu_le, s.controles,
+         s.appli_absente_depuis
   from synchro_appareils s
   join comptes c on c.id = s.compte_id
   where s.ecole_id = (select auth_ecole_id())

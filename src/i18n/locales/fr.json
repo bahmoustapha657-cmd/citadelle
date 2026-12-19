@@ -4230,8 +4230,8 @@
         }
       },
       "etatAppli": "Ne s'ouvre pas sans réseau",
-      "probAppli": "EduGest ne s'ouvre pas encore sans réseau sur cet appareil",
-      "probAppliConseil": "Normal quelques minutes après une première connexion. Sinon, faites ouvrir EduGest quelques minutes avec du réseau, puis vérifier dans le menu « 📶 Cet appareil ».",
+      "probAppli": "EduGest ne s'ouvre toujours pas sans réseau sur cet appareil (constaté depuis : {{moment}})",
+      "probAppliConseil": "Son téléchargement n'a pas pu se terminer. Faites garder EduGest ouvert quelques minutes avec un bon réseau, puis vérifier dans le menu « 📶 Cet appareil ».",
       "etatIphone": "iPhone hors écran d'accueil",
       "etatEspace": "Plus de place",
       "probIphone": "iPhone ouvert dans Safari, pas ajouté à l'écran d'accueil",

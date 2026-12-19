@@ -61,7 +61,7 @@ export function AppareilsOnglet({ appareils = [], chargement, erreur, maintenant
       conseil: t("appareilsSynchro.probPanneConseil"),
     };
     if (p.type === "appli") return {
-      titre: t("appareilsSynchro.probAppli"),
+      titre: t("appareilsSynchro.probAppli", { moment: moment(p.depuis) }),
       conseil: t("appareilsSynchro.probAppliConseil"),
     };
     if (p.type === "iphone") return {
