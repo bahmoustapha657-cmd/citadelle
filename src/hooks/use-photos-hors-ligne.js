@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { powerSyncConfigured } from "../backend/powersync/tables";
 import { envoyerPhotosEleves } from "../storageUtils";
 import { prechargerPhotos } from "../photos-hors-ligne";
+import { ROLE_ETAT } from "../session-etat";
 
 // Toutes les 2 minutes, au retour du réseau et peu après l'ouverture :
 //   1. envoi des photos d'élèves prises hors ligne (ou sur réseau trop lent) ;
@@ -28,7 +29,7 @@ async function photosDuMiroir() {
 
 export function usePhotosHorsLigne(utilisateur) {
   const schoolId = utilisateur?.schoolId || null;
-  const concerne = !!schoolId &&!["parent", "superadmin"].includes(utilisateur?.role);
+  const concerne = !!schoolId && !["parent", "superadmin", ROLE_ETAT].includes(utilisateur?.role);
 
   useEffect(() => {
     if (!concerne) return undefined;

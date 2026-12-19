@@ -1,8 +1,9 @@
 import { useChangerMdp } from "./changer-mdp/use-changer-mdp";
 import * as s from "./changer-mdp/changer-mdp-styles";
+import { estAgentEtat } from "../session-etat";
 
 function ChangerMotDePasseModal({ utilisateur, onDone }) {
-  const { mdp1, setMdp1, mdp2, setMdp2, err, ok, busy, soumettre } = useChangerMdp({ onDone });
+  const { mdp1, setMdp1, mdp2, setMdp2, err, ok, busy, soumettre } = useChangerMdp({ onDone, agentEtat: estAgentEtat(utilisateur) });
 
   return (
     <div style={s.overlay}>

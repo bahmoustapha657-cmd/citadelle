@@ -26,6 +26,7 @@ import { estEspaceEnseignant, premierModuleEspaceEnseignant } from "./espace-ens
 import { PAGE_MES_CLASSES } from "./components/mes-classes/mes-classes";
 import { prendreDestination } from "./components/app/destination-espace";
 import { reglagesComptableOuverts } from "./components/parametres/reglages-comptable";
+import { estAgentEtat, sansEcole } from "./session-etat";
 
 export default function App() {
   const { t } = useTranslation();
@@ -67,7 +68,7 @@ export default function App() {
     msgsNonLus, totalElevesActifs, notifListe, notifNonLues, marquerNotifLues,
   } = useSchoolData({ schoolId, utilisateur });
 
-  const schoolInfo = (!schoolId || schoolId === "superadmin") ? SCHOOL_INFO_DEFAUT : schoolInfoState;
+  const schoolInfo = sansEcole(schoolId) ? SCHOOL_INFO_DEFAUT : schoolInfoState;
   const moisAnnee = calcMoisAnnee(schoolInfo.moisDebut || "Octobre");
   // Calendrier des notes : le mois tiré de la date de saisie d'une ancienne
   // note (sans mois) doit tomber dans sa période — cf. moisDeNote. Réglé dès
@@ -122,7 +123,8 @@ export default function App() {
   // section que l'école n'a pas (Secondaire sans collège ni lycée) est écarté
   // comme dans la sidebar.
   useEffect(() => {
-    if (!utilisateur) return;
+    // Un agent de l'État n'a qu'un écran, hors des modules (AuthGate).
+    if (!utilisateur || estAgentEtat(utilisateur)) return;
     // La messagerie n'est pas un module de poste : ouverte à tout compte du
     // périmètre (personnel), hors carte de permissions.
     if (page === MODULE_MESSAGERIE.id && messagerieOuverteA(utilisateur)) return;
@@ -174,7 +176,8 @@ export default function App() {
   });
   // Bouton « Espace » des comptes reliés (enseignant + parent + personnel).
   // iPhone : installer EduGest sur l'écran d'accueil pour recevoir les appels.
-  const espaces = <><EspacesUtilisateur utilisateur={utilisateur} schoolInfo={schoolInfo} />{utilisateur && <InvitationInstallationIphone />}</>;
+  // Un agent de l'État n'a ni espaces reliés, ni appels.
+  const espaces = estAgentEtat(utilisateur) ? null : <><EspacesUtilisateur utilisateur={utilisateur} schoolInfo={schoolInfo} />{utilisateur && <InvitationInstallationIphone />}</>;
   if (ecranAuth) return <>{ecranAuth}{espaces}</>;
 
   const { modulesVisibles, permissions, roleEffectif, estAdmin, readOnly, abonnementExpire, couleur2, utilisateurLabel } =

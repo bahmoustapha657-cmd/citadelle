@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { SchoolContext } from "../../contexts/SchoolContext";
 import { GlobalStyles } from "../../styles";
 import {
-  ChangerMotDePasseModal, MessagesEcole, PortailEnseignant, PortailParent,
+  ChangerMotDePasseModal, MessagesEcole, PortailEnseignant, PortailParent, TableauBordEtat,
 } from "./lazy-pages";
 import { FullScreenFallback } from "./fallbacks";
 import { PreAuthScreens } from "./auth-gate/PreAuthScreens";
 import ToastContainerView from "../ToastContainer";
+import { estAgentEtat } from "../../session-etat";
 
 // Écrans affichés avant le shell principal : pages produit (landing/démo),
 // portail public, connexion (dans PreAuthScreens), changement de mot de passe
@@ -57,6 +58,17 @@ export function AuthGate({
       </Suspense>
       <ToastContainerView toasts={toasts} />
     </SchoolContext.Provider>
+  );
+
+  // Agent de l'État : le tableau de bord de son territoire, et rien d'autre.
+  if (estAgentEtat(utilisateur)) return (
+    <>
+      <GlobalStyles />
+      <Suspense fallback={<FullScreenFallback />}>
+        <TableauBordEtat utilisateur={utilisateur} deconnecter={deconnecter} />
+      </Suspense>
+      <ToastContainerView toasts={toasts} />
+    </>
   );
 
   return null;

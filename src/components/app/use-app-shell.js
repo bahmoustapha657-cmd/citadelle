@@ -5,6 +5,7 @@ import { getPrimaryModuleForCompte } from "../../../shared/postes-config.js";
 import { computePlanInfo } from "./app-shell-plan";
 import { EVENEMENT_ECRITURE_REFUSEE, messageRefus } from "../../backend/ecritures-refusees";
 import { definirAuteurJournal } from "../../backend/refus-ecriture";
+import { estAgentEtat } from "../../session-etat";
 import {
   envoyerPushApi,
   logActionDoc,
@@ -105,6 +106,8 @@ export function useAppShell({
     setUtilisateur(c);
     // Module d'atterrissage : permissions du poste d'abord, repli rôle legacy.
     setPage(getPrimaryModuleForCompte(c, schoolInfo) || getPrimaryModuleForRole(c.role, schoolInfo));
+    // Agent de l'État : pas d'école, donc ni journal ni notifications.
+    if (estAgentEtat(c)) return;
     const labelConnexion = c.posteLabel || getRoleLabelForSchool(c.role, schoolInfo) || c.label || c.role;
     logAction("Connexion", `${c.nom} (${labelConnexion})`, c.nom);
     const schoolIdEffectif = sid || localStorage.getItem("LC_schoolId");
