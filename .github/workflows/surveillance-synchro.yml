@@ -7,6 +7,11 @@ name: Surveillance synchro
 # s'est écoulé à peine plus d'une heure entre la déconnexion et la perte du
 # slot — d'où une vérification toutes les 15 minutes plutôt que par jour.
 #
+# Vérifie aussi que le service répond aux appareils : forfait gratuit dépassé
+# ou service éteint, la base n'en saurait rien. EduGest passe alors tout seul
+# en « synchronisation de secours » (src/mode-secours.js) : l'alerte sert à
+# remettre PowerSync en route, rien n'est bloqué dans les écoles.
+#
 # LECTURE SEULE. Un run en échec = GitHub envoie un e-mail (réglages de
 # notification Actions du compte). Procédure : docs/surveillance-synchro.md.
 
@@ -29,10 +34,42 @@ jobs:
     timeout-minutes: 5
 
     steps:
+      # Adresse publique du service, celle du build de production.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .env.supabase
+          sparse-checkout-cone-mode: false
+
+      # Demande de synchro SANS jeton : un service en marche la refuse (401).
+      # Toute autre réponse, trois fois de suite : il ne sert plus personne.
+      - name: PowerSync répond-il aux appareils ?
+        run: |
+          url=$(sed -n 's/^VITE_POWERSYNC_URL=//p' .env.supabase | tr -d '"\r ')
+          if [ -z "$url" ]; then
+            echo "::error::VITE_POWERSYNC_URL introuvable dans .env.supabase."
+            exit 1
+          fi
+          for essai in 1 2 3; do
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST \
+              -H 'content-type: application/json' -d '{}' "$url/sync/stream" || true)
+            if [ "$code" = "401" ]; then
+              echo "### ✅ PowerSync répond aux appareils" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Essai $essai : réponse $code"
+            [ "$essai" = "3" ] || sleep 20
+          done
+          probleme="PowerSync ne répond plus aux appareils (réponse $code) : service éteint ou forfait dépassé ? Les écoles sont en synchronisation de secours."
+          echo "::error::$probleme Voir docs/surveillance-synchro.md."
+          echo "### ❌ $probleme" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
       - name: Client psql
+        if: ${{ !cancelled() }}
         run: command -v psql || (sudo apt-get update -q && sudo apt-get install -yq postgresql-client)
 
       - name: PowerSync lit-il la base ?
+        if: ${{ !cancelled() }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           # Alerte bien avant la limite de 512 Mo.

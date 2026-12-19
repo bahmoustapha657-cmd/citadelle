@@ -19,6 +19,7 @@ production : `e2e/donnees.js` refuse toute autre base que `127.0.0.1` /
 | **Suppression d'une fiche** (comptable) | élève avec encaissement : refus, départ proposé (fiche ouverte en « Transféré ») ; fiche sans argent : confirmation qui annonce les notes effacées, puis disparition | refus de la base (comptable ET service_role, hint `eleve_avec_encaissements`), journal de caisse intact ; fiche sans argent bien supprimée |
 | **Calendrier** : évaluation programmée par la direction | bandeau défilant chez la direction, puis dans le portail du parent (détail et consignes) | destinataires et dates enregistrés ; direction, comptable et parent ne reçoivent que ce qui leur est adressé ; table fermée sans le module Calendrier |
 | **Hors ligne** (variante PowerSync seulement) : réseau coupé pendant une saisie | note gardée à l'écran | rien en base pendant la coupure ; la note arrive au retour du réseau, une seule fois |
+| **Service de synchro arrêté** (variante PowerSync seulement), puis relancé | bandeau « Synchronisation de secours » ; élève et note d'un autre poste reçues, gardées sans réseau ; appareil neuf rempli ; bandeau parti au retour du service | note saisie pendant la panne arrivée une seule fois |
 
 Pourquoi vérifier la base : plusieurs écritures de l'app annoncent le succès
 avant la réponse du serveur (mode hors ligne), et une écriture refusée par la

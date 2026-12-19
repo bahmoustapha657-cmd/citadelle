@@ -21,6 +21,7 @@ import { resolveCollection } from "./collection-map";
 import { construirePatch } from "./realtime-patch";
 import { resoudreEcoleId } from "./data-supabase";
 import { estCouvertHorsLigne, powerSyncConfigured } from "./powersync/tables";
+import { declarerAffichees } from "../mode-secours";
 
 // Colonne qui porte l'école, quand ce n'est pas `ecole_id`. La table `ecoles`
 // n'en a pas : la ligne EST l'école, on filtre donc sur sa clé primaire.
@@ -126,14 +127,17 @@ export function subscribeCollection(schoolCode, nomCollection, options, onChange
 // livrées par la synchro ou écriture locale) ; `rappel` est appelé sans
 // argument. Le moteur n'est chargé qu'en `import()`, et seulement si PowerSync
 // est configuré. Renvoie la fonction de désabonnement, appelable aussitôt.
+// Les tables écoutées sont déclarées à l'écran : si le service de synchro
+// s'arrête, ce sont elles qu'on relit le plus souvent (mode-secours.js).
 export function ecouterMiroir(tables, rappel) {
   if (!powerSyncConfigured || typeof rappel !== "function") return () => {};
   let arreter = null;
   let annule = false;
+  const retirer = declarerAffichees(tables);
   import("./powersync/client").then(({ ecouterTables }) => {
     if (!annule) arreter = ecouterTables(tables, rappel);
   }).catch(() => {});
-  return () => { annule = true; arreter?.(); };
+  return () => { annule = true; retirer(); arreter?.(); };
 }
 
 // S'abonne aux changements BRUTS d'une table, hors mapping des collections :

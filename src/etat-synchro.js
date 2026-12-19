@@ -38,10 +38,11 @@ export const estAJour = (statut) => !!statut?.connected
 // données étaient à jour ; coupeDepuis = début de la coupure en cours alors
 // que le réseau est là (null sinon).
 // `ouverte` : une synchro est ouverte pour un compte (jamais pour un parent).
-export function avancerSuivi(suivi = {}, { statut, enLigne, ouverte, maintenant = Date.now() } = {}) {
+// `tourA` : dernier passage complet du mode secours (mode-secours.js).
+export function avancerSuivi(suivi = {}, { statut, enLigne, ouverte, tourA = null, maintenant = Date.now() } = {}) {
   // `lastSyncedAt` (gardé par PowerSync dans la base locale) peut être plus
-  // récent que notre mémo : le plus récent des deux fait foi.
-  const fraiche = Math.max(suivi.fraiche || 0, horodatage(statut?.lastSyncedAt) || 0) || null;
+  // récent que notre mémo : le plus récent fait foi.
+  const fraiche = Math.max(suivi.fraiche || 0, horodatage(statut?.lastSyncedAt) || 0, tourA || 0) || null;
   if (!ouverte) return { fraiche, coupeDepuis: null };
   // Flux ouvert : pas de panne, même pendant un long rattrapage après
   // plusieurs jours hors ligne ; les données ne sont fraîches qu'une fois
@@ -55,12 +56,23 @@ export function avancerSuivi(suivi = {}, { statut, enLigne, ouverte, maintenant 
 // Ce que l'écran doit montrer.
 //   inactive  : aucune synchro ouverte (parent, déconnecté) — rien ;
 //   hors_ligne: pas de réseau — l'en-tête dit jusqu'à quand les données sont sûres ;
+//   secours   : service de synchro arrêté, mais les données arrivent du
+//               serveur (mode-secours.js) — bandeau discret ;
 //   panne     : réseau présent, synchro coupée depuis DELAI_PANNE_MS — bandeau ;
 //   ok        : rien à signaler.
-export function etatSynchro({ suivi = {}, enLigne, ouverte, maintenant = Date.now(), delaiPanne = DELAI_PANNE_MS } = {}) {
+// `secours` : état du mode secours { actif, reussiA }. Il ne compte que si une
+// lecture du serveur a réussi récemment : sinon, c'est bien une panne.
+export const SECOURS_VALIDE_MS = 10 * 60_000;
+
+export function etatSynchro({
+  suivi = {}, enLigne, ouverte, maintenant = Date.now(), delaiPanne = DELAI_PANNE_MS, secours = null,
+} = {}) {
   const fraiche = suivi.fraiche || null;
   if (!ouverte) return { type: "inactive", fraiche };
   if (!enLigne) return { type: "hors_ligne", fraiche };
+  if (secours?.actif && secours.reussiA && maintenant - secours.reussiA < SECOURS_VALIDE_MS) {
+    return { type: "secours", fraiche };
+  }
   if (suivi.coupeDepuis != null && maintenant - suivi.coupeDepuis >= delaiPanne) {
     return { type: "panne", fraiche, coupeDepuis: suivi.coupeDepuis };
   }
@@ -75,7 +87,7 @@ export const ANCIENNETE_SIGNALEE_MS = 60 * 60_000;
 export const horsLigneAncien = (etat, maintenant = Date.now(), seuil = ANCIENNETE_SIGNALEE_MS) =>
   etat?.type === "hors_ligne" && !!etat.fraiche && maintenant - etat.fraiche >= seuil;
 
-export const memesEtats =(a, b) => a === b || (!!a && !!b
+export const memesEtats = (a, b) => a === b || (!!a && !!b
   && a.type === b.type && a.fraiche === b.fraiche && a.coupeDepuis === b.coupeDepuis);
 
 // ── Mémo de la fraîcheur (un par compte : une base locale par compte) ────────

@@ -11,6 +11,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { AppSchema } from "../src/backend/powersync/schema.js";
+import { changerSecours } from "../src/mode-secours.js";
 
 const sqlite = await import("node:sqlite").catch(() => null);
 const ignore = typeof mock.module !== "function"
@@ -57,6 +58,18 @@ async function monterMiroir() {
       }),
     },
   });
+  // Mode secours : ce que le serveur déposerait dans le miroir.
+  const demandees = [];
+  mock.module(url("../src/backend/powersync/secours.js"), {
+    namedExports: {
+      lireMaintenant: async (table) => {
+        demandees.push(table);
+        if (table !== "notes") return false;
+        db.prepare("INSERT INTO notes (id, ecole_id, section, annee, periode) VALUES ('s1', ?, 'lycee', ?, 'S1')").run(ECOLE.id, ANNEE);
+        return true;
+      },
+    },
+  });
   // ecoleIdFromCode met l'uuid en cache dans localStorage.
   const stock = new Map();
   Object.defineProperty(globalThis, "localStorage", {
@@ -85,11 +98,11 @@ async function monterMiroir() {
   });
   inserer("appreciations", [app("a1", "T1", ANNEE), app("a2", "T2", ANNEE), app("a3", "T1", "2026-2027")]);
 
-  return import("../src/backend/data-supabase.js");
+  return { ...(await import("../src/backend/data-supabase.js")), demandees };
 }
 
 test("module École hors ligne : les notes chargées en deux temps n'arrivent qu'une fois", { skip: ignore }, async (t) => {
-  const { chargerCollection } = await monterMiroir();
+  const { chargerCollection, demandees } = await monterMiroir();
 
   await t.test("notes : période affichée d'abord, le reste ensuite, sans recouvrement", async () => {
     // Les deux appels exacts de useFirestore quand periodePrioritaire = T1.
@@ -117,5 +130,20 @@ test("module École hors ligne : les notes chargées en deux temps n'arrivent qu
     assert.ok(lues.items.every((a) => a.annee === ANNEE), "l'année remonte du miroir");
     const t1 = await chargerCollection(ECOLE.code, "appreciationsPrimaire", { annee: ANNEE, periode: "T1" });
     assert.deepEqual(t1.items.map((a) => a._id), ["a1"]);
+  });
+
+  await t.test("service de synchro arrêté : une liste vide est lue sur le serveur, les autres non", async () => {
+    const lycee = () => chargerCollection(ECOLE.code, "notesLycee", { annee: ANNEE });
+    assert.deepEqual((await lycee()).items, []);
+    assert.deepEqual(demandees, [], "rien hors du mode secours");
+    changerSecours(true);
+    try {
+      assert.equal((await chargerCollection(ECOLE.code, "notesPrimaire", { annee: ANNEE })).items.length, 6);
+      assert.deepEqual(demandees, []);
+      assert.deepEqual((await lycee()).items.map((n) => n._id), ["s1"]);
+      assert.deepEqual(demandees, ["notes"]);
+    } finally {
+      changerSecours(false);
+    }
   });
 });

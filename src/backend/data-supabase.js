@@ -20,6 +20,7 @@ import { estCouvertHorsLigne, powerSyncConfigured } from "./powersync/tables";
 import { ANNEE_TABLES, PERIODE_TABLES, TABLES_ANNEE_EN_COURS, trancheDansLeMiroir } from "./filtres-lecture";
 import { exigerEffet } from "./ecritures-refusees";
 import { fusionnerJsonb, operationsChamps } from "./fusion-jsonb";
+import { secoursActif } from "../mode-secours";
 import { SELECT_PAIEMENTS_ELEVE, elevePaiementsDepuisLigne } from "../ecartes-non-reinscrits.js";
 
 let localDataPromise = null;
@@ -152,7 +153,15 @@ export async function chargerCollection(schoolCode, nomCollection, { annee, peri
   if (!reseau && horsLigne(map.table) && await anneesDansLeMiroir(map.table, ecoleId, [annee])) {
     try {
       const { lireLocal } = await localData();
-      const rows = await lireLocal(map.table, { ecoleId, section: map.section, annee, periode, saufPeriode, saufPeriodes });
+      const lire = () => lireLocal(map.table, { ecoleId, section: map.section, annee, periode, saufPeriode, saufPeriodes });
+      let rows = await lire();
+      // Service de synchro arrêté (mode-secours.js) : une liste vide peut
+      // n'être que pas encore arrivée — la table est lue sur le serveur,
+      // déposée dans le miroir, et relue. Sinon, elle s'y met à jour seule.
+      if (!rows.length && secoursActif()) {
+        const { lireMaintenant } = await import("./powersync/secours");
+        if (await lireMaintenant(map.table)) rows = await lire();
+      }
       return { items: rows.map((r) => transformRow(map.table, r)) };
     } catch (err) {
       console.warn(`[powersync] lecture locale ${nomCollection} (${map.table}):`, err?.message || err);

@@ -1,7 +1,8 @@
 # Surveillance de la synchro hors ligne (PowerSync)
 
 Le workflow **Surveillance synchro** vérifie toutes les 15 minutes, en
-lecture seule, que PowerSync lit bien la base de production. Tant que tout va
+lecture seule, que PowerSync lit bien la base de production et qu'il répond
+aux appareils. Tant que tout va
 bien, il est silencieux. S'il échoue, GitHub vous envoie un **e-mail**.
 
 À vérifier une fois : GitHub → Settings (de votre compte) → Notifications →
@@ -15,7 +16,41 @@ bien, il est silencieux. S'il échoue, GitHub vous envoie un **e-mail**.
 | **PowerSync prend du retard : N Mo** | PowerSync ralenti ou bloqué | dashboard PowerSync → Issues / Logs ; à 512 Mo le slot est perdu |
 | **Slot en état « lost » / « unreserved »** | la base abandonne le slot | réparer la connexion PUIS redéployer les Sync Rules |
 | **Aucun slot PowerSync** | règles jamais redéployées après une perte | redéployer les Sync Rules |
+| **PowerSync ne répond plus aux appareils** | forfait gratuit dépassé, service éteint faute de connexions, panne | rien d'urgent : EduGest est en synchronisation de secours (ci-dessous) ; dashboard PowerSync → Plan Usage et état de l'instance |
 | **Connexion à la base impossible** | le secret GitHub `SUPABASE_DB_URL` a un ancien mot de passe | mettre à jour le secret |
+
+## Si PowerSync s'arrête : la synchronisation de secours
+
+PowerSync est utilisé sur son forfait **gratuit** : 2 Go de données par mois,
+50 appareils connectés à la fois, et un service éteint après plusieurs jours
+sans aucune connexion (vacances). EduGest n'en dépend plus pour fonctionner.
+
+Quand le service ne répond plus (3 minutes de panne, 1 minute sur un appareil
+neuf), chaque appareil lit ses données **directement sur Supabase** et les range
+dans sa copie locale :
+
+- les écrans ouverts se mettent à jour chaque minute, le reste toutes les
+  5 minutes ; seuls les changements voyagent, après une première lecture ;
+- les saisies partent comme d'habitude, et tout reste utilisable sans réseau ;
+- chaque compte reçoit exactement ce que livrent les règles de synchro
+  (`powersync-sync-rules.yaml`), pas plus ;
+- un bandeau bleu « Synchronisation de secours » le dit à l'écran.
+
+Au retour de PowerSync, tout s'arrête de soi-même et il recontrôle les lignes
+déposées. Pour rallumer un service éteint : dashboard → **Sync Streams** →
+**Validate** → **Deploy** (règles inchangées). Attention : chaque appareil
+re-télécharge alors tout ; forfait presque épuisé, mieux vaut attendre le début
+du cycle suivant (le 5 du mois).
+
+Limite : le secours remplace un service qui ne répond **plus**. Si PowerSync
+répond mais ne lit plus la base, les appareils se croient à jour : c'est le
+rôle des autres alertes ci-dessus.
+
+Code : `src/mode-secours.js`, `src/backend/powersync/secours.js` et
+`miroir-secours.js`. Le dépôt s'appuie sur des tables internes de PowerSync
+(`ps_data__*`, `ps_crud`, `ps_updated_rows`, `ps_sync_state`) : après une
+montée de version de `@powersync/web`, le test `e2e/tests/mode-secours.spec.js`
+dit si elles ont changé.
 
 ## Réparer la connexion PowerSync
 
