@@ -74,6 +74,12 @@ export function clientAdmin() {
   return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, sansSession);
 }
 
+// Visiteur sans compte : ce que voit n'importe qui sur Internet.
+export function clientVisiteur() {
+  verifierEnv();
+  return createClient(SUPABASE_URL, ANON_KEY, sansSession);
+}
+
 // Client connecté comme un utilisateur de l'école : la RLS s'applique,
 // exactement comme dans le navigateur.
 // `code` : une autre école que celle des parcours (espace enseignant).

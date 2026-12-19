@@ -2,6 +2,7 @@
 // Edge Function `ia`. Contrat { action, payload } → { ok, result } |
 // { ok:false, error }.
 import { getSupabase } from "../supabaseClient";
+import { demandeSansNom } from "../appreciation-anonyme.js";
 
 async function appelerIA(action, payload) {
   const { data, error } = await getSupabase().functions.invoke("ia", { body: { action, payload } });
@@ -13,9 +14,10 @@ async function appelerIA(action, payload) {
   return data?.ok ? data : { ok: false, error: data?.error || "Réponse vide." };
 }
 
-// Génère une appréciation de bulletin (personnel pédagogique).
+// Génère une appréciation de bulletin (personnel pédagogique). `nom` sert
+// seulement à le retirer de la consigne : il n'est jamais envoyé.
 export function genererAppreciation(payload) {
-  return appelerIA("assistant_appreciation", payload);
+  return appelerIA("assistant_appreciation", demandeSansNom(payload));
 }
 
 // Assistant du superadmin (rédaction support/annonce/incident/commercial).
