@@ -1,10 +1,12 @@
 import { Sidebar } from "../app/Sidebar";
 import { useMessagerie } from "../messagerie/messagerie-contexte";
 import { sansComptabilite } from "../../ecole-publique";
+import { ouvrirMesEcoles } from "../app/espaces-choix";
 
 // Menu latéral du portail enseignant : la barre latérale des autres comptes
 // (app/Sidebar), nourrie des entrées du portail. « Mes fiches » est un lien
-// externe : il ne change pas d'onglet.
+// externe et « Mes écoles » ouvre la fenêtre des écoles de l'enseignant
+// (app/MesEcoles.jsx) : ni l'un ni l'autre ne change d'onglet.
 export function PortailMenu({
   schoolInfo, annee, nomEns, matiere, c2, utilisateur, deconnecter, estHorsLigne, t,
   tab, setTab, ouvrirMesFiches, estMobile, menuOuvert, setMenuOuvert,
@@ -21,7 +23,13 @@ export function PortailMenu({
     // École publique : enseignants payés par l'État, aucune fiche de paie ici.
     ...(sansComptabilite(schoolInfo) ? [] : [{ id: "salaire", icon: "💰", libelle: t("accounting.tabs.salaries") }]),
     ...(messagerie ? [{ id: "messages", icon: "💬", libelle: t("teacher.tabs.messages") }] : []),
+    { id: "ecoles", icon: "🏫", libelle: t("teacher.tabs.mySchools") },
   ];
+  const ouvrirEntree = (id) => {
+    if (id === "fiches") ouvrirMesFiches();
+    else if (id === "ecoles") ouvrirMesEcoles();
+    else setTab(id);
+  };
 
   return (
     <>
@@ -31,7 +39,7 @@ export function PortailMenu({
       <Sidebar
         schoolInfo={schoolInfo} couleur2={c2} annee={annee}
         modulesVisibles={entrees} page={tab}
-        setPage={(id) => (id === "fiches" ? ouvrirMesFiches() : setTab(id))}
+        setPage={ouvrirEntree}
         isMobile={estMobile} sidebarOuvert={menuOuvert} setSidebarOuvert={setMenuOuvert}
         msgsNonLus={messagerie?.nonLus || 0}
         utilisateur={{ ...utilisateur, nom: nomEns || utilisateur?.nom || "" }}

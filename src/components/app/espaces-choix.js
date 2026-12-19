@@ -12,3 +12,10 @@ export const choixDemande = () => {
 export const oublierChoix = () => {
   try { sessionStorage.removeItem(CLE_CHOIX); } catch { /* stockage refusé */ }
 };
+
+// « Mes écoles » ouvert depuis un menu (portail enseignant) : la fenêtre est
+// celle d'EspacesUtilisateur, rendu par App au-dessus des interfaces.
+export const EVENEMENT_MES_ECOLES = "lc-mes-ecoles";
+export const ouvrirMesEcoles = () => {
+  try { window.dispatchEvent(new Event(EVENEMENT_MES_ECOLES)); } catch { /* hors navigateur */ }
+};
