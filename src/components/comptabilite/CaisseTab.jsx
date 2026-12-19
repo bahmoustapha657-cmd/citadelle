@@ -12,6 +12,7 @@ import {
 } from "./caisse/caisse-utils";
 import { affichageFinancesClassique, montantAxe } from "./finances-claires";
 import { StatClair } from "./StatClair";
+import { EncaissementsEnTrop } from "./caisse/EncaissementsEnTrop";
 
 // Journal de caisse : ce qui est réellement entré et sorti sur une journée,
 // une semaine ou un mois. Complète le Bilan, qui raisonne par période
@@ -24,6 +25,7 @@ import { StatClair } from "./StatClair";
 export function CaisseTab({
   recettes, depenses, versements, eleves, moisAnnee, tarifsClasses, paiements = [],
   enModeArchive, anneeConsultee, setAnneeConsultee, anneesDispo = [],
+  encaissementsDoubles = [], corrigerEncaissementEnTrop = null,
 }) {
   const { t } = useTranslation();
   const { schoolId } = useContext(SchoolContext);
@@ -97,6 +99,13 @@ export function CaisseTab({
         <p style={{ margin: "10px 0 0", padding: "8px 12px", background: "#fef3c7", border: "1px solid #fbbf24", borderRadius: 6, fontSize: 11, color: "#92400e" }}>
           📚 {t("accounting.cash.archiveNote", { year: anneeConsultee })}
         </p>
+      )}
+
+      {/* ── Paiements comptés plusieurs fois (deux postes hors ligne…) ── */}
+      {encaissementsDoubles.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <EncaissementsEnTrop postes={encaissementsDoubles} corriger={corrigerEncaissementEnTrop} />
+        </div>
       )}
 
       {/* ── Totaux de la période ── */}

@@ -70,6 +70,8 @@ export function ComptaTabsFinancier({ c, readOnly, annee }) {
         moisAnnee={c.moisAnnee}
         tarifsClasses={c.tarifsClasses}
         paiements={c.paiements}
+        encaissementsDoubles={c.encaissementsDoubles}
+        corrigerEncaissementEnTrop={c.corrigerEncaissementEnTrop}
         enModeArchive={c.enModeArchive}
         anneeConsultee={c.anneeConsultee}
         setAnneeConsultee={c.setAnneeConsultee}

@@ -952,6 +952,19 @@
       "bonsConfirm": "Appliquer les bons du mois de {{month}} aux salaires ?\n\nLe champ \"{{field}}\" de chaque enseignant sera mis à jour.",
       "bonsDone": "{{count}} salaire(s) mis à jour."
     },
+    "doubles": {
+      "title": "Comptés plusieurs fois dans la caisse ({{n}})",
+      "total": "{{amount}} de trop dans les entrées de la caisse",
+      "intro": "Ces paiements figurent au journal de caisse plus de fois que la fiche de l'élève ne les retient. Cela arrive quand deux postes encaissent le même élève sans réseau puis se synchronisent, ou quand on encaisse sur une fiche pas encore à jour. Vérifiez avec les reçus et, au besoin, avec le parent avant de corriger.",
+      "line": "Compté {{counted}} en caisse, la fiche n'en retient que {{kept}} : {{extra}} en trop.",
+      "entry": "{{when}} · {{amount}} · {{author}}",
+      "unknownAuthor": "auteur inconnu",
+      "fix": "Corriger : retirer {{amount}}",
+      "fixHelp": "« Corriger » ajoute au journal l'annulation du montant en trop, avec votre explication : la fiche de l'élève ne change pas et rien n'est effacé. Choisissez « Erreur de saisie » si l'argent n'est entré qu'une fois (la caisse cesse de le compter deux fois), « Remboursement » si le parent avait vraiment payé deux fois et que vous lui rendez l'argent (sortie de caisse).",
+      "needsAdmin": "Pour corriger, il faut l'autorisation de la Direction (verrou « Comptable » ouvert), sur l'année en cours.",
+      "fixTitle": "Retirer un encaissement compté en trop",
+      "fixMessage": "{{name}} · {{label}} — {{n}} encaissements au journal, {{amount}} en trop"
+    },
     "cash": {
       "cancelledTypo": "{{label}} — annulé (erreur de saisie)",
       "correction": "Correction — {{label}}",
