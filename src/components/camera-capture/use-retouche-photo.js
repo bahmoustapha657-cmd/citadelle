@@ -50,7 +50,11 @@ export function useRetouchePhoto({ photo, retouche = null }) {
   }, [img, rotation]);
   // L'image précédente (photo pleine définition) est rendue à la mémoire :
   // Safari iOS plafonne la mémoire des canvas.
-  useEffect(() => () => libererCanvas(image?.canvas), [image]);
+  useEffect(() => () => {
+    libererCanvas(image?.canvas);
+    const { canvas, promesse } = detourage.current;
+    if (canvas && canvas === image?.canvas) promesse.then((d) => libererCanvas(d.propre)).catch(() => {});
+  }, [image]);
   const erreur = erreurChargement || image?.erreur || "";
   const travail = image?.canvas || null;
 

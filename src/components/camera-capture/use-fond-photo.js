@@ -37,7 +37,7 @@ export function useFondPhoto(revue) {
     if (!source || fond === FOND_ORIGINAL) return undefined;
     let annule = false;
     if (detourage.current.source !== source) {
-      detourage.current.promesse?.then(({ d }) => libererCanvas(d.canvas)).catch(() => {});
+      detourage.current.promesse?.then(({ d }) => libererCanvas(d.propre)).catch(() => {});
       detourage.current = {
         source,
         promesse: import("./detourage").then((m) => m.detourerPhoto(source).then((d) => ({ m, d }))),
@@ -60,7 +60,7 @@ export function useFondPhoto(revue) {
   // est rendu à la mémoire — Safari iOS plafonne la mémoire des canvas.
   useEffect(() => {
     const memo = detourage;
-    return () => { memo.current.promesse?.then(({ d }) => libererCanvas(d.canvas)).catch(() => {}); };
+    return () => { memo.current.promesse?.then(({ d }) => libererCanvas(d.propre)).catch(() => {}); };
   }, []);
 
   const avecFond = !!source && fond !== FOND_ORIGINAL;
