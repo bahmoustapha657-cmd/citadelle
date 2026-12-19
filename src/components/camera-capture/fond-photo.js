@@ -45,11 +45,11 @@ export const hexVersRgb = (hex) => {
   return { r: parseInt(v.slice(1, 3), 16), g: parseInt(v.slice(3, 5), 16), b: parseInt(v.slice(5, 7), 16) };
 };
 
-// Opacité de l'enfant selon la confiance du détourage : nulle sous `bas`,
+// Opacité de l'enfant selon le niveau du masque (contour-photo.js) : nulle sous `bas`,
 // pleine au-dessus de `haut`, transition douce entre les deux — c'est ce qui
 // évite un contour en escalier autour des cheveux et des épaules.
-export const opacite = (confiance, bas = 0.25, haut = 0.55) => {
-  const t = Math.min(1, Math.max(0, (confiance - bas) / (haut - bas)));
+export const opacite = (niveau, bas = 0.27, haut = 0.69) => {
+  const t = Math.min(1, Math.max(0, (niveau - bas) / (haut - bas)));
   return t * t * (3 - 2 * t);
 };
 
@@ -136,72 +136,6 @@ export function reduire(source, largeur, hauteur, s) {
   return { valeurs: sortie, largeur: L, hauteur: H };
 }
 
-// Masque recalé sur les vrais bords de la photo : filtre guidé en couleur
-// (He, Sun, Tang 2010), calculé en définition réduite (`sous`) puis
-// appliqué en pleine définition (« fast guided filter », He 2015).
-// Le modèle produit un masque en 256 × 256 : agrandi, ce n'est qu'un
-// contour flou et arrondi qui rogne les oreilles et les mèches. Guidé par
-// les COULEURS de la photo, il suit le bord réel — et distingue des cheveux
-// noirs d'un décor sombre mais coloré (natte, porte), là où la seule
-// luminosité les confond. `pixels` : RGBA (ImageData.data).
-export function affinerMasque(masque, pixels, largeur, hauteur, { rayon = 12, eps = 1e-3, sous = 2 } = {}) {
-  const n = largeur * hauteur;
-  const canaux = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
-  for (let i = 0, p = 0; i < n; i++, p += 4) {
-    canaux[0][i] = pixels[p] / 255;
-    canaux[1][i] = pixels[p + 1] / 255;
-    canaux[2][i] = pixels[p + 2] / 255;
-  }
-  const s = Math.max(1, Math.round(sous));
-  const red = canaux.map((c) => reduire(c, largeur, hauteur, s));
-  const { valeurs: P, largeur: L, hauteur: H } = reduire(masque, largeur, hauteur, s);
-  const [R, G, B] = red.map((c) => c.valeurs);
-  const N = L * H;
-  const r = Math.max(1, Math.round(rayon / s));
-  const moyenne = (t) => moyenneFenetre(t, L, H, r);
-  const produit = (u, v) => { const t = new Float32Array(N); for (let i = 0; i < N; i++) t[i] = u[i] * v[i]; return t; };
-  const [mR, mG, mB, mP] = [R, G, B, P].map(moyenne);
-  const [mRP, mGP, mBP] = [R, G, B].map((c) => moyenne(produit(c, P)));
-  const [mRR, mRG, mRB, mGG, mGB, mBB] = [[R, R], [R, G], [R, B], [G, G], [G, B], [B, B]].map(([u, v]) => moyenne(produit(u, v)));
-  const aR = new Float32Array(N);
-  const aG = new Float32Array(N);
-  const aB = new Float32Array(N);
-  const b = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    // Covariance des couleurs (régularisée) et covariance couleur/masque.
-    const rr = mRR[i] - mR[i] * mR[i] + eps;
-    const rg = mRG[i] - mR[i] * mG[i];
-    const rb = mRB[i] - mR[i] * mB[i];
-    const gg = mGG[i] - mG[i] * mG[i] + eps;
-    const gb = mGB[i] - mG[i] * mB[i];
-    const bb = mBB[i] - mB[i] * mB[i] + eps;
-    const cR = mRP[i] - mR[i] * mP[i];
-    const cG = mGP[i] - mG[i] * mP[i];
-    const cB = mBP[i] - mB[i] * mP[i];
-    // Inverse de la matrice 3 × 3 symétrique par cofacteurs.
-    const i00 = gg * bb - gb * gb;
-    const i01 = gb * rb - rg * bb;
-    const i02 = rg * gb - gg * rb;
-    const i11 = rr * bb - rb * rb;
-    const i12 = rb * rg - rr * gb;
-    const i22 = rr * gg - rg * rg;
-    const det = rr * i00 + rg * i01 + rb * i02;
-    aR[i] = (i00 * cR + i01 * cG + i02 * cB) / det;
-    aG[i] = (i01 * cR + i11 * cG + i12 * cB) / det;
-    aB[i] = (i02 * cR + i12 * cG + i22 * cB) / det;
-    b[i] = mP[i] - aR[i] * mR[i] - aG[i] * mG[i] - aB[i] * mB[i];
-  }
-  // Coefficients moyennés, ramenés en pleine définition, puis appliqués
-  // aux couleurs d'origine : le contour garde la finesse de la photo.
-  const [AR, AG, AB, BB] = [aR, aG, aB, b].map((t) => redimensionnerMasque(moyenne(t), L, H, largeur, hauteur));
-  const sortie = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const q = AR[i] * canaux[0][i] + AG[i] * canaux[1][i] + AB[i] * canaux[2][i] + BB[i];
-    sortie[i] = q < 0 ? 0 : q > 1 ? 1 : q;
-  }
-  return sortie;
-}
-
 // Minimum (`max` faux) ou maximum (`max` vrai) sur une fenêtre carrée de
 // rayon `r`, en deux passes (lignes puis colonnes) — l'érosion et la
 // dilatation du masque. Algorithme de van Herk / Gil-Werman : trois
@@ -232,45 +166,20 @@ export function filtreExtremum(source, largeur, hauteur, r, max = true) {
   return passe(passe(source, true), false);
 }
 
-// Le masque affiné ne peut s'écarter du contour franc du modèle (confiance
-// ≥ `seuil`) que dans une bande de `marge` pixels : il y récupère une
-// oreille, une mèche, mais ne coule pas dans un décor qui ressemble aux
-// cheveux (natte à rayures sombres, mur foncé) — ni ne troue l'enfant au
-// milieu. La bande, floue par nature, est calculée en définition réduite
-// (`sous`) : c'était l'étape la plus lente en pleine définition.
-export function bornerMasque(affine, brut, largeur, hauteur, marge, { seuil = 0.5, sous = 4 } = {}) {
-  const s = Math.max(1, Math.round(sous));
-  const coeur = new Float32Array(brut.length);
-  for (let i = 0; i < brut.length; i++) coeur[i] = brut[i] >= seuil ? 1 : 0;
-  const { valeurs, largeur: L, hauteur: H } = reduire(coeur, largeur, hauteur, s);
-  const r = Math.max(1, Math.round(marge / s));
-  const plafond = redimensionnerMasque(filtreExtremum(valeurs, L, H, r, true), L, H, largeur, hauteur);
-  const plancher = redimensionnerMasque(filtreExtremum(valeurs, L, H, r, false), L, H, largeur, hauteur);
-  const sortie = new Float32Array(affine.length);
-  for (let i = 0; i < affine.length; i++) sortie[i] = Math.min(plafond[i], Math.max(plancher[i], affine[i]));
-  return sortie;
-}
-
-// Masque final d'une photo : affiné sur ses couleurs, borné autour du
-// contour du modèle. Rayon, sensibilité et largeur de bande réglés sur de
-// vrais portraits (tresses, cheveux crépus, oreilles, décor de natte).
-export function masqueDetoure(brut, pixels, largeur, hauteur) {
-  const affine = affinerMasque(brut, pixels, largeur, hauteur, {
-    rayon: Math.max(4, Math.round(largeur / 64)), eps: 1e-3, sous: 3,
-  });
-  return bornerMasque(affine, brut, largeur, hauteur, Math.max(3, Math.round(largeur * 0.012)));
-}
-
 // Réglage « Contour » de -2 (plus serré : moins de décor autour de
 // l'enfant) à +2 (plus large : garde mieux oreilles et cheveux) → fenêtre de
-// confiance de l'opacité. 0 penche déjà vers l'enfant : mieux vaut un liseré
-// de décor qu'une oreille coupée.
+// niveaux de l'opacité. Entre 0,2 et 0,8, le niveau est l'opacité calculée
+// sur la photo ; en dessous et au-dessus, l'avis du modèle (contour-photo.js)
+// : « large » y reprend ce qu'il soupçonnait d'être l'enfant, « serré » y
+// retire ce dont il doutait.
 export const CONTOUR_MIN = -2;
 export const CONTOUR_MAX = 2;
+const FENETRES = [
+  { bas: 0.8, haut: 0.95 }, { bas: 0.4, haut: 0.84 }, { bas: 0.27, haut: 0.69 }, { bas: 0.14, haut: 0.5 }, { bas: 0.03, haut: 0.2 },
+];
 export const fenetreContour = (reglage = 0) => {
   const r = Math.min(CONTOUR_MAX, Math.max(CONTOUR_MIN, Math.round(Number(reglage) || 0)));
-  const centre = 0.4 - 0.1 * r;
-  return { bas: centre - 0.15, haut: centre + 0.15 };
+  return { ...FENETRES[r - CONTOUR_MIN] };
 };
 
 // Fusion EN PLACE des pixels RGBA (ImageData.data) : l'enfant reste, le

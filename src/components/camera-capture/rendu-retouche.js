@@ -4,11 +4,10 @@
 // la demande comme à la prise de vue. Tout se fait sur l'appareil : aucune
 // photo ne part ailleurs que dans le stockage de l'école.
 import { composerFond, fenetreContour, FOND_ORIGINAL, hexVersRgb, recadrerMasque } from "./fond-photo";
-import { dessinerPourAnalyse, dessinerReduit, libererCanvas } from "./photo-capture";
-import { QUALITE_JPEG, SORTIE_MAX, tailleMaxCote, tailleSortie, versVisages, visagePrincipal } from "./photo-framing";
+import { dessinerReduit, libererCanvas } from "./photo-capture";
+import { QUALITE_JPEG, SORTIE_MAX, tailleMaxCote, tailleSortie } from "./photo-framing";
 import {
   appliquerTons, dimensionsTournees, estNeutre, memoireRetouche, normaliserReglages, tableTons, zoneCadrage,
-  zonesRecherche,
 } from "./retouche";
 
 // Côté maximal de l'image de travail : celui des photos importées
@@ -57,11 +56,17 @@ export function tournerImage(img, rotation = 0) {
   return canvas;
 }
 
+// Pixels à dessiner : ceux de la photo, ou, si un fond est choisi, ceux de
+// la photo détourée (bords débarrassés de l'ancien décor). `detourage` :
+// résultat de detourerImage, ou null.
+const sourceDessin = (image, detourage, reglages) => (
+  reglages.fond !== FOND_ORIGINAL && detourage?.propre.width ? detourage.propre : image);
+
 // Lumière et fond appliqués aux pixels de `cible`, où le cadre `zone` de
 // l'image de travail vient d'être dessiné.
-function retoucherPixels(cible, image, masque, zone, reglages) {
+function retoucherPixels(cible, image, detourage, zone, reglages) {
   const tons = reglages.luminosite || reglages.contraste;
-  const fond = reglages.fond !== FOND_ORIGINAL && masque;
+  const fond = reglages.fond !== FOND_ORIGINAL && detourage;
   if (!tons && !fond) return;
   const { width: largeur, height: hauteur } = cible;
   const ctx = cible.getContext("2d", { willReadFrequently: true });
@@ -69,33 +74,33 @@ function retoucherPixels(cible, image, masque, zone, reglages) {
   // La lumière d'abord, le fond ensuite : la couleur choisie reste exacte.
   if (tons) appliquerTons(donnees.data, tableTons(reglages.luminosite, reglages.contraste));
   if (fond) {
-    composerFond(donnees.data, recadrerMasque(masque, image.width, image.height, zone, largeur, hauteur),
+    composerFond(donnees.data, recadrerMasque(detourage.niveaux, image.width, image.height, zone, largeur, hauteur),
       hexVersRgb(reglages.fond), fenetreContour(reglages.contour));
   }
   ctx.putImageData(donnees, 0, 0);
 }
 
 // Aperçu : la retouche dessinée dans le canvas `cible` (à sa taille). Sans
-// masque (détourage en cours ou indisponible), le fond reste celui d'origine.
-export function dessinerApercu(cible, image, masque, reglages) {
+// détourage (détourage en cours ou indisponible), le fond reste celui d'origine.
+export function dessinerApercu(cible, image, detourage, reglages) {
   // Image de travail déjà rendue à la mémoire (quart de tour en cours).
   if (!image.width || !image.height) return;
   const zone = zoneCadrage(image.width, image.height, reglages);
   const ctx = cible.getContext("2d", { willReadFrequently: true });
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, zone.x, zone.y, zone.w, zone.h, 0, 0, cible.width, cible.height);
-  retoucherPixels(cible, image, masque, zone, reglages);
+  ctx.drawImage(sourceDessin(image, detourage, reglages), zone.x, zone.y, zone.w, zone.h, 0, 0, cible.width, cible.height);
+  retoucherPixels(cible, image, detourage, zone, reglages);
 }
 
 // Vue « Recadrer » : la photo de travail ENTIÈRE dans `cible` (à son
 // format), lumière et fond compris ; le cadre se dessine par-dessus (HTML).
-export function dessinerImageEntiere(cible, image, masque, reglages) {
+export function dessinerImageEntiere(cible, image, detourage, reglages) {
   if (!image.width || !image.height) return;
   const zone = { x: 0, y: 0, w: image.width, h: image.height };
   const ctx = cible.getContext("2d", { willReadFrequently: true });
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, 0, 0, image.width, image.height, 0, 0, cible.width, cible.height);
-  retoucherPixels(cible, image, masque, zone, reglages);
+  ctx.drawImage(sourceDessin(image, detourage, reglages), 0, 0, image.width, image.height, 0, 0, cible.width, cible.height);
+  retoucherPixels(cible, image, detourage, zone, reglages);
 }
 
 // Pixels du cadre courant, en petit : de quoi régler la lumière automatique.
@@ -120,43 +125,22 @@ export function tailleRetouche(image, reglages) {
 }
 
 // Photo finale (data URL JPEG) : réduction soignée, puis lumière et fond.
-export function exporterRetouche(image, masque, reglages) {
+export function exporterRetouche(image, detourage, reglages) {
   const zone = zoneCadrage(image.width, image.height, reglages);
   const { largeur, hauteur } = tailleSortie(zone.w, zone.h, SORTIE_MAX);
-  const canvas = dessinerReduit(image, zone, largeur, hauteur);
-  retoucherPixels(canvas, image, masque, zone, reglages);
+  const canvas = dessinerReduit(sourceDessin(image, detourage, reglages), zone, largeur, hauteur);
+  retoucherPixels(canvas, image, detourage, zone, reglages);
   const dataUrl = canvas.toDataURL("image/jpeg", QUALITE_JPEG);
   libererCanvas(canvas);
   return dataUrl;
 }
 
-// Visage principal de l'image de travail (null si aucun), pour « Centrer le
-// visage ». Même détecteur qu'à la prise de vue, chargé à la demande ; la
-// photo entière d'abord, puis par carrés (zonesRecherche) pour un enfant
-// photographié de loin.
-export async function trouverVisage(image) {
-  const { chargerDetecteurVisage } = await import("./face-detector");
-  const detecteur = await chargerDetecteurVisage();
-  const analyse = document.createElement("canvas");
-  try {
-    for (const zones of zonesRecherche(image.width, image.height)) {
-      const visages = zones.flatMap((zone) => {
-        dessinerPourAnalyse(image, zone, analyse);
-        return versVisages(detecteur.detecter(analyse), {
-          largeurAnalyse: analyse.width, hauteurAnalyse: analyse.height, zone,
-        });
-      });
-      const { principal } = visagePrincipal(visages);
-      if (principal) return principal;
-    }
-    return null;
-  } finally {
-    libererCanvas(analyse);
-  }
-}
+// Visage principal de l'image de travail, pour « Centrer le visage ».
+export { trouverVisage } from "./recherche-visage";
 
-// Masque « personne » de l'image de travail (detourage.js, chargé à la demande).
-export const detourerImage = (image) => import("./detourage").then((m) => m.masquePersonne(image));
+// Enfant séparé du décor : { niveaux, propre } (detourage.js, chargé à la
+// demande). `propre` est un canvas : à rendre à la mémoire après usage.
+export const detourerImage = (image) => import("./detourage").then((m) => m.detourer(image));
 
 // Retouche complète d'une photo, sans écran (fond de toute une classe) :
 // → { photo, retouche } ; `photo` = la source elle-même si les réglages ne
@@ -165,12 +149,14 @@ export async function retoucherPhoto(source, reglages) {
   const r = normaliserReglages(reglages);
   const img = await chargerPhoto(source);
   const image = tournerImage(img, r.rotation);
+  let detourage = null;
   try {
     if (estNeutre(r, image.width, image.height)) return { photo: source, retouche: null };
-    const masque = r.fond !== FOND_ORIGINAL ? await detourerImage(image) : null;
-    const photo = exporterRetouche(image, masque, r);
+    detourage = r.fond !== FOND_ORIGINAL ? await detourerImage(image) : null;
+    const photo = exporterRetouche(image, detourage, r);
     return { photo, retouche: memoireRetouche(source, r, photo) };
   } finally {
+    libererCanvas(detourage?.propre);
     libererCanvas(image);
   }
 }
