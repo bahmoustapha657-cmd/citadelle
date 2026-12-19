@@ -2,6 +2,7 @@
 //  Barre latérale de navigation (shell principal)
 // ══════════════════════════════════════════════════════════════
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Logo from "../../Logo";
 import { C, getAnnee } from "../../constants";
 import { lienMesFiches } from "../../backend/pedagogue-supabase";
@@ -9,6 +10,8 @@ import { useMessagerie } from "../messagerie/messagerie-contexte";
 import { moduleLabel, moduleDesc } from "./module-i18n";
 import { VERSION_APP } from "../../version-app";
 import { PLATEFORMES_DGECS, lienDgecsOuvert } from "../../dgecs";
+import { powerSyncConfigured } from "../../backend/powersync/tables";
+import { CetAppareilModale } from "../appareils/CetAppareil";
 
 // Comptes qui configurent Pédagogue et y lisent les fiches partagées par leurs
 // enseignants (rôles de pedagogue-ticket). Un enseignant passe par son portail.
@@ -90,6 +93,10 @@ export function Sidebar({
   utilisateur, utilisateurLabel, deconnecter, estHorsLigne, t,
 }) {
   const messagerie = useMessagerie();
+  // « 📶 Cet appareil » : le test hors ligne de l'appareil (personnel et
+  // enseignants ; les parents n'ont pas de hors ligne).
+  const [cetAppareil, setCetAppareil] = useState(false);
+  const testAppareil = powerSyncConfigured && utilisateur.role !== "parent";
   // Repli sur téléphone par le bord de départ (gauche, ou droite en arabe) :
   // un translateX(-100%) laissait le menu fermé à moitié visible en RTL.
   return (
@@ -139,6 +146,12 @@ export function Sidebar({
             <p style={{margin:0,fontSize:9,color:"rgba(255,255,255,0.4)"}}>{utilisateurLabel}</p>
           </div>
         </div>
+        {testAppareil&&(
+          <button type="button" onClick={()=>setCetAppareil(true)} data-testid="ouvrir-cet-appareil"
+            style={{width:"100%",background:"rgba(255,255,255,0.08)",border:"none",color:"rgba(255,255,255,0.75)",padding:"6px",borderRadius:6,fontSize:11,cursor:"pointer",fontWeight:700,marginBottom:6}}>
+            📶 {t("appareilsSynchro.cetAppareil")}
+          </button>
+        )}
         <button onClick={deconnecter} style={{width:"100%",background:"rgba(255,255,255,0.08)",border:"none",color:"rgba(255,255,255,0.5)",padding:"6px",borderRadius:6,fontSize:11,cursor:"pointer",fontWeight:600}}>
           ⬅ {t("auth.logoutAction")}
         </button>
@@ -158,6 +171,8 @@ export function Sidebar({
           v {VERSION_APP.court}
         </p>
       </div>
+      {/* Hors du menu (qui a son propre z-index) : la fenêtre couvre tout l'écran. */}
+      {cetAppareil&&createPortal(<CetAppareilModale fermer={()=>setCetAppareil(false)}/>, document.body)}
     </aside>
   );
 }

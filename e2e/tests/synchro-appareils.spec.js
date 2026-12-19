@@ -9,7 +9,12 @@
 //  · un chef de section voit les appareils des enseignants de SA section
 //    (synchro_appareils_enseignants), ni le personnel ni une autre section ;
 //    son module École a l'onglet « 📶 Appareils des enseignants » ;
-//  · (variante hors ligne) l'appareil connecté se signale tout seul.
+//  · le test de l'appareil (migration 20261219084820) part avec le signal :
+//    la base ne garde que les clés connues, un signal sans test garde le
+//    dernier ; l'iPhone ouvert dans Safari et le téléphone plein sont « à
+//    vérifier » ;
+//  · (variante hors ligne) l'appareil connecté se signale tout seul, avec
+//    son test.
 //
 // Identifiants tirés au hasard à chaque passage : le spec se relance sur la
 // même base (et nettoie derrière lui).
@@ -24,6 +29,7 @@ import { ouvrirModule, seConnecter } from "../parcours.js";
 const SUFFIXE = String(Date.now()).slice(-6);
 const APPAREIL_COMPTA = `e2e-compta-${SUFFIXE}`;
 const APPAREIL_DIRECTION = `e2e-direction-${SUFFIXE}`;
+const APPAREIL_IPHONE = `e2e-iphone-${SUFFIXE}`;
 const JOUR = 86400;
 // Deux enseignants fictifs : l'un au primaire (section du chef), l'autre au
 // collège.
@@ -208,16 +214,64 @@ test("module Primaire → 📶 Appareils des enseignants : le chef voit qui rela
   await expect(page.getByRole("row").filter({ hasText: COMPTABLE.nom })).toHaveCount(0);
 });
 
+test("test de l'appareil : la base garde les clés connues, et le dernier test quand un signal n'en a pas", async () => {
+  const { error } = await comptable.rpc("synchro_signaler", signal({
+    p_appareil: APPAREIL_IPHONE, p_navigateur: "Safari 17 · iPhone", p_age_s: 600,
+    p_controles: {
+      appli: "ok", stockage: "non", notifications: "peut-etre", libre_mo: 30.6,
+      iphone: true, installee: false, inconnue: "à jeter",
+    },
+  }));
+  expect(error).toBeNull();
+  const lu = await lireAppareil(APPAREIL_IPHONE);
+  expect(lu.controles).toEqual({ appli: "ok", stockage: "non", libre_mo: 31, iphone: true, installee: false });
+
+  // Signal d'un front plus ancien (sans p_controles) : le test reste.
+  const { error: e2 } = await comptable.rpc("synchro_signaler", signal({ p_appareil: APPAREIL_IPHONE, p_navigateur: "Safari 17 · iPhone", p_age_s: 60 }));
+  expect(e2).toBeNull();
+  expect((await lireAppareil(APPAREIL_IPHONE)).controles).toEqual(lu.controles);
+  // Autre chose qu'un objet : ignoré de même.
+  const { error: e3 } = await comptable.rpc("synchro_signaler", signal({ p_appareil: APPAREIL_IPHONE, p_navigateur: "Safari 17 · iPhone", p_controles: ["ok"] }));
+  expect(e3).toBeNull();
+  expect((await lireAppareil(APPAREIL_IPHONE)).controles).toEqual(lu.controles);
+
+  // Le chef de section lit le test des appareils de ses enseignants.
+  const prof = await clientConnecte(PROF_PRIMAIRE);
+  const { error: e4 } = await prof.rpc("synchro_signaler", signal({
+    p_appareil: appareilDe(PROF_PRIMAIRE), p_age_s: JOUR, p_en_attente: 4, p_attente_s: 3 * 3600,
+    p_controles: { appli: "non", stockage: "ok", notifications: "ok", libre_mo: 900, iphone: false, installee: true },
+  }));
+  expect(e4).toBeNull();
+  const chef = await clientConnecte(CHEF_PRIMAIRE);
+  const { data } = await chef.rpc("synchro_appareils_enseignants", { p_section: "primaire" });
+  expect(data.find((r) => r.appareil === appareilDe(PROF_PRIMAIRE))?.controles).toMatchObject({ appli: "non", libre_mo: 900 });
+});
+
+test("Comptes & Postes → Appareils : l'iPhone ouvert dans Safari et le téléphone plein sont à vérifier", async ({ page }) => {
+  await seConnecter(page, DIRECTION);
+  await ouvrirModule(page, "Comptes & Postes");
+  await page.getByRole("button", { name: /📶 Appareils/ }).click();
+  const carte = page.getByTestId("appareil-a-verifier").filter({ hasText: "Safari 17 · iPhone" });
+  await expect(carte).toContainText("iPhone ouvert dans Safari, pas ajouté à l'écran d'accueil");
+  await expect(carte).toContainText("Presque plus de place : 31 Mo libres");
+  const ligne = page.getByRole("row").filter({ hasText: "Safari 17 · iPhone" });
+  await expect(ligne).toContainText("2 à régler");
+});
+
 test("variante hors ligne : l'appareil connecté se signale tout seul", async ({ page }) => {
   test.skip(process.env.E2E_MODE !== "hors-ligne", "PowerSync désactivé dans cette variante (mode en ligne)");
   const compte = await idCompte(DIRECTION.login);
   const depuis = new Date(Date.now() - 1000).toISOString();
   await seConnecter(page, DIRECTION);
   await expect.poll(async () => {
-    const { data } = await clientAdmin().from("synchro_appareils").select("navigateur, version, etat, derniere_synchro")
+    const { data } = await clientAdmin().from("synchro_appareils").select("navigateur, version, etat, derniere_synchro, controles")
       .eq("compte_id", compte).neq("version", "e2e").gte("vu_le", depuis);
     return data?.[0] || null;
-  }, { timeout: 60_000 }).toMatchObject({ etat: "ok", navigateur: expect.stringContaining("Chrome") });
+  }, { timeout: 60_000 }).toMatchObject({
+    etat: "ok", navigateur: expect.stringContaining("Chrome"),
+    // Le test de l'appareil est parti avec le signal.
+    controles: expect.objectContaining({ iphone: false, appli: expect.stringMatching(/^(ok|non|inconnu)$/) }),
+  });
 });
 
 test("au plus 8 appareils gardés par compte : les plus anciennement vus partent", async () => {

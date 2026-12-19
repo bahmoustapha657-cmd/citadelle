@@ -3,16 +3,34 @@ import { useTranslation } from "react-i18next";
 import { C } from "../../constants";
 import { Badge, Btn, Card, Chargement, TD, THead, TR } from "../ui";
 import { momentTexte } from "../app/moment-synchro";
+import { lignesControles, texteControle } from "../../controles-appareil";
 
 // Données plus vieilles que ça : la date s'affiche en orange.
 const DONNEES_ANCIENNES_MS = 3 * 24 * 3600_000;
 
-const BADGE_PROBLEME = { saisies: "red", panne: "red", ancien: "orange" };
+const BADGE_PROBLEME = { saisies: "red", panne: "red", ancien: "orange", appli: "orange", iphone: "orange", espace: "orange" };
 const ETAT_PROBLEME = {
   saisies: "appareilsSynchro.etatSaisies",
   panne: "appareilsSynchro.etatPanne",
   ancien: "appareilsSynchro.etatAncien",
+  appli: "appareilsSynchro.etatAppli",
+  iphone: "appareilsSynchro.etatIphone",
+  espace: "appareilsSynchro.etatEspace",
 };
+
+// Colonne « Test hors ligne » : prêt, ou les points à régler (détail au
+// survol), ou pas encore testé (version d'EduGest plus ancienne).
+function ResumeTest({ a, t }) {
+  if (!a.controles) return <span style={{ color: "#9ca3af", fontSize: 12 }}>{t("appareilsSynchro.testAucun")}</span>;
+  const aRegler = lignesControles(a.controles, { ancien: a.ancien }).filter((l) => l.niveau === "attention" || l.niveau === "grave");
+  if (aRegler.length === 0) return <Badge color="green">{t("appareilsSynchro.testPret")}</Badge>;
+  const grave = aRegler.some((l) => l.niveau === "grave");
+  return (
+    <span title={aRegler.map((l) => texteControle(t, l)).join("\n")} data-testid="test-a-regler">
+      <Badge color={grave ? "red" : "amber"}>{t("appareilsSynchro.testARegler", { n: aRegler.length })}</Badge>
+    </span>
+  );
+}
 
 // État de synchro signalé par chaque téléphone ou ordinateur
 // (synchro-appareils.js). En tête, ce qu'il faut vérifier — des saisies
@@ -41,6 +59,18 @@ export function AppareilsOnglet({ appareils = [], chargement, erreur, maintenant
     if (p.type === "panne") return {
       titre: t("appareilsSynchro.probPanne", { moment: moment(p.depuis) }),
       conseil: t("appareilsSynchro.probPanneConseil"),
+    };
+    if (p.type === "appli") return {
+      titre: t("appareilsSynchro.probAppli"),
+      conseil: t("appareilsSynchro.probAppliConseil"),
+    };
+    if (p.type === "iphone") return {
+      titre: t("appareilsSynchro.probIphone"),
+      conseil: t("appareilsSynchro.probIphoneConseil"),
+    };
+    if (p.type === "espace") return {
+      titre: t("appareilsSynchro.probEspace", { mo: p.mo }),
+      conseil: t("appareilsSynchro.probEspaceConseil"),
     };
     return {
       titre: t("appareilsSynchro.probAncien", { navigateur: navigateur(a) }),
@@ -123,7 +153,8 @@ export function AppareilsOnglet({ appareils = [], chargement, erreur, maintenant
         <div className="lc-sticky-wrap"><table className="lc-sticky-table" data-fix-left="1">
           <THead cols={[
             t("appareilsSynchro.colCompte"), t("appareilsSynchro.colAppareil"), t("appareilsSynchro.colEtat"),
-            t("appareilsSynchro.colDonnees"), t("appareilsSynchro.colAttente"), t("appareilsSynchro.colSignal"),
+            t("appareilsSynchro.colDonnees"), t("appareilsSynchro.colAttente"), t("appareilsSynchro.colTest"),
+            t("appareilsSynchro.colSignal"),
           ]} />
           <tbody>
             {appareils.map((a) => {
@@ -151,6 +182,7 @@ export function AppareilsOnglet({ appareils = [], chargement, erreur, maintenant
                       ? <Badge color={a.problemes.some((p) => p.type === "saisies") ? "red" : "amber"}>{a.enAttente}</Badge>
                       : <span style={{ color: "#9ca3af" }}>0</span>}
                   </TD>
+                  <TD><ResumeTest a={a} t={t} /></TD>
                   <TD>{moment(a.vuLe)}</TD>
                 </TR>
               );

@@ -4185,7 +4185,63 @@
     "probAncien": "Browser too old to keep data up to date ({{navigateur}})",
     "probAncienConseil": "Update the browser (Chrome: from the Play Store) or the iPhone's software, then reopen EduGest.",
     "dernierSignal": "Last report: {{moment}}",
-    "navigateurInconnu": "unknown browser"
+    "navigateurInconnu": "unknown browser",
+      "cetAppareil": "This device",
+      "cetAppareilTitre": "This device and working offline",
+      "testEnCours": "Testing…",
+      "testEnvoye": "The result is also sent to the management (Accounts & Roles → Devices) with the device's next signal.",
+      "refaireTest": "Test again",
+      "verdict": {
+        "pret": "✅ This device is ready to work offline.",
+        "attention": "⚠️ This device works offline, but some points need fixing:",
+        "grave": "🔴 Warning: offline, this device may lose entries or fail to open EduGest."
+      },
+      "ctrl": {
+        "navigateur": {
+          "ok": "Browser recent enough.",
+          "non": "Browser too old: update it (Play Store, or the iPhone settings).",
+          "inconnu": "Browser could not be checked."
+        },
+        "appli": {
+          "ok": "EduGest is stored on the device: it opens without a network.",
+          "non": "EduGest is not fully stored on the device yet: keep it open a few minutes with a network, then test again.",
+          "inconnu": "This browser cannot tell whether EduGest opens without a network."
+        },
+        "iphone": {
+          "ok": "Added to the home screen: the iPhone keeps EduGest's data.",
+          "non": "Opened in Safari: add EduGest to the home screen (Share button → “Add to Home Screen”) and open it from there. Otherwise Safari deletes its data after 7 days without a visit, unsent entries included.",
+          "inconnu": "Home screen could not be checked."
+        },
+        "stockage": {
+          "ok": "Data protected: the phone does not delete it when space runs low.",
+          "non": "Data not protected: the phone may delete it when space runs low. Install the EduGest app (or add it to the home screen) and allow notifications.",
+          "inconnu": "Data protection cannot be checked on this browser."
+        },
+        "espace": {
+          "ok": "Free space for EduGest: {{mo}} MB.",
+          "faible": "Little free space: {{mo}} MB. Free up space (photos, videos, unused apps).",
+          "grave": "Almost no space left: {{mo}} MB. Free up space now: EduGest will soon be unable to keep entries.",
+          "inconnu": "Free space cannot be measured on this browser."
+        },
+        "notifications": {
+          "ok": "Notifications allowed: EduGest can remind you of unsent entries.",
+          "non": "Notifications not allowed: EduGest can neither remind you of unsent entries nor alert you to a call.",
+          "inconnu": "Notifications unavailable on this browser."
+        }
+      },
+      "etatAppli": "Won't open offline",
+      "probAppli": "EduGest does not open offline on this device yet",
+      "probAppliConseil": "Normal for a few minutes after a first sign-in. Otherwise, have EduGest kept open a few minutes with a network, then checked in the menu under “📶 This device”.",
+      "etatIphone": "iPhone not on home screen",
+      "etatEspace": "Out of space",
+      "probIphone": "iPhone opened in Safari, not added to the home screen",
+      "probIphoneConseil": "Safari deletes EduGest's data after 7 days without a visit, unsent entries included: have EduGest added to the home screen (Share button → “Add to Home Screen”).",
+      "probEspace": "Almost no space left: {{mo}} MB free",
+      "probEspaceConseil": "Have space freed up on the phone: EduGest will soon be unable to keep entries.",
+      "colTest": "Offline test",
+      "testAucun": "Not tested yet",
+      "testPret": "Ready",
+      "testARegler": "{{n}} to fix"
   },
   "historiqueActions": {
     "titre": "Action history",

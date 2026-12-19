@@ -9,8 +9,11 @@
 //   • côté appareil : quand signaler, et quoi (des DURÉES, pas des heures :
 //     l'horloge d'un téléphone peut être fausse, la base date elle-même) ;
 //   • côté Direction : ce qui est à vérifier sur chaque appareil.
+// Avec le signal part le test de l'appareil (controles-appareil.js) : un
+// iPhone ouvert dans Safari ou un téléphone presque plein est à vérifier.
 // Sans dépendance (ni React, ni Supabase) : testé sous Node,
 // tests/synchro-appareils.test.js.
+import { LIBRE_GRAVE_MO, faitsDeLaBase, parametreControles } from "./controles-appareil";
 
 // Un signal au plus toutes les 15 minutes, plus un à chaque changement
 // d'état (panne, saisies en attente ou plus, navigateur).
@@ -97,7 +100,9 @@ const secondesDepuis = (ts, maintenant) => (ts ? Math.max(0, Math.round((mainten
 export function parametresSignal({
   appareil, navigateur = "", ancien = false, version = "", etat = "ok",
   fraiche = null, coupeDepuis = null, attenteDepuis = null, enAttente = 0, maintenant = Date.now(),
+  controles = null,
 } = {}) {
+  const pControles = parametreControles(controles);
   return {
     p_appareil: appareil,
     p_navigateur: String(navigateur || "").slice(0, 80),
@@ -108,6 +113,8 @@ export function parametresSignal({
     p_attente_s: enAttente > 0 ? secondesDepuis(attenteDepuis, maintenant) : null,
     p_en_attente: Math.max(0, Math.round(Number(enAttente) || 0)),
     p_etat: etat === "panne" ? "panne" : "ok",
+    // Absent : la base garde le dernier test (test pas fini, mesure impossible).
+    ...(pControles ? { p_controles: pControles } : {}),
   };
 }
 
@@ -136,6 +143,8 @@ export const versAppareil = (d) => ({
   enAttente: Number(d.en_attente) || 0,
   etat: d.etat || "ok",
   vuLe: ms(d.vu_le),
+  // null : appareil pas encore testé (version d'EduGest plus ancienne).
+  controles: faitsDeLaBase(d.controles),
 });
 
 // Ce qu'il faut vérifier sur un appareil, du plus grave au moins grave :
@@ -143,7 +152,13 @@ export const versAppareil = (d) => ({
 //             silencieux depuis, envoi bloqué alors qu'il est en ligne, ou
 //             synchro en panne ; ce qu'elles contiennent n'est PAS au serveur ;
 //   panne   : réseau présent mais synchro coupée ;
-//   ancien  : navigateur qui ne peut pas tenir la synchro.
+//   ancien  : navigateur qui ne peut pas tenir la synchro ;
+//   appli   : EduGest pas rangé sur l'appareil : il ne s'ouvre pas sans
+//             réseau (normal quelques minutes après une 1re connexion ;
+//             le signal suivant, 15 min plus tard, le corrige) ;
+//   iphone  : iPhone ouvert dans Safari, pas ajouté à l'écran d'accueil :
+//             Safari efface ses données après 7 jours sans visite ;
+//   espace  : moins de 50 Mo libres pour EduGest.
 export function problemesAppareil(a, maintenant = Date.now(), delaiSaisies = DELAI_SAISIES_MS) {
   const problemes = [];
   if (a.enAttente > 0) {
@@ -155,10 +170,15 @@ export function problemesAppareil(a, maintenant = Date.now(), delaiSaisies = DEL
   }
   if (a.etat === "panne") problemes.push({ type: "panne", depuis: a.panneDepuis || a.vuLe });
   if (a.ancien) problemes.push({ type: "ancien" });
+  if (a.controles?.appli === "non") problemes.push({ type: "appli" });
+  if (a.controles?.iphone && !a.controles.installee) problemes.push({ type: "iphone" });
+  if (Number.isFinite(a.controles?.libreMo) && a.controles.libreMo < LIBRE_GRAVE_MO) {
+    problemes.push({ type: "espace", mo: a.controles.libreMo });
+  }
   return problemes;
 }
 
-const GRAVITE = { saisies: 3, panne: 2, ancien: 1 };
+const GRAVITE = { saisies: 3, panne: 2, ancien: 1, appli: 1, iphone: 1, espace: 1 };
 const gravite = (problemes) => problemes.reduce((g, p) => Math.max(g, GRAVITE[p.type] || 0), 0);
 
 // Appareils accompagnés de leurs problèmes : à vérifier d'abord (du plus
