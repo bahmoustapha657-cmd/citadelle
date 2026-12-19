@@ -44,6 +44,22 @@ const GLOBAL_CSS = `
     outline: none;
   }
 
+  /* Bandeau défilant du calendrier : le texte entre par un bord et sort par
+     l'autre ; arrêté sous la souris, fixe si l'appareil demande moins
+     d'animations. En arabe, il défile dans l'autre sens. */
+  @keyframes lc-defile { to { transform: translateX(-100%); } }
+  @keyframes lc-defile-rtl { to { transform: translateX(100%); } }
+  .lc-defile { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; cursor: pointer; }
+  .lc-defile-piste { display: inline-flex; flex-shrink: 0; gap: 56px; white-space: nowrap; padding-inline-start: 100%; animation: lc-defile 30s linear infinite; will-change: transform; }
+  .lc-defile-item { display: inline-flex; align-items: center; gap: 8px; }
+  [dir="rtl"] .lc-defile-piste { animation-name: lc-defile-rtl; }
+  .lc-bandeau-calendrier:hover .lc-defile-piste { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    .lc-defile { overflow-x: auto; }
+    .lc-defile-piste { animation: none; padding-inline: 12px; }
+  }
+  @media print { .lc-bandeau-calendrier { display: none !important; } }
+
   /* Spinner animation */
   @keyframes spin { to { transform: rotate(360deg); } }
   .lc-spinner {

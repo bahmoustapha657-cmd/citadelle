@@ -4,6 +4,7 @@ import { Btn } from "./ui";
 import { useCameraCapture } from "./camera-capture/use-camera-capture";
 import { useFaceGuidance } from "./camera-capture/use-face-guidance";
 import { GuideVisage } from "./camera-capture/GuideVisage";
+import { BoutonFlash } from "./camera-capture/BoutonFlash";
 import { libelleCamera } from "./camera-capture/camera-constraints";
 import { lireImageNormalisee } from "./camera-capture/photo-capture";
 import { useFondPhoto } from "./camera-capture/use-fond-photo";
@@ -49,12 +50,12 @@ const styleBoutonImage = {
 };
 
 function CameraCapture({ onCapture, onClose }) {
+  const [revue, setRevue] = useState(null);
   const {
     videoRef, attacherVideo, surDimensions, erreur, pret, cameras, deviceId, miroir,
-    libelleDefinition, demarrerCamera, basculerCamera, arreterCamera,
-  } = useCameraCapture();
+    libelleDefinition, demarrerCamera, basculerCamera, arreterCamera, flash, flashType, basculerFlash,
+  } = useCameraCapture({ flashEnPause: !!revue });
   const [auto, setAuto] = useState(lireAuto);
-  const [revue, setRevue] = useState(null);
   const [erreurImport, setErreurImport] = useState("");
   const enDirect = !erreur && !revue;
   const surPhoto = (photo) => setRevue({ ...photo, source: "camera" });
@@ -87,10 +88,13 @@ function CameraCapture({ onCapture, onClose }) {
 
   const { texte, fond } = consigne(statut, guidage, auto);
   const conseil = enDirect && statut === "pret" ? guidage?.conseil : "";
+  // Caméra sans lampe mais face à l'écran (webcam, caméra avant) : le fond
+  // sombre devient tout blanc et éclaire le visage.
+  const ecranEclaire = enDirect && pret && flash && flashType === "ecran";
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Photo de l'élève"
-      style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.88)",zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:10,boxSizing:"border-box"}}>
+      style={{position:"fixed",inset:0,background:ecranEclaire?"#fff":"rgba(0,0,0,0.88)",zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:10,boxSizing:"border-box"}}>
       <div style={{background:"#fff",borderRadius:16,padding:16,maxWidth:480,width:"100%",maxHeight:"100%",overflowY:"auto",boxSizing:"border-box",boxShadow:"0 8px 40px rgba(0,0,0,0.4)",textAlign:"left",lineHeight:1.4}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
           <p style={{margin:0,fontWeight:800,color:C.blueDark,fontSize:15,flex:1}}>
@@ -130,6 +134,9 @@ function CameraCapture({ onCapture, onClose }) {
                     textAlign:"center",background:fond,color:"#fff",fontSize:13,fontWeight:700,padding:"6px 12px",borderRadius:999}}>
                   {texte}
                 </p>
+              )}
+              {enDirect && pret && (
+                <BoutonFlash type={flashType} allume={flash} basculer={basculerFlash} plusieursCameras={cameras.length > 1}/>
               )}
               {enDirect && cameras.length > 1 && (
                 <button type="button" onClick={basculerCamera} title="Changer de caméra" aria-label="Changer de caméra"

@@ -9,6 +9,7 @@ import { BandeauLectureSeule } from "./app/BandeauLectureSeule";
 import { MessagerieProvider } from "./messagerie/MessagerieContext";
 import { BandeauAnnonces } from "./messagerie/BandeauAnnonces";
 import { useMessagerie } from "./messagerie/messagerie-contexte";
+import { BandeauCalendrier } from "./calendrier/BandeauCalendrier";
 import { RetourPaiement } from "./paiement-en-ligne/RetourPaiement";
 
 // Onglet « Messages » : non-lus de la messagerie (discussions + annonces)
@@ -41,6 +42,7 @@ function PortailParent({ utilisateur, deconnecter, annee, schoolInfo }) {
       <GlobalStyles />
       <PortailHeader schoolInfo={schoolInfo} annee={annee} utilisateur={utilisateur} deconnecter={deconnecter} c1={c1} c2={c2} />
       <BandeauLectureSeule />
+      <BandeauCalendrier />
       <EleveBar
         eleve={p.eleve}
         eleveNom={p.eleveNom}

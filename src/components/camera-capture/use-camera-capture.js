@@ -4,6 +4,7 @@ import {
   CLE_CAMERA_PREFEREE, apercuEnMiroir, cameraRetrouvee, cameraSuivante, ecrirePreferenceCamera,
   libelleResolution, lirePreferenceCamera, ouvrirMeilleurFlux,
 } from "./camera-constraints";
+import { CLE_FLASH, contraintesLampe, typeFlash } from "./flash";
 
 // Gestion du flux caméra : ouverture à la meilleure définition du capteur
 // (camera-constraints.js), choix et mémorisation de la caméra, miroir de
@@ -17,6 +18,23 @@ const memoriserPreference = (deviceId, label) => {
   try {
     if (deviceId) localStorage.setItem(CLE_CAMERA_PREFEREE, ecrirePreferenceCamera(deviceId, label));
   } catch { /* stockage indisponible */ }
+};
+
+// Flash resté allumé à la dernière photo : toute une classe se photographie
+// dans la même pièce, sans rallumer à chaque élève.
+const lireFlash = () => {
+  try { return localStorage.getItem(CLE_FLASH) === "1"; } catch { return false; }
+};
+const memoriserFlash = (allume) => {
+  try { localStorage.setItem(CLE_FLASH, allume ? "1" : "0"); } catch { /* stockage indisponible */ }
+};
+
+// Certains téléphones n'annoncent leur lampe qu'un instant après le départ de
+// la vidéo : les capacités sont relues après ce délai.
+const RELECTURE_CAPACITES_MS = 800;
+
+const capacitesDe = (piste) => {
+  try { return piste?.getCapabilities?.() || {}; } catch { return {}; }
 };
 
 const arreterFlux = (flux) => flux?.getTracks().forEach((t) => t.stop());
@@ -41,7 +59,9 @@ function activerMiseAuPointContinue(piste) {
   } catch { /* capacités non exposées (Firefox, Safari) */ }
 }
 
-export function useCameraCapture() {
+// `flashEnPause` : lampe éteinte sans oublier le choix (photo en cours de
+// vérification). `flashMemorise` : le choix est repris à l'ouverture suivante.
+export function useCameraCapture({ flashEnPause = false, flashMemorise = true } = {}) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   // Numéro de la dernière ouverture demandée : une bascule rapide entre deux
@@ -53,10 +73,20 @@ export function useCameraCapture() {
   const [deviceId, setDeviceId] = useState("");
   const [miroir, setMiroir] = useState(true);
   const [resolution, setResolution] = useState({ largeur: 0, hauteur: 0 });
+  const [flashType, setFlashType] = useState("");
+  const [flash, setFlash] = useState(() => flashMemorise && lireFlash());
+  // État réel de la lampe : elle ne reçoit un ordre que s'il change.
+  const lampeRef = useRef(false);
 
   const arreterCamera = useCallback(() => {
     arreterFlux(streamRef.current);
     streamRef.current = null;
+    lampeRef.current = false;
+  }, []);
+
+  const relireFlash = useCallback(() => {
+    const piste = streamRef.current?.getVideoTracks()[0];
+    if (piste) setFlashType(typeFlash(capacitesDe(piste), piste.getSettings?.().facingMode));
   }, []);
 
   // `choix` : deviceId d'une caméra choisie à l'écran. Sans choix (ouverture,
@@ -65,6 +95,7 @@ export function useCameraCapture() {
     const demande = ++demandeRef.current;
     arreterCamera();
     setPret(false);
+    setFlashType("");
     setErreur("");
 
     if (!window.isSecureContext) {
@@ -128,7 +159,28 @@ export function useCameraCapture() {
     if (!v.videoWidth) return;
     setResolution({ largeur: v.videoWidth, hauteur: v.videoHeight });
     setPret(true);
-  }, []);
+    relireFlash();
+    setTimeout(relireFlash, RELECTURE_CAPACITES_MS);
+  }, [relireFlash]);
+
+  // Lampe de la caméra : allumée pendant le cadrage, éteinte en pause. Un
+  // refus de l'appareil se voit (« pas de flash ») au lieu d'un bouton muet.
+  const lampeVoulue = pret && flashType === "lampe" && flash && !flashEnPause;
+  useEffect(() => {
+    const piste = streamRef.current?.getVideoTracks()[0];
+    if (!piste || lampeRef.current === lampeVoulue) return;
+    lampeRef.current = lampeVoulue;
+    piste.applyConstraints(contraintesLampe(capacitesDe(piste), lampeVoulue)).catch(() => {
+      if (streamRef.current?.getVideoTracks()[0] !== piste) return;
+      lampeRef.current = false;
+      if (lampeVoulue) setFlashType("absent");
+    });
+  }, [lampeVoulue]);
+
+  const basculerFlash = () => {
+    setFlash(!flash);
+    if (flashMemorise) memoriserFlash(!flash);
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => demarrerCamera(), 0);
@@ -148,5 +200,6 @@ export function useCameraCapture() {
     videoRef, attacherVideo, surDimensions, erreur, pret, cameras, deviceId, miroir,
     resolution, libelleDefinition: libelleResolution(resolution.largeur, resolution.hauteur),
     demarrerCamera, basculerCamera, arreterCamera,
+    flash, flashType, basculerFlash,
   };
 }
