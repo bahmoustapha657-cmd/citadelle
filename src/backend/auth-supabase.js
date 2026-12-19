@@ -15,6 +15,8 @@ import { lireProprietaire } from "./powersync/proprietaire";
 import { compterSaisiesDeCote } from "./powersync/saisies-de-cote";
 import { oublierEcoles } from "./ecoles-appareil";
 import { seDesabonnerDesPush } from "./push-supabase";
+import { envoyerNotificationsEnAttente } from "./notifications-differees";
+import { oublierAnnoncesGardees } from "../absences-annoncees";
 import i18n from "../i18n";
 
 // Délai maximal du désabonnement push à la déconnexion (cf. signOut).
@@ -511,6 +513,9 @@ async function deconnecterSession() {
   // Oublié même si la révocation échoue (hors ligne) : au prochain lancement,
   // l'app ne s'ouvrira plus d'office sur ce compte.
   oublierCompte();
+  // Absences annoncées gardées pour l'appel sans réseau : ce que les parents
+  // ont écrit ne reste pas sur l'appareil.
+  oublierAnnoncesGardees();
   // Mes écoles : l'appareil oublie aussi les autres écoles gardées (tout de
   // suite, réseau ou pas) ; leurs sessions sont fermées pendant le même délai.
   const ecoles = fermerSessionsGardees(oublierEcoles());
@@ -519,9 +524,13 @@ async function deconnecterSession() {
   // lent ne retient pas la déconnexion plus de quelques secondes. Les
   // saisies en file partent pendant ce temps.
   const file = laisserPartirLaFile();
+  // Notifications faites sans réseau : elles partent pendant ce temps aussi ;
+  // celles qui restent attendent le retour de ce compte sur l'appareil.
+  const notifications = envoyerNotificationsEnAttente();
   await Promise.race([seDesabonnerDesPush(), new Promise((fin) => setTimeout(fin, DELAI_DESABONNEMENT))]);
   // Même échéance que le désabonnement (partie en même temps) : rien de plus.
   await Promise.race([ecoles, finEcoles]);
+  await Promise.race([notifications, finEcoles]);
   await file;
   const sb = getSupabase();
   await sb.auth.signOut(CET_APPAREIL);

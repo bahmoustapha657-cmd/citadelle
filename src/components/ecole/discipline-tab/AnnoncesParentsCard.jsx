@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Btn } from "../../ui";
-import { periodeAnnonce, trierAnnonces } from "../../../absences-annoncees";
-import { lireAnnonces, traiterAnnonce } from "../../../backend/vie-scolaire-supabase";
+import { periodeAnnonce, quandLu, trierAnnonces } from "../../../absences-annoncees";
+import { lireAnnoncesOuGardees, traiterAnnonce } from "../../../backend/vie-scolaire-supabase";
+import { localeCourante } from "../../../i18n";
 import { nomEleve } from "../../../absences-eleves";
 
 const COULEUR_STATUT = { en_attente: "amber", acceptee: "green", refusee: "red", annulee: "gray" };
@@ -11,20 +12,24 @@ const jourLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 // Absences annoncées par les parents (portail parent) pour les élèves de la
 // section : la Direction ou le chef de section accepte (les absences de ces
-// jours deviennent justifiées) ou refuse. Lues sur le serveur : sans réseau,
-// la carte le dit et l'appel reste utilisable.
+// jours deviennent justifiées) ou refuse. Lues sur le serveur ; sans réseau,
+// la dernière liste lue sur l'appareil, sans accepter ni refuser (il faut le
+// réseau), ou « lecture impossible » si rien n'a été gardé.
 export function AnnoncesParentsCard({ eleves = [], peutTraiter = false }) {
   const { t } = useTranslation();
   const [annonces, setAnnonces] = useState([]);
   const [etat, setEtat] = useState("chargement"); // chargement | pret | erreur
+  // Heure de lecture (ISO) quand la liste vient de l'appareil, sinon "".
+  const [lu, setLu] = useState("");
   const [enCours, setEnCours] = useState("");
   const [message, setMessage] = useState("");
   const parId = useMemo(() => new Map(eleves.map((e) => [e._id, e])), [eleves]);
 
   const lire = useCallback(async () => {
     try {
-      const liste = await lireAnnonces({ depuis: jourLocal(new Date(Date.now() - 30 * JOUR)) });
+      const { annonces: liste, lu: heure } = await lireAnnoncesOuGardees({ depuis: jourLocal(new Date(Date.now() - 30 * JOUR)) });
       setAnnonces(liste);
+      setLu(heure);
       setEtat("pret");
     } catch {
       setEtat("erreur");
@@ -60,6 +65,11 @@ export function AnnoncesParentsCard({ eleves = [], peutTraiter = false }) {
       </div>
       {etat === "chargement" && <div style={{ fontSize: 12, color: "#64748b" }}>{t("vieScolaire.chargement")}</div>}
       {etat === "erreur" && <div style={{ fontSize: 12, color: "#b91c1c" }}>{t("vieScolaire.horsLigne")}</div>}
+      {etat === "pret" && lu && (
+        <div data-testid="annonces-gardees" style={{ fontSize: 12, fontWeight: 700, color: "#92400e", marginBottom: 8 }}>
+          📴 {t("vieScolaire.listeGardee", { when: quandLu(lu, localeCourante()) })}
+        </div>
+      )}
       {message && <div style={{ fontSize: 12, fontWeight: 700, color: "#1e40af", marginBottom: 8 }}>{message}</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {visibles.map((a) => {
@@ -76,7 +86,7 @@ export function AnnoncesParentsCard({ eleves = [], peutTraiter = false }) {
                 {a.traitePar && <div style={{ fontSize: 11, color: "#6b7280" }}>{t("vieScolaire.traitePar", { name: a.traitePar })}</div>}
               </div>
               <Badge color={COULEUR_STATUT[a.statut] || "gray"}>{t(`vieScolaire.statuts.${a.statut}`)}</Badge>
-              {peutTraiter && a.statut === "en_attente" && (
+              {peutTraiter && !lu && a.statut === "en_attente" && (
                 <span style={{ display: "inline-flex", gap: 6 }}>
                   <Btn sm v="success" disabled={enCours === a._id} onClick={() => traiter(a, true)}>✓ {t("vieScolaire.accepter")}</Btn>
                   <Btn sm v="danger" disabled={enCours === a._id} onClick={() => traiter(a, false)}>✕ {t("vieScolaire.refuser")}</Btn>
