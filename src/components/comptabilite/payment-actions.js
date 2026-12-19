@@ -352,7 +352,7 @@ export async function corrigerEncaissementEnTrop(poste, {
   const retrait = await demanderMotifAnnulation({
     titre: i18n.t("accounting.doubles.fixTitle"),
     message: i18n.t("accounting.doubles.fixMessage", {
-      name: poste.eleveNom, label: libelle, amount: fmt(poste.enTrop), count: poste.encaissements.length,
+      name: poste.eleveNom, label: libelle, amount: fmt(poste.enTrop), n: poste.encaissements.length,
     }),
     motifs,
   });

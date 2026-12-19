@@ -160,3 +160,17 @@ test("la correction a les mêmes droits que décocher un mois payé", () => {
   const hook = readFileSync(new URL("../src/components/comptabilite/use-comptabilite.js", import.meta.url), "utf8");
   assert.match(hook, /corrigerEncaissementEnTrop = motifsDecochage\.length\s*\n?\s*\? \(poste\) => corrigerEncaissementEnTropAction\(poste, \{\s*\n?\s*motifs: motifsDecochage/);
 });
+
+test("le message de correction reçoit chacune de ses variables", () => {
+  const actions = readFileSync(new URL("../src/components/comptabilite/payment-actions.js", import.meta.url), "utf8");
+  const appel = /i18n\.t\("accounting\.doubles\.fixMessage", \{([\s\S]*?)\}\)/.exec(actions)?.[1];
+  assert.ok(appel, "appel à fixMessage introuvable");
+  const fournies = new Set([...appel.matchAll(/(\w+):/g)].map((m) => m[1]));
+  for(const langue of ["fr", "en", "ar"]){
+    const textes = JSON.parse(readFileSync(new URL(`../src/i18n/locales/${langue}.json`, import.meta.url), "utf8"));
+    const message = textes.accounting.doubles.fixMessage;
+    for(const [, nom] of message.matchAll(/\{\{(\w+)\}\}/g)){
+      assert.ok(fournies.has(nom), `${langue} : {{${nom}}} jamais fourni à fixMessage`);
+    }
+  }
+});
