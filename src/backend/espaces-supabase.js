@@ -20,7 +20,8 @@ export async function mesEspaces() {
 
 // Saisies hors ligne pas encore envoyées : le changement d'espace vide le
 // miroir local (il appartient à un autre compte), elles seraient perdues.
-async function fileEnvoiVide() {
+// Aussi avant d'ouvrir une autre école de l'appareil (ecoles-appareil-supabase.js).
+export async function fileEnvoiVide() {
   if (!powerSyncConfigured) return true;
   try {
     const { attendreRemontee, synchroOuverte } = await import("./powersync/client");

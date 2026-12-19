@@ -13,6 +13,7 @@ import { identifiantConnexion } from "../comptes-parents";
 import { powerSyncConfigured } from "./powersync/tables";
 import { lireProprietaire } from "./powersync/proprietaire";
 import { compterSaisiesDeCote } from "./powersync/saisies-de-cote";
+import { oublierEcoles } from "./ecoles-appareil";
 import { seDesabonnerDesPush } from "./push-supabase";
 import i18n from "../i18n";
 
@@ -136,7 +137,8 @@ async function connexionParEspacePersonnel({ numero, mdp, codeVise = "" }) {
 // Renvoie null si le compte n'existe pas ; LÈVE une erreur si la base n'a pas
 // pu répondre (réseau coupé ou trop lent) — ce n'est pas une preuve que le
 // compte a disparu, et l'appelant ne doit surtout pas déconnecter pour ça.
-async function chargerCompte(sb, userId, schoolCode) {
+// `sb` peut être un client jetable (Mes écoles : ecoles-appareil-supabase.js).
+export async function chargerCompte(sb, userId, schoolCode) {
   let { data: c, error } = await sb.from("comptes")
     .select("*, poste:postes(id, cle, label, permissions, actif)")
     .eq("user_id", userId).maybeSingle();
@@ -276,6 +278,34 @@ export async function ouvrirSessionParJeton(tokenHash, schoolCode) {
   }
   memoriserCompte(compte);
   return { ok: true, data: { compte } };
+}
+
+// Mes écoles (ecoles-appareil-supabase.js) : ouvre dans l'application la
+// session d'une autre école gardée sur l'appareil, déjà renouvelée et dont le
+// compte a été lu à part. Le compte est mémorisé AVANT, pour que la session
+// s'affiche sans le relire (watchAuthState, SIGNED_IN) ; remis comme avant si
+// le serveur refuse — la session de l'application reste alors celle d'avant.
+export async function ouvrirSessionEcole(jetons, compte, uidQuitte) {
+  const avant = lireCompteMemorise(uidQuitte);
+  memoriserCompte(compte);
+  const { data, error } = await getSupabase().auth.setSession(jetons);
+  if (error || data?.user?.id !== compte.uid) {
+    if (avant) memoriserCompte(avant);
+    return false;
+  }
+  return true;
+}
+
+// Ferme côté serveur des sessions gardées sur l'appareil (Mes écoles), chacune
+// dans un client jetable. Sans réseau, elles sont seulement oubliées.
+export async function fermerSessionsGardees(sessions) {
+  await Promise.all((sessions || []).map(async (jetons) => {
+    try {
+      const jetable = creerClientEphemere();
+      const { error } = await jetable.auth.setSession(jetons);
+      if (!error) await jetable.auth.signOut(CET_APPAREIL);
+    } catch { /* réseau absent : la session est seulement oubliée */ }
+  }));
 }
 
 // Connexion d'un utilisateur d'école. La saisie peut être l'identifiant
@@ -481,11 +511,17 @@ async function deconnecterSession() {
   // Oublié même si la révocation échoue (hors ligne) : au prochain lancement,
   // l'app ne s'ouvrira plus d'office sur ce compte.
   oublierCompte();
+  // Mes écoles : l'appareil oublie aussi les autres écoles gardées (tout de
+  // suite, réseau ou pas) ; leurs sessions sont fermées pendant le même délai.
+  const ecoles = fermerSessionsGardees(oublierEcoles());
+  const finEcoles = new Promise((fin) => setTimeout(fin, DELAI_DESABONNEMENT));
   // Avant la révocation (il faut encore la session) et borné : un réseau
   // lent ne retient pas la déconnexion plus de quelques secondes. Les
   // saisies en file partent pendant ce temps.
   const file = laisserPartirLaFile();
   await Promise.race([seDesabonnerDesPush(), new Promise((fin) => setTimeout(fin, DELAI_DESABONNEMENT))]);
+  // Même échéance que le désabonnement (partie en même temps) : rien de plus.
+  await Promise.race([ecoles, finEcoles]);
   await file;
   const sb = getSupabase();
   await sb.auth.signOut(CET_APPAREIL);

@@ -174,7 +174,7 @@ export default function App() {
   });
   // Bouton « Espace » des comptes reliés (enseignant + parent + personnel).
   // iPhone : installer EduGest sur l'écran d'accueil pour recevoir les appels.
-  const espaces = <><EspacesUtilisateur utilisateur={utilisateur} />{utilisateur && <InvitationInstallationIphone />}</>;
+  const espaces = <><EspacesUtilisateur utilisateur={utilisateur} schoolInfo={schoolInfo} />{utilisateur && <InvitationInstallationIphone />}</>;
   if (ecranAuth) return <>{ecranAuth}{espaces}</>;
 
   const { modulesVisibles, permissions, roleEffectif, estAdmin, readOnly, abonnementExpire, couleur2, utilisateurLabel } =
