@@ -7,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import { toRow } from "../src/backend/collection-map.js";
 import { calcMoisAnnee } from "../src/constants.js";
 import { payloadCompteParent } from "../src/comptes-parents.js";
-import { emailFor } from "../supabase/_brand.mjs";
+import { emailFor, superadminEmailFor } from "../supabase/_brand.mjs";
 
 export const SUPABASE_URL = process.env.E2E_SUPABASE_URL || "http://127.0.0.1:54321";
 const ANON_KEY = process.env.E2E_ANON_KEY;
@@ -180,6 +180,24 @@ export async function preparerEcole() {
   });
   if (e2) throw new Error(`paiements : ${e2.message}`);
   return id;
+}
+
+export const SUPERADMIN = { login: "e2e-superadmin", mdp: "E2e-Superadmin-2026" };
+// Compte super-admin de test (transversal, sans école), créé une fois.
+export async function preparerSuperadmin() {
+  const admin = clientAdmin();
+  const { data: existe } = await admin.from("comptes").select("id")
+    .eq("role", "superadmin").eq("login", SUPERADMIN.login).maybeSingle();
+  if (existe) return;
+  const { data, error } = await admin.auth.admin.createUser({
+    email: superadminEmailFor(SUPERADMIN.login), password: SUPERADMIN.mdp, email_confirm: true,
+  });
+  if (error) throw error;
+  const { error: e2 } = await admin.from("comptes").insert({
+    user_id: data.user.id, login: SUPERADMIN.login, nom: "EduGest E2E", role: "superadmin",
+    ecole_id: null, statut: "Actif", premiere_co: false,
+  });
+  if (e2) throw e2;
 }
 
 // Lecture de contrôle (service_role : voit tout, indépendamment de la RLS).

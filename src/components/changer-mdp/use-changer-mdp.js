@@ -3,7 +3,7 @@ import { changerMotDePassePerso } from "../../backend/account-manage-supabase";
 
 // Logique du changement de mot de passe imposé : validation puis mise à jour
 // côté serveur.
-export function useChangerMdp({ onDone }) {
+export function useChangerMdp({ onDone, agentEtat = false }) {
   const [mdp1, setMdp1] = useState("");
   const [mdp2, setMdp2] = useState("");
   const [err, setErr] = useState("");
@@ -25,7 +25,7 @@ export function useChangerMdp({ onDone }) {
 
     setBusy(true);
     try {
-      await changerMotDePassePerso(mdp1);
+      await changerMotDePassePerso(mdp1, { agentEtat });
       setOk(true);
       setTimeout(() => onDone?.(), 1200);
     } catch (e) {

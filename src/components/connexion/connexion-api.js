@@ -13,6 +13,11 @@ export function superadminLogin({ login, mdp }) {
   return sbAuth.superadminLogin({ login, mdp });
 }
 
+// Authentification d'un agent de l'État (code « etat »).
+export function etatLogin({ login, mdp }) {
+  return sbAuth.etatLogin({ login, mdp });
+}
+
 // Authentification d'un utilisateur d'école.
 export function ecoleLogin({ login, mdp, schoolId }) {
   return sbAuth.ecoleLogin({ login, mdp, schoolId });

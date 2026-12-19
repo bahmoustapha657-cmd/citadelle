@@ -13,6 +13,8 @@ export const PortailPublic = lazyNamedExport(() => import("../PortailPublic"), "
 export const ChangerMotDePasseModal = lazyNamedExport(() => import("../ChangerMotDePasseModal"), "ChangerMotDePasseModal");
 export const PortailEnseignant = lazyNamedExport(() => import("../PortailEnseignant"), "PortailEnseignant");
 export const PortailParent = lazyNamedExport(() => import("../PortailParent"), "PortailParent");
+// Tableau de bord des agents de l'État (ministère, IRE, DPE, DCE, DSEE).
+export const TableauBordEtat = lazyNamedExport(() => import("../etat/TableauBordEtat"), "TableauBordEtat");
 export const SuperAdminPanel = lazy(() => import("../SuperAdminPanel"));
 export const TableauDeBord = lazyNamedExport(() => import("../TableauDeBord"), "TableauDeBord");
 export const HistoriqueActions = lazyNamedExport(() => import("../HistoriqueActions"), "HistoriqueActions");
