@@ -4190,7 +4190,63 @@
     "probAncien": "Navigateur trop ancien pour garder les données à jour ({{navigateur}})",
     "probAncienConseil": "Mettre à jour le navigateur (Chrome : depuis le Play Store) ou le système de l'iPhone, puis rouvrir EduGest.",
     "dernierSignal": "Dernier signal : {{moment}}",
-    "navigateurInconnu": "navigateur inconnu"
+    "navigateurInconnu": "navigateur inconnu",
+      "cetAppareil": "Cet appareil",
+      "cetAppareilTitre": "Cet appareil et le travail sans réseau",
+      "testEnCours": "Test en cours…",
+      "testEnvoye": "Le résultat part aussi vers la Direction (Comptes & Postes → Appareils) avec le prochain signal de l'appareil.",
+      "refaireTest": "Refaire le test",
+      "verdict": {
+        "pret": "✅ Cet appareil est prêt à travailler sans réseau.",
+        "attention": "⚠️ Cet appareil marche sans réseau, mais des points sont à régler :",
+        "grave": "🔴 Attention : sans réseau, cet appareil risque de perdre des saisies ou de ne pas ouvrir EduGest."
+      },
+      "ctrl": {
+        "navigateur": {
+          "ok": "Navigateur assez récent.",
+          "non": "Navigateur trop ancien : mettez-le à jour (Play Store, ou réglages de l'iPhone).",
+          "inconnu": "Navigateur impossible à vérifier."
+        },
+        "appli": {
+          "ok": "EduGest est rangé sur l'appareil : il s'ouvre sans réseau.",
+          "non": "EduGest n'est pas encore entièrement rangé sur l'appareil : laissez-le ouvert quelques minutes avec du réseau, puis refaites le test.",
+          "inconnu": "Impossible de vérifier, sur ce navigateur, qu'EduGest s'ouvre sans réseau."
+        },
+        "iphone": {
+          "ok": "Ajouté à l'écran d'accueil : l'iPhone garde les données d'EduGest.",
+          "non": "Ouvert dans Safari : ajoutez EduGest à l'écran d'accueil (bouton Partager → « Sur l'écran d'accueil ») et ouvrez-le de là. Sinon Safari efface ses données après 7 jours sans visite, saisies non envoyées comprises.",
+          "inconnu": "Écran d'accueil impossible à vérifier."
+        },
+        "stockage": {
+          "ok": "Données protégées : le téléphone ne les efface pas quand il manque de place.",
+          "non": "Données pas protégées : le téléphone peut les effacer s'il manque de place. Installez l'application EduGest (ou ajoutez-la à l'écran d'accueil) et autorisez les notifications.",
+          "inconnu": "Protection des données impossible à vérifier sur ce navigateur."
+        },
+        "espace": {
+          "ok": "Place libre pour EduGest : {{mo}} Mo.",
+          "faible": "Peu de place libre : {{mo}} Mo. Libérez de la place (photos, vidéos, applications inutilisées).",
+          "grave": "Presque plus de place : {{mo}} Mo. Libérez de la place tout de suite : EduGest ne pourra bientôt plus garder les saisies.",
+          "inconnu": "Place libre impossible à mesurer sur ce navigateur."
+        },
+        "notifications": {
+          "ok": "Notifications autorisées : EduGest peut rappeler les saisies non envoyées.",
+          "non": "Notifications non autorisées : EduGest ne pourra ni rappeler les saisies non envoyées, ni prévenir d'un appel.",
+          "inconnu": "Notifications indisponibles sur ce navigateur."
+        }
+      },
+      "etatAppli": "Ne s'ouvre pas sans réseau",
+      "probAppli": "EduGest ne s'ouvre toujours pas sans réseau sur cet appareil (constaté depuis : {{moment}})",
+      "probAppliConseil": "Son téléchargement n'a pas pu se terminer. Faites garder EduGest ouvert quelques minutes avec un bon réseau, puis vérifier dans le menu « 📶 Cet appareil ».",
+      "etatIphone": "iPhone hors écran d'accueil",
+      "etatEspace": "Plus de place",
+      "probIphone": "iPhone ouvert dans Safari, pas ajouté à l'écran d'accueil",
+      "probIphoneConseil": "Safari efface les données d'EduGest après 7 jours sans visite, saisies non envoyées comprises : faites ajouter EduGest à l'écran d'accueil (bouton Partager → « Sur l'écran d'accueil »).",
+      "probEspace": "Presque plus de place : {{mo}} Mo libres",
+      "probEspaceConseil": "Faites libérer de la place sur le téléphone : EduGest ne pourra bientôt plus garder les saisies.",
+      "colTest": "Test hors ligne",
+      "testAucun": "Pas encore testé",
+      "testPret": "Prêt",
+      "testARegler": "{{n}} à régler"
   },
   "historiqueActions": {
     "titre": "Historique des actions",

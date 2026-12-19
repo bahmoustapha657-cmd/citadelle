@@ -12,6 +12,7 @@ import {
   DELAI_PREMIER_SIGNAL_MS, doitSignaler, idAppareil, libelleAppareil, parametresSignal,
 } from "../synchro-appareils";
 import { VERSION_APP } from "../version-app";
+import { sonderAppareil } from "../controles-appareil";
 import i18n from "../i18n";
 
 // État du mode hors ligne (PowerSync). No-op si PowerSync n'est pas configuré
@@ -92,10 +93,10 @@ export function usePowerSyncStatus() {
           pret: estAJour(statut) || etat.type === "panne" || maintenant - ouvertA >= DELAI_PREMIER_SIGNAL_MS,
         };
         if (!doitSignaler(dernierSignal, signal, maintenant)) return;
-        const parametres = parametresSignal({
+        const champs = {
           appareil: idAppareil(), navigateur, ancien, version: VERSION_APP.court, etat: etat.type,
           fraiche: suivi.fraiche, coupeDepuis: suivi.coupeDepuis, attenteDepuis, enAttente: total, maintenant,
-        });
+        };
         dernierSignal = { ...dernierSignal, enCours: true };
         const fin = (reussi) => {
           if (dernierSignal.uid !== uid) return;
@@ -103,8 +104,12 @@ export function usePowerSyncStatus() {
             ? { uid, a: Date.now(), signal }
             : { uid, a: dernierSignal.a, signal: dernierSignal.signal, echecA: Date.now() };
         };
-        import("../backend/synchro-appareils-supabase")
-          .then(({ signalerSynchro }) => signalerSynchro(parametres))
+        // Le test de l'appareil (controles-appareil.js) part avec le signal :
+        // la Direction voit les téléphones à risque. Test impossible : le
+        // signal part sans, la base garde le dernier.
+        sonderAppareil().catch(() => null)
+          .then((controles) => import("../backend/synchro-appareils-supabase")
+            .then(({ signalerSynchro }) => signalerSynchro(parametresSignal({ ...champs, controles }))))
           .then(() => fin(true), () => fin(false));
       };
 
