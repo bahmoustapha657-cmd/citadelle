@@ -535,6 +535,24 @@ jobs:
             psql "$SUPABASE_DB_URL" -Atc "select version || ' ' || coalesce(name, '') from supabase_migrations.schema_migrations order by 1 desc limit 5"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # La base surveille PowerSync toutes les 5 minutes (migration
+      # surveillance_synchro) : adresses publiques, posées ici et nulle part
+      # ailleurs, pour qu'une base d'essai ne surveille rien.
+      - name: Activer la surveillance de la synchro
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          lire() { sed -n "s/^$1=//p" .env.supabase | tr -d '"\r '; }
+          supabase_url=$(lire VITE_SUPABASE_URL)
+          powersync_url=$(lire VITE_POWERSYNC_URL)
+          if [ -z "$supabase_url" ] || [ -z "$powersync_url" ]; then
+            echo "::error::VITE_SUPABASE_URL ou VITE_POWERSYNC_URL introuvable dans .env.supabase."
+            exit 1
+          fi
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At \
+            -v fonction="$supabase_url/functions/v1/surveillance-synchro" -v powersync="$powersync_url" \
+            <<< "select public.surveillance_synchro_activer(:'fonction', :'powersync');"
+
   # Déploie EXACTEMENT le bundle qui vient de passer lint + tests + build,
   # construit depuis un checkout propre de master : plus de déploiement depuis
   # un poste (branche de travail, fichiers non commités, .env local).

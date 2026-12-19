@@ -37,6 +37,8 @@ export const EXCLUES = {
   // Dernier état de synchro de chaque appareil : renvoyé par chacun au plus
   // toutes les 15 minutes, sans valeur après une restauration.
   synchro_appareils: "état de synchro des appareils, renvoyé en continu",
+  // Dernier contrôle de PowerSync et adresses reposées à chaque déploiement.
+  surveillance_synchro: "état du dernier contrôle, refait toutes les 5 minutes",
 };
 
 // Tri de pagination (défaut : id). Les tables sans `id` unique sont triées

@@ -5,7 +5,12 @@ name: Surveillance synchro
 # jusqu'à 512 Mo (max_slot_wal_keep_size) puis ABANDONNE le slot : plus
 # aucune synchro, premières connexions bloquées à 99 %. Le 2026-10-08, il
 # s'est écoulé à peine plus d'une heure entre la déconnexion et la perte du
-# slot — d'où une vérification toutes les 15 minutes plutôt que par jour.
+# slot.
+#
+# SECOND FILET : GitHub ne lance cette tâche que toutes les 3 à 7 heures
+# (parfois plus d'un jour après) malgré l'horaire ci-dessous. Le contrôle
+# régulier est fait par la base, toutes les 5 minutes (fonction Edge
+# surveillance-synchro) ; on vérifie donc aussi ici qu'ELLE tourne toujours.
 #
 # Vérifie aussi que le service répond aux appareils : forfait gratuit dépassé
 # ou service éteint, la base n'en saurait rien. EduGest passe alors tout seul
@@ -19,6 +24,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      essai_courriel:
+        description: "Envoyer aussi un e-mail d'essai de l'alerte"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -115,3 +125,55 @@ jobs:
             exit 1
           fi
           echo "### ✅ PowerSync connecté — slot \`$slot\`, retard ${retard} Mo" >> "$GITHUB_STEP_SUMMARY"
+
+      # Le contrôle toutes les 5 minutes tourne-t-il, et sait-il prévenir ?
+      - name: La base surveille-t-elle toujours PowerSync ?
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -Atc "select to_regclass('public.surveillance_synchro')")" ]; then
+            echo "Surveillance par la base pas encore déployée."
+            exit 0
+          fi
+          etat=$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -F '|' -c "
+            select adresse is not null,
+                   coalesce((extract(epoch from now() - dernier_controle) / 60)::int, 99999),
+                   coalesce(replace(erreur_envoi, '|', ' '), '')
+              from public.surveillance_synchro")
+          IFS='|' read -r allumee minutes erreur <<< "$etat"
+          probleme=""
+          if [ "$allumee" != "t" ]; then
+            echo "Surveillance par la base pas encore activée (prochain déploiement)."
+            exit 0
+          elif [ "$minutes" -gt 30 ]; then
+            probleme="La base ne contrôle plus PowerSync (dernier contrôle il y a $minutes min) : fonction Edge surveillance-synchro absente ou en échec ?"
+          elif [ -n "$erreur" ]; then
+            probleme="L'alerte par e-mail ne part pas : $erreur"
+          fi
+          if [ -n "$probleme" ]; then
+            echo "::error::$probleme Voir docs/surveillance-synchro.md."
+            echo "### ❌ $probleme" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "### ✅ Contrôle par la base il y a $minutes min" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: E-mail d'essai
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.essai_courriel }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          demande=$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -Atc "select public.surveillance_synchro_appeler(true)")
+          if [ -z "$demande" ]; then
+            echo "::error::Surveillance par la base pas encore activée (prochain déploiement)."
+            exit 1
+          fi
+          sleep 25
+          reponse=$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -Atc "
+            select coalesce(content, error_msg, 'sans réponse') from net._http_response where id = $demande")
+          echo "Réponse : $reponse"
+          if [ "$reponse" != '{"ok":true,"essai":true}' ]; then
+            echo "::error::E-mail d'essai non envoyé. Voir docs/surveillance-synchro.md."
+            exit 1
+          fi
+          echo "### ✉️ E-mail d'essai envoyé : regardez la boîte (et les indésirables)" >> "$GITHUB_STEP_SUMMARY"
