@@ -21,6 +21,7 @@ production : `e2e/donnees.js` refuse toute autre base que `127.0.0.1` /
 | **Hors ligne** (variante PowerSync seulement) : réseau coupé pendant une saisie | note gardée à l'écran | rien en base pendant la coupure ; la note arrive au retour du réseau, une seule fois |
 | **Service de synchro arrêté** (variante PowerSync seulement), puis relancé | bandeau « Synchronisation de secours » ; élève et note d'un autre poste reçues, gardées sans réseau ; appareil neuf rempli ; bandeau parti au retour du service | note saisie pendant la panne arrivée une seule fois |
 | **Surveillance de PowerSync** par la base (variante PowerSync seulement) | — | tâche planifiée posée et qui tourne ; service arrêté : panne vue, envoi raté signalé ; service relancé : retour à la normale ; fermée aux visiteurs et au personnel |
+| **Rappel des non réinscrits** lancé par la base | — | tâche posée à 8 h UTC, sans effet tant qu'aucune adresse n'est donnée ; la base joint la fonction Edge (essai, aucun envoi) ; un seul rappel par école et par jour, de nouveau possible le lendemain ; fermé aux visiteurs et au personnel |
 
 Pourquoi vérifier la base : plusieurs écritures de l'app annoncent le succès
 avant la réponse du serveur (mode hors ligne), et une écriture refusée par la

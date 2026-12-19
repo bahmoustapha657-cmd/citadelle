@@ -1,5 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════
-//  rappel-reinscriptions — qui reçoit le rappel, et pour quelle année
+//  rappel-reinscriptions — qui reçoit le rappel, pour quelle année, et une
+//  seule fois par jour
 // ════════════════════════════════════════════════════════════════════════
 // Module SANS dépendance (comme push/destinataires.ts) : index.ts l'importe,
 // les tests Node (tests/rappel-reinscriptions-cibles.test.js) le chargent tel quel.
@@ -55,7 +56,27 @@ export function infoEcole(extra: Record<string, unknown> | null | undefined, mai
   };
 }
 
-// Comparaison à durée constante du secret de la tâche planifiée.
+// Un seul rappel par école et par jour. Le jour est réservé AVANT l'envoi :
+// deux appels simultanés n'envoient qu'une fois, et un envoi interrompu ne se
+// répète pas. Rien n'est réservé par un essai, ni sans appareil à prévenir.
+export async function rappelerUneFois({ essai, appareils, reserver, envoyer }: {
+  essai: boolean; appareils: number; reserver: () => Promise<boolean>; envoyer: () => Promise<number>;
+}): Promise<{ envoyes: number; dejaPrevenue?: true }> {
+  if (essai || !appareils) return { envoyes: 0 };
+  if (!(await reserver())) return { envoyes: 0, dejaPrevenue: true };
+  return { envoyes: await envoyer() };
+}
+
+// Réponse de rappel_reinscriptions_reserver. PGRST202 : fonction absente, la
+// migration n'est pas encore passée (la fonction Edge se déploie d'abord) ; on
+// envoie alors comme avant. Toute autre erreur : on n'envoie pas.
+export function reservationObtenue({ data, error }: { data: unknown; error: { code?: string } | null }): boolean {
+  if (error?.code === "PGRST202") return true;
+  if (error) throw error;
+  return data === true;
+}
+
+// Comparaison à durée constante du jeton de la base ou du secret de GitHub.
 export function secretValide(recu: string | null | undefined, attendu: string | null | undefined): boolean {
   if (!recu || !attendu || recu.length !== attendu.length) return false;
   let diff = 0;

@@ -553,6 +553,22 @@ jobs:
             -v fonction="$supabase_url/functions/v1/surveillance-synchro" -v powersync="$powersync_url" \
             <<< "select public.surveillance_synchro_activer(:'fonction', :'powersync');"
 
+      # Rappel quotidien des non réinscrits, à 8 h, par la base (migration
+      # rappel_reinscriptions_cron) : même principe, une base d'essai ne
+      # notifie personne.
+      - name: Activer le rappel des non réinscrits
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase_url=$(sed -n 's/^VITE_SUPABASE_URL=//p' .env.supabase | tr -d '"\r ')
+          if [ -z "$supabase_url" ]; then
+            echo "::error::VITE_SUPABASE_URL introuvable dans .env.supabase."
+            exit 1
+          fi
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At \
+            -v fonction="$supabase_url/functions/v1/rappel-reinscriptions" \
+            <<< "select public.rappel_reinscriptions_activer(:'fonction');"
+
   # Déploie EXACTEMENT le bundle qui vient de passer lint + tests + build,
   # construit depuis un checkout propre de master : plus de déploiement depuis
   # un poste (branche de travail, fichiers non commités, .env local).

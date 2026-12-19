@@ -1,18 +1,27 @@
 // ════════════════════════════════════════════════════════════════════════
 //  EduGest — Edge Function : rappel quotidien des non réinscrits
 // ════════════════════════════════════════════════════════════════════════
-// Chaque matin (tâche planifiée .github/workflows/rappel-reinscriptions.yml,
-// 8 h UTC = 8 h à Conakry), pour chaque école où le retrait automatique des
+// Appelée chaque matin par la base (pg_cron, migration
+// rappel_reinscriptions_cron, 8 h UTC = 8 h à Conakry) : GitHub lançait sa
+// tâche planifiée avec des heures de retard, jusqu'en pleine nuit.
+//
+// Pour chaque école où le retrait automatique des
 // non réinscrits est en vigueur (src/ecartes-non-reinscrits.js, copié dans
 // _shared/app) : compte les élèves actifs qui n'ont fait AUCUN paiement de
 // l'année et, s'il en reste, envoie une notification aux comptes qui
 // tiennent la comptabilité — « 📝 N élèves non réinscrits… Faites-les
 // réinscrire. » Même texte que le rappel de la cloche dans l'application.
 //
-// Appel sans session : authentifié par le secret partagé avec la tâche
-// planifiée (en-tête x-rappel-secret). Corps facultatif :
+// Un seul rappel par école et par jour, quel que soit l'appelant : la base
+// retient le jour du dernier (rappel_reinscriptions_reserver).
+//
+// Appel sans session : authentifié par le jeton tiré par la base (en-tête
+// x-rappel-jeton), ou par le secret du lancement à la main depuis GitHub
+// (en-tête x-rappel-secret, .github/workflows/rappel-reinscriptions.yml).
+// Corps facultatif :
 //   { "ecole": "<code>" }  une seule école ;
-//   { "essai": true }      compte et cible sans rien envoyer.
+//   { "essai": true }      compte et cible sans rien envoyer, et dit quand
+//                          chaque école a reçu son dernier rappel.
 //
 // Déploiement + secrets :
 //   supabase functions deploy rappel-reinscriptions --no-verify-jwt
@@ -27,7 +36,7 @@ import {
 import { texteRappel } from "../_shared/app/src/rappel-reinscriptions.js";
 import { parLots } from "../push/destinataires.ts";
 import { donneesFcm, envoyerFcm, estAppareilAndroid, jetonAcces, lireCompteFcm, messageFcm } from "../push/fcm.ts";
-import { abonnementsComptables, type CompteCompta, infoEcole, secretValide } from "./cibles.ts";
+import { abonnementsComptables, type CompteCompta, infoEcole, rappelerUneFois, reservationObtenue, secretValide } from "./cibles.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -117,19 +126,38 @@ async function envoyer(admin: Admin, ecoleId: string, subs: Abonnement[], titre:
   return envoyes;
 }
 
+// Refus éventuel de l'appelant : la base (jeton) ou GitHub (secret).
+async function refus(admin: Admin, req: Request): Promise<Response | null> {
+  const jeton = req.headers.get("x-rappel-jeton");
+  if (jeton) {
+    const { data, error } = await admin.from("rappel_reinscriptions").select("jeton").eq("id", true).maybeSingle();
+    if (error) throw error;
+    return secretValide(jeton, (data as { jeton: string } | null)?.jeton) ? null : json({ error: "Non autorisé." }, 401);
+  }
+  if (!SECRET) return json({ error: "Secret RAPPEL_REINSCRIPTIONS_SECRET absent." }, 500);
+  return secretValide(req.headers.get("x-rappel-secret"), SECRET) ? null : json({ error: "Non autorisé." }, 401);
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
-  if (!SECRET) return json({ error: "Secret RAPPEL_REINSCRIPTIONS_SECRET absent." }, 500);
-  if (!secretValide(req.headers.get("x-rappel-secret"), SECRET)) return json({ error: "Non autorisé." }, 401);
-
-  const body = (await req.json().catch(() => null)) || {};
-  const essai = body.essai === true;
-  const seule = typeof body.ecole === "string" ? body.ecole.trim().toLowerCase() : "";
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
-  const maintenant = new Date();
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
   try {
+    const refuse = await refus(admin, req);
+    if (refuse) return refuse;
+
+    const body = (await req.json().catch(() => null)) || {};
+    const essai = body.essai === true;
+    const seule = typeof body.ecole === "string" ? body.ecole.trim().toLowerCase() : "";
+    const maintenant = new Date();
+    const dernierRappel = new Map<string, string>();
+    if (essai) {
+      const { data } = await admin.from("rappel_reinscriptions_envois").select("ecole_id, jour");
+      for (const e of (data || []) as { ecole_id: string; jour: string }[]) dernierRappel.set(e.ecole_id, e.jour);
+    } else {
+      webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+    }
+
     // Écoles en service seulement (une école « hors service » n'a plus de
     // comptable à réveiller) ; `supprime` nul compte comme non supprimée.
     let requete = admin.from("ecoles").select("id, code, extra").eq("actif", true).not("supprime", "is", true);
@@ -146,8 +174,16 @@ Deno.serve(async (req) => {
         if (!nombre) { bilan.push({ ecole: ecole.code, nonReinscrits: 0 }); continue; }
         const subs = await abonnementsCompta(admin, ecole.id);
         const { titre, corps } = texteRappel(nombre, libelleDateRetrait(dateRetraitEcole(info, info.anneeScolaire)));
-        const envoyes = essai || !subs.length ? 0 : await envoyer(admin, ecole.id, subs, titre, corps);
-        bilan.push({ ecole: ecole.code, nonReinscrits: nombre, appareils: subs.length, envoyes });
+        const suite = await rappelerUneFois({
+          essai,
+          appareils: subs.length,
+          reserver: async () => reservationObtenue(await admin.rpc("rappel_reinscriptions_reserver", { p_ecole: ecole.id })),
+          envoyer: () => envoyer(admin, ecole.id, subs, titre, corps),
+        });
+        bilan.push({
+          ecole: ecole.code, nonReinscrits: nombre, appareils: subs.length, ...suite,
+          ...(essai ? { dernierRappel: dernierRappel.get(ecole.id) ?? null } : {}),
+        });
       } catch (e) {
         // Une école en échec n'empêche pas les autres d'être prévenues.
         bilan.push({ ecole: ecole.code, erreur: String((e as Error)?.message || e) });
