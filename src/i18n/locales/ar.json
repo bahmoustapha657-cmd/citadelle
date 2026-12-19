@@ -4412,5 +4412,72 @@
     "renvoisEnCours": "حالات الإبعاد الجارية أو القادمة: {{count}}",
     "coursDe": "حصة {{subject}} {{time}}",
     "aujourdhui": "اليوم"
+  },
+  "camera": {
+    "flash": "فلاش",
+    "flashAllume": "الفلاش مضاء",
+    "flashAide": "يبقى الضوء مضاءً أثناء ضبط الصورة",
+    "flashEcranAide": "هذه الكاميرا بلا فلاش: تصبح الشاشة بيضاء لإضاءة الوجه",
+    "flashAbsent": "لا يوجد فلاش يمكن استعماله هنا في هذه الكاميرا.",
+    "flashChangerCamera": "جرّب كاميرا أخرى بالزر 🔄."
+  },
+  "calendar": {
+    "schoolCalendar": "تقويم المدرسة",
+    "openList": "تقويم المدرسة: عرض الأحداث ({{count}})",
+    "upcoming": "الأحداث القادمة",
+    "empty": "لا توجد أحداث — انقر على + إضافة",
+    "confirmDelete": "هل تريد حذف هذا الحدث؟",
+    "newEvent": "حدث جديد",
+    "editEvent": "تعديل الحدث",
+    "title": "عنوان الحدث",
+    "titlePlaceholder": "مثال: اختبارات الفصل الأول",
+    "type": "النوع",
+    "level": "المستوى المعني",
+    "allLevels": "جميع المستويات",
+    "startDate": "تاريخ البداية",
+    "endDate": "تاريخ النهاية (اختياري)",
+    "description": "تعليمات (اختياري)",
+    "descriptionPlaceholder": "مثال: الحضور على الساعة 7:30 مع البطاقة المدرسية",
+    "audience": "العرض في الشريط المتحرك لدى",
+    "audienceLong": {
+      "personnel": "الموظفين (الإدارة، المحاسبة، رؤساء الأقسام…)",
+      "enseignants": "المعلمين",
+      "parents": "أولياء الأمور"
+    },
+    "audienceShort": {
+      "personnel": "الموظفون",
+      "enseignants": "المعلمون",
+      "parents": "أولياء الأمور"
+    },
+    "showFrom": "بدء العرض",
+    "rightAway": "من الآن",
+    "daysBefore": "قبل الموعد بـ {{count}} يوم",
+    "bannerFromTo": "الشريط من {{du}} إلى {{au}}",
+    "bannerUntil": "الشريط من الآن حتى {{au}}",
+    "noBanner": "بلا شريط: يظهر في التقويم فقط",
+    "saved": "تم حفظ الحدث",
+    "savedShown": "تم حفظ الحدث: سيظهر في الشريط لدى الأشخاص المختارين",
+    "deleted": "تم حذف الحدث",
+    "fromTo": "من {{du}} إلى {{au}}",
+    "types": {
+      "exam": "تقييم / اختبار",
+      "conge": "عطلة",
+      "reunion": "اجتماع",
+      "evenement": "حدث مدرسي",
+      "autre": "آخر"
+    },
+    "when": {
+      "passe": "انتهى",
+      "aujourdhui": "اليوم",
+      "dernierJour": "اليوم هو اليوم الأخير",
+      "enCours": "جارٍ الآن",
+      "demain": "غدًا",
+      "dansJours": "الأيام المتبقية: {{count}}"
+    },
+    "errors": {
+      "requis": "العنوان وتاريخ البداية مطلوبان",
+      "ordre": "تاريخ النهاية يسبق تاريخ البداية",
+      "enregistrement": "تعذّر الحفظ. {{message}}"
+    }
   }
 }

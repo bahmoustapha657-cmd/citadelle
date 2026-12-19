@@ -16,6 +16,7 @@ import { BandeauARenvoyer } from "./app/BandeauARenvoyer";
 import { MessagerieProvider } from "./messagerie/MessagerieContext";
 import { BandeauAnnonces } from "./messagerie/BandeauAnnonces";
 import { BandeauReunions } from "./messagerie/BandeauReunions";
+import { BandeauCalendrier } from "./calendrier/BandeauCalendrier";
 
 // Orchestrateur du portail enseignant : la logique vit dans
 // usePortailEnseignant, chaque onglet dans portail-enseignant/*Tab.jsx.
@@ -60,6 +61,7 @@ function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premie
         <BandeauARenvoyer t={t} />
         {!ongletMessages && <BandeauAnnonces />}
         <BandeauReunions />
+        {!ongletMessages && <BandeauCalendrier />}
 
         {/* La messagerie gère son propre défilement (liste / fil) : la zone
             de contenu ne défile pas pour elle. */}

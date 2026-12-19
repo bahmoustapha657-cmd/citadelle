@@ -4412,5 +4412,72 @@
     "renvoisEnCours": "Renvois en cours ou à venir : {{count}}",
     "coursDe": "cours de {{subject}} {{time}}",
     "aujourdhui": "aujourd'hui"
+  },
+  "camera": {
+    "flash": "Flash",
+    "flashAllume": "Flash allumé",
+    "flashAide": "La lampe reste allumée pendant le cadrage",
+    "flashEcranAide": "Cette caméra n'a pas de flash : l'écran devient blanc pour éclairer le visage",
+    "flashAbsent": "Cette caméra n'a pas de flash utilisable ici.",
+    "flashChangerCamera": "Essayez une autre caméra avec 🔄."
+  },
+  "calendar": {
+    "schoolCalendar": "Calendrier de l'école",
+    "openList": "Calendrier de l'école : voir les événements ({{count}})",
+    "upcoming": "Prochains événements",
+    "empty": "Aucun événement — cliquez sur + Ajouter",
+    "confirmDelete": "Supprimer cet événement ?",
+    "newEvent": "Nouvel événement",
+    "editEvent": "Modifier l'événement",
+    "title": "Titre de l'événement",
+    "titlePlaceholder": "Ex : Compositions du 1er trimestre",
+    "type": "Type",
+    "level": "Niveau concerné",
+    "allLevels": "Tous les niveaux",
+    "startDate": "Date de début",
+    "endDate": "Date de fin (facultatif)",
+    "description": "Consignes (facultatif)",
+    "descriptionPlaceholder": "Ex : se présenter à 7 h 30 avec la carte scolaire",
+    "audience": "Afficher en bandeau défilant chez",
+    "audienceLong": {
+      "personnel": "Le personnel (direction, comptabilité, chefs de section…)",
+      "enseignants": "Les enseignants",
+      "parents": "Les parents"
+    },
+    "audienceShort": {
+      "personnel": "Personnel",
+      "enseignants": "Enseignants",
+      "parents": "Parents"
+    },
+    "showFrom": "Commencer à l'afficher",
+    "rightAway": "Dès maintenant",
+    "daysBefore": "{{count}} jours avant",
+    "bannerFromTo": "Bandeau du {{du}} au {{au}}",
+    "bannerUntil": "Bandeau dès maintenant, jusqu'au {{au}}",
+    "noBanner": "Pas de bandeau : visible seulement dans le Calendrier",
+    "saved": "Événement enregistré",
+    "savedShown": "Événement enregistré : il défilera chez les personnes choisies",
+    "deleted": "Événement supprimé",
+    "fromTo": "du {{du}} au {{au}}",
+    "types": {
+      "exam": "Évaluation / Composition",
+      "conge": "Congé / Vacances",
+      "reunion": "Réunion",
+      "evenement": "Événement scolaire",
+      "autre": "Autre"
+    },
+    "when": {
+      "passe": "terminé",
+      "aujourdhui": "aujourd'hui",
+      "dernierJour": "dernier jour aujourd'hui",
+      "enCours": "en ce moment",
+      "demain": "demain",
+      "dansJours": "dans {{count}} jours"
+    },
+    "errors": {
+      "requis": "Titre et date de début requis",
+      "ordre": "La date de fin précède la date de début",
+      "enregistrement": "Enregistrement impossible. {{message}}"
+    }
   }
 }

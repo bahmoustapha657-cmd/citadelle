@@ -17,6 +17,7 @@ import { oublierEcoles } from "./ecoles-appareil";
 import { seDesabonnerDesPush } from "./push-supabase";
 import { envoyerNotificationsEnAttente } from "./notifications-differees";
 import { oublierAnnoncesGardees } from "../absences-annoncees";
+import { oublierEvenementsGardes } from "../evenements-calendrier";
 import i18n from "../i18n";
 
 // Délai maximal du désabonnement push à la déconnexion (cf. signOut).
@@ -516,6 +517,7 @@ async function deconnecterSession() {
   // Absences annoncées gardées pour l'appel sans réseau : ce que les parents
   // ont écrit ne reste pas sur l'appareil.
   oublierAnnoncesGardees();
+  oublierEvenementsGardes();
   // Mes écoles : l'appareil oublie aussi les autres écoles gardées (tout de
   // suite, réseau ou pas) ; leurs sessions sont fermées pendant le même délai.
   const ecoles = fermerSessionsGardees(oublierEcoles());

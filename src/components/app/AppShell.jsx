@@ -22,6 +22,7 @@ import { MODULE_MESSAGERIE } from "../messagerie/messagerie-logic";
 import { estEspaceEnseignant } from "../../espace-enseignant";
 import { estEcolePublique } from "../../ecole-publique";
 import { PAGE_MES_CLASSES } from "../mes-classes/mes-classes";
+import { BandeauCalendrier } from "../calendrier/BandeauCalendrier";
 import { BandeauRattachements } from "../rattachement/BandeauRattachements";
 
 // Coquille de l'application après authentification : toasts, recherche globale,
@@ -102,6 +103,7 @@ export function AppShell(p) {
           <BandeauRattachements utilisateur={p.utilisateur} schoolInfo={p.schoolInfo} estHorsLigne={p.estHorsLigne} />
           {!pageMessagerie && <BandeauAnnonces />}
           <BandeauReunions />
+          {!pageMessagerie && <BandeauCalendrier />}
           {/* La messagerie gère son propre défilement (liste / fil) : la zone
               de contenu ne défile pas pour elle. */}
           <div style={{ flex: 1, minHeight: 0, overflowY: pageMessagerie ? "hidden" : "auto" }}>

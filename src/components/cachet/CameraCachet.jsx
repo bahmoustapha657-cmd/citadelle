@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { Btn } from "../ui";
 import { useCameraCapture } from "../camera-capture/use-camera-capture";
+import { BoutonFlash } from "../camera-capture/BoutonFlash";
 import { figerImage, libererCanvas } from "../camera-capture/photo-capture";
 
 // Cadre de visée, en proportion de l'image. Contrairement à la photo d'élève,
@@ -31,8 +32,8 @@ export default function CameraCachet({
 }) {
   const {
     videoRef, attacherVideo, surDimensions, erreur, pret, cameras,
-    demarrerCamera, basculerCamera, arreterCamera,
-  } = useCameraCapture();
+    demarrerCamera, basculerCamera, arreterCamera, flash, flashType, basculerFlash,
+  } = useCameraCapture({ flashMemorise: false });
   const [enCours, setEnCours] = useState(false);
 
   const capturer = async () => {
@@ -78,6 +79,9 @@ export default function CameraCachet({
                 width: `${CADRE.l * 100}%`, height: `${CADRE.h * 100}%`,
                 border: "2px dashed #fff", borderRadius: 8, boxShadow: "0 0 0 9999px rgba(0,0,0,0.35)",
               }} />
+              {/* Éteint à l'ouverture : de trop près, la lampe se reflète sur
+                  le papier. L'éclairage par l'écran ne sert qu'aux visages. */}
+              {pret && flashType === "lampe" && <BoutonFlash type={flashType} allume={flash} basculer={basculerFlash} />}
               {!pret && (
                 <p style={{ position: "absolute", inset: 0, margin: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, lineHeight: 1.4 }}>
                   Ouverture de la caméra…

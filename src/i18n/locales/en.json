@@ -4412,5 +4412,72 @@
     "renvoisEnCours": "Current or upcoming send-outs: {{count}}",
     "coursDe": "{{subject}} lesson {{time}}",
     "aujourdhui": "today"
+  },
+  "camera": {
+    "flash": "Flash",
+    "flashAllume": "Flash on",
+    "flashAide": "The light stays on while you frame the photo",
+    "flashEcranAide": "This camera has no flash: the screen turns white to light the face",
+    "flashAbsent": "This camera has no flash that can be used here.",
+    "flashChangerCamera": "Try another camera with 🔄."
+  },
+  "calendar": {
+    "schoolCalendar": "School calendar",
+    "openList": "School calendar: see the events ({{count}})",
+    "upcoming": "Upcoming events",
+    "empty": "No events — click + Add",
+    "confirmDelete": "Delete this event?",
+    "newEvent": "New event",
+    "editEvent": "Edit event",
+    "title": "Event title",
+    "titlePlaceholder": "E.g. First-term exams",
+    "type": "Type",
+    "level": "Level concerned",
+    "allLevels": "All levels",
+    "startDate": "Start date",
+    "endDate": "End date (optional)",
+    "description": "Instructions (optional)",
+    "descriptionPlaceholder": "E.g. arrive at 7:30 with the school card",
+    "audience": "Show in the scrolling banner for",
+    "audienceLong": {
+      "personnel": "Staff (management, accounting, section heads…)",
+      "enseignants": "Teachers",
+      "parents": "Parents"
+    },
+    "audienceShort": {
+      "personnel": "Staff",
+      "enseignants": "Teachers",
+      "parents": "Parents"
+    },
+    "showFrom": "Start showing it",
+    "rightAway": "Right away",
+    "daysBefore": "{{count}} days before",
+    "bannerFromTo": "Banner from {{du}} to {{au}}",
+    "bannerUntil": "Banner from now until {{au}}",
+    "noBanner": "No banner: only visible in the Calendar",
+    "saved": "Event saved",
+    "savedShown": "Event saved: it will scroll for the people chosen",
+    "deleted": "Event deleted",
+    "fromTo": "from {{du}} to {{au}}",
+    "types": {
+      "exam": "Assessment / Exam",
+      "conge": "Holiday / Break",
+      "reunion": "Meeting",
+      "evenement": "School event",
+      "autre": "Other"
+    },
+    "when": {
+      "passe": "over",
+      "aujourdhui": "today",
+      "dernierJour": "last day today",
+      "enCours": "happening now",
+      "demain": "tomorrow",
+      "dansJours": "in {{count}} days"
+    },
+    "errors": {
+      "requis": "Title and start date are required",
+      "ordre": "The end date is before the start date",
+      "enregistrement": "Could not save. {{message}}"
+    }
   }
 }
