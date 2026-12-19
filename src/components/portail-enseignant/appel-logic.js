@@ -176,3 +176,17 @@ export function noterAppelFait(ownerId, classe, date, heure, stockage = globalTh
     // Stockage plein ou interdit : l'appel est enregistré, seule l'heure manque.
   }
 }
+
+// Message après l'enregistrement d'un appel. `plusTard` : sans réseau, parents
+// et Direction seront prévenus au retour du réseau (notifications gardées sur
+// l'appareil) : le message ne dit pas qu'ils le sont déjà.
+export function messageAppelEnregistre(t, { bilan = {}, creations = 0, renvois = 0, plusTard = false } = {}) {
+  const { absents = 0, retards = 0, renvoyes = 0 } = bilan;
+  const cle = absents + retards + renvoyes === 0 ? "allPresent"
+    : creations > 0 && !plusTard ? "savedNotified" : "saved";
+  const prevenir = creations > 0 && plusTard && cle !== "allPresent" ? ` ${t("teacher.rollCall.notifyLater")}` : "";
+  const message = `${t(`teacher.rollCall.${cle}`, { absents, retards })}${prevenir}`;
+  if (!renvois) return message;
+  const cleRenvois = plusTard ? "teacher.rollCall.sentOutLater" : "teacher.rollCall.sentOutNotified";
+  return `${message} ${t(cleRenvois, { count: renvois })}`;
+}

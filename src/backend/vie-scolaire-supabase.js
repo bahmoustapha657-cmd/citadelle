@@ -2,11 +2,11 @@
 // Écriture par les fonctions de la migration 20261206192308 seulement
 // (absence_annoncer, absence_annonce_annuler, absence_annonce_traiter) ;
 // lecture de la table absences_annoncees sous RLS (personnel, professeurs de
-// l'élève, ses parents). Pas de miroir hors ligne : lue sur le serveur, et
-// vide sans réseau (l'appel reste utilisable).
-import { getSupabase } from "../supabaseClient";
-import { envoyerPushUtilisateurs } from "./push-supabase";
-import { annonceDeLigne } from "../absences-annoncees";
+// l'élève, ses parents). Pas de miroir hors ligne : lue sur le serveur ; sans
+// réseau, la dernière liste lue sur l'appareil (lireAnnoncesOuGardees).
+import { getSupabase, uidSessionEnregistree } from "../supabaseClient";
+import { envoyerOuGarder } from "./notifications-differees";
+import { annonceDeLigne, annoncesGardees, garderAnnonces } from "../absences-annoncees";
 
 async function rpc(nom, params) {
   const { data, error } = await getSupabase().rpc(nom, params);
@@ -44,14 +44,30 @@ export async function lireAnnonces({ depuis = "", eleveIds = null, delaiMs = 800
   }
 }
 
-// Notifie la Direction et ceux qui tiennent la section de l'élève (plus ses
-// professeurs si `enseignants`). Best-effort : jamais bloquant.
-export async function notifierVieScolaire(eleveId, { titre, corps, enseignants = false, url = "/" }) {
+// Comme lireAnnonces (sans filtre d'élèves), mais sans réseau : la dernière
+// liste lue par ce compte sur cet appareil. Renvoie { annonces, lu } : `lu` =
+// heure de cette lecture (ISO) quand la liste vient de l'appareil, "" quand
+// elle vient du serveur. Sans réseau et sans liste gardée : l'erreur.
+export async function lireAnnoncesOuGardees({ depuis = "", delaiMs } = {}) {
+  const uid = uidSessionEnregistree();
   try {
-    const ids = await rpc("vie_scolaire_destinataires", { p_eleve: eleveId, p_enseignants: enseignants });
-    const userIds = (Array.isArray(ids) ? ids : []).map((x) => (typeof x === "string" ? x : Object.values(x || {})[0])).filter(Boolean);
-    if (userIds.length) await envoyerPushUtilisateurs(userIds, titre, corps, url);
-  } catch {
-    // La notification est un plus : l'enregistrement est fait.
+    const annonces = await lireAnnonces({ depuis, delaiMs });
+    garderAnnonces(uid, annonces);
+    return { annonces, lu: "" };
+  } catch (erreur) {
+    const gardees = annoncesGardees(uid, { depuis });
+    if (gardees) return gardees;
+    throw erreur;
   }
+}
+
+// Notifie la Direction et ceux qui tiennent la section de l'élève (plus ses
+// professeurs si `enseignants`). Jamais bloquant ; sans réseau, gardée sur
+// l'appareil et envoyée au retour du réseau (notifications-differees.js).
+// Renvoie "ok", "gardee" ou "refus".
+export function notifierVieScolaire(eleveId, { titre, corps, enseignants = false, url = "/" }) {
+  return envoyerOuGarder({
+    type: "vieScolaire", schoolId: localStorage.getItem("LC_schoolId") || "",
+    eleveId, enseignants: Boolean(enseignants), titre, corps, url,
+  });
 }

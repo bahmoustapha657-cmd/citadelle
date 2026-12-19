@@ -5,7 +5,8 @@ import { Card, Vide } from "../ui";
 import { PhotoEleve } from "../identite-enfant/PhotoEleve";
 import { compterAppel, etatEleve, nbEcritures } from "./appel-logic";
 import { cleSeance, libelleSeance } from "./seances";
-import { jourCourt, periodeAnnonce } from "../../absences-annoncees";
+import { jourCourt, periodeAnnonce, quandLu } from "../../absences-annoncees";
+import { localeCourante } from "../../i18n";
 
 // Appel d'une classe : tout le monde est présent par défaut, l'enseignant ne
 // touche que les absents et les retardataires, puis enregistre une seule
@@ -63,6 +64,20 @@ const ICONE_AUTRE = { absent: "🔴", retard: "🟠", renvoye: "🟣" };
 const CLE_AUTRE = {
   absent: "teacher.rollCall.elsewhereAbsent", retard: "teacher.rollCall.elsewhereLate", renvoye: "teacher.rollCall.elsewhereSentOut",
 };
+
+// Sans réseau : d'où viennent les absences annoncées par les parents.
+function AnnoncesSansReseau({ lu = "" }) {
+  const { t } = useTranslation();
+  if (!lu) return null;
+  const texte = lu === "aucune"
+    ? t("teacher.rollCall.announcedUnavailable")
+    : t("teacher.rollCall.announcedKept", { when: quandLu(lu, localeCourante()) });
+  return (
+    <div data-testid="annonces-sans-reseau" style={{ fontSize: 11.5, fontWeight: 700, color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 7, padding: "6px 10px", marginBottom: 10 }}>
+      📴 {texte}
+    </div>
+  );
+}
 
 // Absence annoncée par les parents (absences-annoncees.js), pour information.
 function AnnonceParent({ annonce }) {
@@ -125,6 +140,7 @@ export function AppelVue({ c1, mesClasses, appel, enregistrement, ouvrirSignalem
       </div>
       {appel.parCours && <ChoixCours c1={c1} appel={appel} />}
       <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>{t(appel.parCours ? "teacher.rollCall.hintCourse" : "teacher.rollCall.hint")}</div>
+      <AnnoncesSansReseau lu={appel.annoncesLu} />
 
       {eleves.length === 0 ? (
         <Vide icone="👥" msg={t("teacher.rollCall.noStudent")} />

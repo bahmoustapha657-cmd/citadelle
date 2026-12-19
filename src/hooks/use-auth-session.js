@@ -4,6 +4,7 @@ import { powerSyncConfigured, moduleDisponibleHorsLigne } from "../backend/power
 import { getPrimaryModuleForRole } from "../constants";
 import { getPrimaryModuleForCompte, getOfflineModuleForCompte } from "../../shared/postes-config.js";
 import { protegerDonneesLocales } from "../stockage-persistant";
+import { demarrerEnvoiDiffere } from "../backend/notifications-differees";
 
 // Page d'atterrissage : module principal habituel, SAUF si l'app démarre sans
 // réseau et que ce module n'est pas utilisable hors ligne — dans ce cas on
@@ -69,6 +70,9 @@ export function useAuthSession({ setSchoolId, setPage }) {
       // pour ne pas relancer les chargements qui dépendent de l'utilisateur.
       setUtilisateur((prec) => (prec && JSON.stringify(prec) === JSON.stringify(u) ? prec : u));
       setPage((p) => (p && p !== PAGE_DECOUVRIR ? p : choisirPageInitiale(u)));
+      // Notifications faites sans réseau (absences, renvois, paiements…) :
+      // envoyées maintenant, puis à chaque retour du réseau.
+      demarrerEnvoiDiffere();
       // Mode hors ligne (vague 1 = académique) : personnel + enseignants
       // seulement. Les PARENTS ne se connectent PAS à PowerSync — leur
       // périmètre (leurs enfants) n'est pas couvert par les Sync Rules, qui

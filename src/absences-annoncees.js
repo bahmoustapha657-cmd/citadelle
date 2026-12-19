@@ -73,3 +73,54 @@ export function periodeAnnonce(t, { du = "", au = "" } = {}) {
     ? t("vieScolaire.periodeDuAu", { du: jourCourt(du), au: jourCourt(au) })
     : t("vieScolaire.periodeJour", { jour: jourCourt(du) });
 }
+
+// ── Dernière liste lue, gardée sur l'appareil ──────────────────────────────
+// Sans réseau, l'appel et la carte de la Direction montrent la dernière liste
+// lue par ce compte (avec l'heure de lecture) au lieu de rien : une absence
+// annoncée la veille reste visible à l'appel du matin. Oubliée à la
+// déconnexion : elle contient ce que les parents ont écrit.
+const PREFIXE_GARDEES = "LC_annonces_";
+const stockageLocal = () => globalThis.localStorage;
+
+export function garderAnnonces(uid, annonces = [], { stockage = stockageLocal(), maintenant = Date.now() } = {}) {
+  if (!uid) return;
+  try {
+    stockage?.setItem(`${PREFIXE_GARDEES}${uid}`, JSON.stringify({ lu: new Date(maintenant).toISOString(), annonces }));
+  } catch {
+    // Stockage plein ou refusé : sans réseau, la liste sera vide, comme avant.
+  }
+}
+
+// { annonces, lu } : celles qui finissent à partir de `depuis`, et l'heure
+// de la lecture (ISO). null si rien n'a été gardé pour ce compte.
+export function annoncesGardees(uid, { depuis = "", stockage = stockageLocal() } = {}) {
+  if (!uid) return null;
+  try {
+    const garde = JSON.parse(stockage?.getItem(`${PREFIXE_GARDEES}${uid}`) || "null");
+    if (!garde || !Array.isArray(garde.annonces) || typeof garde.lu !== "string") return null;
+    return { annonces: garde.annonces.filter((a) => !depuis || (a.au || a.du || "") >= depuis), lu: garde.lu };
+  } catch {
+    return null;
+  }
+}
+
+// « 18/12 07:42 » : heure d'une lecture gardée (ISO).
+export function quandLu(lu = "", locale = undefined) {
+  const d = new Date(lu);
+  if (!lu || Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+// Tous les comptes de l'appareil : appelée à la déconnexion.
+export function oublierAnnoncesGardees({ stockage = stockageLocal() } = {}) {
+  try {
+    const cles = [];
+    for (let i = 0; i < (stockage?.length || 0); i += 1) {
+      const k = stockage.key(i);
+      if (k?.startsWith(PREFIXE_GARDEES)) cles.push(k);
+    }
+    for (const k of cles) stockage.removeItem(k);
+  } catch {
+    // Rien à oublier.
+  }
+}

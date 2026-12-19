@@ -29,7 +29,7 @@ import {
 import { cleSeance, heureDe, seanceParDefaut, seanceValide, seancesDuJour, sectionParCours } from "./seances";
 import { dateAbsence } from "../../absences-eleves";
 import { annoncesDuJour } from "../../absences-annoncees";
-import { lireAnnonces } from "../../backend/vie-scolaire-supabase";
+import { lireAnnoncesOuGardees } from "../../backend/vie-scolaire-supabase";
 import { fetchTeacherPortal } from "./portail-api";
 import { ecouterMiroir } from "../../backend/realtime-supabase";
 import { saveNotesApi } from "./notes-api";
@@ -120,8 +120,11 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   const [appelFaitA, setAppelFaitA] = useState("");
   // Absences annoncées par les parents de SES élèves (la RLS borne), lues sur
   // le serveur à part du portail : un réseau lent ne retarde ni l'ouverture
-  // ni les relectures. Sans réseau : aucune, l'appel reste utilisable.
+  // ni les relectures. Sans réseau : la dernière liste lue sur l'appareil.
   const [annonces, setAnnonces] = useState([]);
+  // D'où vient la liste : "" = le serveur, une heure ISO = l'appareil (lue à
+  // cette heure), "aucune" = sans réseau et rien de gardé.
+  const [annoncesLu, setAnnoncesLu] = useState("");
   // Appel par cours (secondaire) : cours choisi (clé « 08:00-10:00 ») ou
   // « autre » avec ses heures saisies ; "" = cours proposé d'office.
   const [appelSeanceChoisie, setAppelSeanceChoisie] = useState("");
@@ -129,9 +132,9 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
 
   useEffect(() => {
     let actif = true;
-    const lire = () => lireAnnonces({ depuis: dateAbsence({}, new Date(Date.now() - 31 * 86400000)) })
-      .then((liste) => { if (actif) setAnnonces(liste); })
-      .catch(() => {});
+    const lire = () => lireAnnoncesOuGardees({ depuis: dateAbsence({}, new Date(Date.now() - 31 * 86400000)) })
+      .then(({ annonces: liste, lu }) => { if (actif) { setAnnonces(liste); setAnnoncesLu(lu); } })
+      .catch(() => { if (actif) setAnnoncesLu((avant) => avant || "aucune"); });
     lire();
     const minuterie = setInterval(lire, 5 * 60 * 1000);
     return () => { actif = false; clearInterval(minuterie); };
@@ -549,7 +552,7 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     appel: {
       classe: appelClasse, setClasse: setAppelClasse, date: appelDate, setDate: setAppelDate, aujourdhui,
       eleves: elevesAppel, situation: situationAppel, marques: marquesAppel, marquer: marquerAppel,
-      motifs: appelMotifs, noterMotif: noterMotifRenvoi, annonces: annoncesAppel,
+      motifs: appelMotifs, noterMotif: noterMotifRenvoi, annonces: annoncesAppel, annoncesLu,
       plan: planDeLAppel, enregistrer: enregistrerAppel, faitA: appelFaitA,
       parCours, seances: seancesAppel, seance: seanceAppel, autresCours,
       seanceChoisie: appelSeanceChoisie === "autre" || (parCours && !seancesAppel.length) ? "autre" : cleSeance(seanceAppel),

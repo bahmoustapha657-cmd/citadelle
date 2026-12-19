@@ -4,6 +4,7 @@
 import { getSupabase } from "../supabaseClient";
 import { abonnementAndroid, jetonAndroid } from "./application-android";
 import { etatNotifications, retirerAbonnementNavigateur } from "./push-navigateur";
+import { envoyerOuGarder } from "./notifications-differees";
 
 async function ecoleIdParCode(sb, code) {
   const { data } = await sb.from("ecoles").select("id").eq("code", code).maybeSingle();
@@ -85,16 +86,15 @@ export async function seDesabonnerDesPush() {
 
 // `eleveId` : obligatoire quand `cibles` contient "parent" — seuls les parents
 // rattachés à cet élève sont notifiés (l'Edge refuse la cible "parent" seule).
+// Sans réseau, gardée sur l'appareil et envoyée au retour du réseau
+// (notifications-differees.js). Renvoie "ok", "gardee" ou "refus".
 export async function envoyerPush(cibles, titre, corps, url = "/", { eleveId = null } = {}) {
   const sid = localStorage.getItem("LC_schoolId");
-  if (!sid) return;
-  try {
-    await getSupabase().functions.invoke("push", {
-      body: { schoolId: sid, cibles, titre, corps, url, ...(eleveId ? { eleveId } : {}) },
-    });
-  } catch {
-    // Best-effort.
-  }
+  if (!sid) return "refus";
+  return envoyerOuGarder({
+    type: "push",
+    body: { schoolId: sid, cibles, titre, corps, url, ...(eleveId ? { eleveId } : {}) },
+  });
 }
 
 // Push ciblé sur des utilisateurs précis (messagerie interne individuelle).

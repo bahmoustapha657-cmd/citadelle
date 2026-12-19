@@ -7,9 +7,10 @@
 
 import { saveIncident, saveAppel, deleteIncident } from "../../backend/teacher-portal-supabase";
 import i18n from "../../i18n";
-import { nbEcritures, TYPE_PAR_ETAT } from "./appel-logic";
+import { messageAppelEnregistre, nbEcritures, TYPE_PAR_ETAT } from "./appel-logic";
 import { libelleSeance } from "./seances";
 import { notifierVieScolaire } from "../../backend/vie-scolaire-supabase";
+import { reseauAbsent } from "../../notifications-gardees";
 
 // Types de signalement : la valeur enregistrée reste en français (lue par la
 // direction, les parents et les états imprimés) ; seul le libellé se traduit.
@@ -63,7 +64,9 @@ export async function enregistrerIncident({
     }
     setModalIncident(null);
     await chargerPortail();
-    toast(i18n.t("teacher.incident.saved"), "success");
+    // Sans réseau, la notification attend le retour du réseau : le message le dit.
+    const plusTard = !formIncident.incidentId && envoyerPush && reseauAbsent();
+    toast(i18n.t(plusTard ? "teacher.incident.savedLater" : "teacher.incident.saved"), "success");
   } catch (error) {
     toast(error.message || i18n.t("teacher.incident.saveError"), "error");
   } finally {
@@ -141,10 +144,9 @@ export async function enregistrerAppel({
       }
       await chargerPortail();
     }
-    const cle = bilan.absents + bilan.retards + (bilan.renvoyes || 0) === 0 ? "allPresent"
-      : plan.creations.length > 0 ? "savedNotified" : "saved";
-    const message = i18n.t(`teacher.rollCall.${cle}`, { absents: bilan.absents, retards: bilan.retards });
-    toast(renvois.length ? `${message} ${i18n.t("teacher.rollCall.sentOutNotified", { count: renvois.length })}` : message, "success");
+    toast(messageAppelEnregistre((cle, options) => i18n.t(cle, options), {
+      bilan, creations: plan.creations.length, renvois: renvois.length, plusTard: reseauAbsent(),
+    }), "success");
     return true;
   } catch (error) {
     // Une partie a pu passer : on relit, l'écran montre ce qui est enregistré
