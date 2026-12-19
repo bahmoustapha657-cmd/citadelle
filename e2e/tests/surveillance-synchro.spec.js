@@ -58,7 +58,7 @@ test.afterAll(async () => {
 
 test("tâche planifiée posée, sans effet tant qu'aucune adresse n'est donnée", async () => {
   expect(sql("select jobname || ' ' || schedule || ' ' || active from cron.job order by 1").split("\n"))
-    .toEqual(["menage-cron 17 3 * * * true", "surveillance-synchro */5 * * * * true"]);
+    .toEqual(["menage-cron 17 3 * * * true", "rappel-reinscriptions 0 8 * * * true", "surveillance-synchro */5 * * * * true"]);
   expect((await lire()).adresse).toBeNull();
   expect(await appeler()).toBeNull();
   // Elle tourne pour de vrai : un passage au moins toutes les 5 minutes.

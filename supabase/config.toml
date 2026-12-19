@@ -12,9 +12,9 @@ major_version = 17
 [functions.paiement-notification]
 verify_jwt = false
 
-# Rappel quotidien des non réinscrits : appelé par la tâche planifiée
-# (.github/workflows/rappel-reinscriptions.yml), authentifié par un secret
-# partagé (cf. la fonction).
+# Rappel quotidien des non réinscrits : appelé par la base à 8 h (pg_cron),
+# authentifié par un jeton qu'elle tire elle-même ; à la main depuis GitHub,
+# par un secret partagé (cf. la fonction).
 [functions.rappel-reinscriptions]
 verify_jwt = false
 

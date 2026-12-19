@@ -39,6 +39,10 @@ export const EXCLUES = {
   synchro_appareils: "état de synchro des appareils, renvoyé en continu",
   // Dernier contrôle de PowerSync et adresses reposées à chaque déploiement.
   surveillance_synchro: "état du dernier contrôle, refait toutes les 5 minutes",
+  // Rappel quotidien des non réinscrits : où appeler, et jour du dernier
+  // rappel de chaque école.
+  rappel_reinscriptions: "adresse reposée à chaque déploiement, jeton tiré par la base",
+  rappel_reinscriptions_envois: "jour du dernier rappel, sans valeur le lendemain",
 };
 
 // Tri de pagination (défaut : id). Les tables sans `id` unique sont triées
