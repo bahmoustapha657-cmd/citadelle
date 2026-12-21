@@ -5,6 +5,7 @@ import { SchoolContext } from "../contexts/SchoolContext";
 import { ongletEcoleOuvert } from "../espace-enseignant";
 import { ongletDgecsOuvert } from "../dgecs";
 import { sansComptabilite } from "../ecole-publique";
+import { notationParAppreciations } from "../notation-prescolaire";
 import { useEcole } from "./ecole/use-ecole";
 import { EcoleHeader } from "./ecole/EcoleHeader";
 import { EcoleTabContent } from "./ecole/EcoleTabContent";
@@ -56,7 +57,9 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     // Les élèves les plus absents, à lire au mât et à afficher en classe.
     { id: "tableauAbsences", label: t("school.tabs.absenceBoard") },
     { id: "bulletins", label: t("school.tabs.bulletins") },
-    { id: "honneur", label: t("school.tabs.honorRoll") },
+    // Pas de classement, donc pas de tableau d'honneur, dans une maternelle
+    // notée par appréciations.
+    ...(notationParAppreciations(e.schoolInfo || schoolInfo, section) ? [] : [{ id: "honneur", label: t("school.tabs.honorRoll") }]),
     { id: "livrets", label: "📋 Livrets" },
     { id: "matieres", label: t("school.tabs.subjects") },
     ...(avecEns ? [{ id: "emploidutemps", label: t("school.tabs.schedule") }] : []),

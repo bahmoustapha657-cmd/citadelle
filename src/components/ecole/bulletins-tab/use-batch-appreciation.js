@@ -4,6 +4,8 @@ import { getGeneralAverage, getSubjectAverage } from "../../../note-utils";
 import { notesDeLEleve } from "../../../note-index";
 import { getMention } from "../../../reports/bulletins/bulletin-format";
 import { creerMatieresComptees } from "../../../reports/bulletins/bulletin-helpers";
+import { PERIODE_ANNEE } from "../../../reports/bulletins/annual-notes";
+import { consigneNiveaux } from "./consigne-niveaux";
 
 // Mention à partir de la moyenne générale, EN POURCENTAGE du barème : le
 // primaire et le préscolaire sont notés sur 10. Avec des seuils figés sur 20,
@@ -18,6 +20,8 @@ const mentionFor = (moy, maxNote = 20) => (moy === "—" ? "—" : getMention(mo
 export function useBatchAppreciation({
   elevesB, eleves = elevesB, notes, matieresForClasse, periodeB, maxNote = 20,
   getAppreciation, saveAppreciation, toast,
+  // Maternelle par appréciations : niveaux tirés des notes réelles.
+  parAppreciations = false, notesReelles = notes,
 }) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -58,10 +62,15 @@ export function useBatchAppreciation({
 
       const moyG = getGeneralAverage(notesE, matieresComptees(e.classe), e.classe);
       const moyGene = moyG != null ? moyG.toFixed(2) : "—";
+      const resultats = parAppreciations
+        ? {
+            moyenne: "—", mention: "", notesMatieres: [],
+            consigne: consigneNiveaux(notesReelles, e, mats, { periode: periodeB === PERIODE_ANNEE ? null : periodeB, maxNote }),
+          }
+        : { moyenne: moyGene, mention: mentionFor(moyGene, maxNote), notesMatieres, consigne: "" };
       try {
         const { ok: r, result } = await genererAppreciation({
-          nom: `${e.nom} ${e.prenom}`, classe: e.classe, periode: periodeB,
-          moyenne: moyGene, mention: mentionFor(moyGene, maxNote), notesMatieres, consigne: "",
+          nom: `${e.nom} ${e.prenom}`, classe: e.classe, periode: periodeB, ...resultats,
         });
         if (r && result) { await saveAppreciation(e._id, periodeB, result); ok++; }
         else echecs++;

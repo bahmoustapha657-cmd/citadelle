@@ -96,11 +96,15 @@ export function useNotesGrille({
     return `${eleveId}|${jeton}|${matiere}`;
   };
 
-  const valeurCellule = (ligneKey, col) => {
+  // Note déjà en base, sans la saisie en cours.
+  const valeurEnregistree = (ligneKey, col) => {
     const { eleveId, jeton, matiere } = resoudre(ligneKey, col);
-    const key = `${eleveId}|${jeton}|${matiere}`;
-    if (key in grilleChanges) return grilleChanges[key];
     return getNoteExist(eleveId, matiere, jeton)?.note ?? "";
+  };
+
+  const valeurCellule = (ligneKey, col) => {
+    const key = cleCellule(ligneKey, col);
+    return key in grilleChanges ? grilleChanges[key] : valeurEnregistree(ligneKey, col);
   };
 
   // En-tête d'une colonne : la matière, ou la période (et son mois).
@@ -160,7 +164,7 @@ export function useNotesGrille({
   };
 
   return {
-    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, cleCellule, libelleColonne,
+    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, valeurEnregistree, cleCellule, libelleColonne,
     champMoisGrille: grilleMode === "periode" ? champ : null, sauvegarderGrille,
   };
 }

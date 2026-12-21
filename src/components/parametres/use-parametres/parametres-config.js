@@ -3,6 +3,7 @@
 // dangereuses, onglets et styles partagés. Aucun état React ici.
 import { C, JOURS_SEMAINE, getSectionsActives } from "../../../constants";
 import { statutNormalise, typeEtablissementParDefaut } from "../../../ecole-publique";
+import { lireNotationPrescolaire } from "../../../notation-prescolaire";
 
 // État initial du formulaire d'identité à partir de schoolInfo.
 export function buildFormInitial(schoolInfo) {
@@ -33,6 +34,8 @@ export function buildFormInitial(schoolInfo) {
     // maternelle d'une école qui n'avait jamais réglé ses sections.
     sectionsActives: getSectionsActives(schoolInfo),
     modeleBulletin: schoolInfo.modeleBulletin || "classique",
+    // Maternelle : notes chiffrées ou appréciations (notation-prescolaire.js).
+    notationPrescolaire: lireNotationPrescolaire(schoolInfo),
     signatureUrl: schoolInfo.signatureUrl || "",
     periodicite: schoolInfo.periodicite || "trimestre",
     // Périodicité par section : permet "Primaire trimestre / Secondaire semestre".

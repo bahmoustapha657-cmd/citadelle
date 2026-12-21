@@ -19,6 +19,7 @@ export function EcoleTabsPedago({ e, section, avecEns, annee, classesPredefinies
         absences={e.absences}
         avecEns={avecEns}
         moy={e.moy}
+        section={section}
         maxNote={maxNote}
         cC={e.cC}
         cE={e.cE}

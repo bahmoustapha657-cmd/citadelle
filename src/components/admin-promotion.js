@@ -27,6 +27,7 @@ import { matieresForClasse } from "./ecole/ecole-logic";
 import { matieresEvaluees } from "../matiere-nature";
 import { classeAnneeCloturee, classePourAnnee, etatPromotion } from "./admin/cloture-annee-utils";
 import { matieresPourAnnee, schoolInfoPourAnnee } from "../reglages-annee";
+import { niveauAcquisition, notationParAppreciations, valeurAnnee } from "../notation-prescolaire";
 import { majFicheEcole } from "./admin/cloture-annee";
 
 // Nb d'updates lancés en parallèle (modifierChampDoc = 1 par appel).
@@ -119,6 +120,9 @@ function analyserSection(schoolInfoDuJour, sec, data, sansNotesBehavior, acc, an
   const schoolInfo = schoolInfoPourAnnee(schoolInfoDuJour, annee);
   const matieresAnnee = matieresEvaluees(matieresPourAnnee(data.matieres, schoolInfoDuJour, annee, sec.section));
   const systeme = getSystemeScolaire(schoolInfo);
+  // Maternelle par appréciations : jugée sur ce qui a été évalué, comme son
+  // bilan annuel — une période vide ne fait redoubler personne.
+  const parAppreciations = notationParAppreciations(schoolInfo, sec.section);
   // Notes de chaque classe de l'année jugée : une matière que personne n'a
   // notée dans la classe ne compte pas (matieresNotees), comme au bulletin.
   const notesParClasse = new Map();
@@ -158,7 +162,10 @@ function analyserSection(schoolInfoDuJour, sec, data, sansNotesBehavior, acc, an
     const matieresEleve = matieresClasse.length > 0
       ? matieresNotees(matieresClasse, notesParClasse.get(classe) || [])
       : [...new Set(notesEleve.map((note) => note.matiere).filter(Boolean))].map((nom) => ({ nom }));
-    const moy = calcMoyenneAnnuelle(schoolInfo, notesEleve, classe, matieresEleve);
+    const moy = parAppreciations
+      ? valeurAnnee(notesEleve, { ...e, classe }, matieresEleve)
+      : calcMoyenneAnnuelle(schoolInfo, notesEleve, classe, matieresEleve);
+    const niveau = parAppreciations ? { niveau: niveauAcquisition(moy) } : {};
     let decision;
     if (moy === null) {
       acc.sansNotes++;
@@ -172,10 +179,10 @@ function analyserSection(schoolInfoDuJour, sec, data, sansNotesBehavior, acc, an
       if (!section) { acc.terminalistes++; continue; }
       acc.updates.push(ecriture(sec, e, { classe: suivante }, section));
       acc.promus++;
-      acc.details.push({ nom: `${e.nom} ${e.prenom}`, classe, nouvClasse: suivante, ...changement(sec, section), moy, statut: "promu" });
+      acc.details.push({ nom: `${e.nom} ${e.prenom}`, classe, nouvClasse: suivante, ...changement(sec, section), moy, ...niveau, statut: "promu" });
     } else {
       acc.redoublants++;
-      acc.details.push({ nom: `${e.nom} ${e.prenom}`, classe, nouvClasse: null, moy, statut: "redoublant" });
+      acc.details.push({ nom: `${e.nom} ${e.prenom}`, classe, nouvClasse: null, moy, ...niveau, statut: "redoublant" });
     }
   }
 }

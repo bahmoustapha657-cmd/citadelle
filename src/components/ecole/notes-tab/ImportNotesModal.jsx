@@ -5,6 +5,8 @@ import { getEvaluationLabel, resolveCanonicalNoteType } from "../../../evaluatio
 import { lireTableur } from "../../../lecture-tableur";
 import { moisImporte } from "../../../notes-mois";
 import { libellePeriodeNote } from "../../../i18n/libelles";
+import { NIVEAUX_ACQUISITION, lireNiveau } from "../../../notation-prescolaire";
+import { BadgeNiveau } from "../../notation/NiveauAcquisition";
 
 // Modale d'import de notes depuis un fichier Excel/CSV avec prévisualisation
 // ligne par ligne et validation avant écriture.
@@ -15,14 +17,22 @@ export function ImportNotesModal({
   importPreview, setImportPreview,
   importEnCours, setImportEnCours,
   noteForms, schoolInfo, section, periodes, moisAnnee = [], maxNote, eleves,
-  ajN, annee, toast,
+  ajN, annee, toast, parAppreciations = false,
 }) {
   const { t } = useTranslation();
+  // Maternelle par appréciations : la case porte « Acquis », « EC »… (ou une
+  // note chiffrée d'un ancien fichier), dans la langue de l'écran.
+  const motsNiveaux = Object.fromEntries(NIVEAUX_ACQUISITION.map(({ id }) => [
+    id, [t(`preschoolGrading.levels.${id}`), t(`preschoolGrading.short.${id}`)],
+  ]));
+  const lireNote = (brut) => (parAppreciations
+    ? lireNiveau(brut, maxNote, motsNiveaux)
+    : Number(String(brut || "").replace(",", ".")));
   return (
     <Modale titre="⬆️ Importer des notes depuis Excel" fermer={() => { setModal(null); setImportPreview(null); }} large>
       <div style={{ marginBottom: 14, padding: "10px 14px", background: "#f0fdf4", borderRadius: 10, fontSize: 12, color: "#166534" }}>
         <strong>Format attendu :</strong> colonnes <em>Élève (Nom Prénom) · Matière · Type · Période · Note</em><br />
-        {t("gradeMonth.importHint")}<br />
+        {parAppreciations ? t("preschoolGrading.importHint") : t("gradeMonth.importHint")}<br />
         Télécharge le modèle via le bouton "📋 Modèle" pour garantir le bon format.
       </div>
       <input type="file" accept=".xlsx,.xls,.csv" onChange={async e => {
@@ -34,13 +44,13 @@ export function ImportNotesModal({
           const matiere = String(r[1] || "").trim();
           const type = resolveCanonicalNoteType(String(r[2] || (noteForms[0]?.label || "Devoir")).trim(), schoolInfo, section);
           const periode = String(r[3] || periodes[0] || "T1").trim();
-          const note = Number(String(r[4] || "").replace(",", "."));
+          const note = lireNote(r[4]);
           const eleve = eleves.find(e => `${e.nom} ${e.prenom}`.toLowerCase() === eleveNom.toLowerCase());
           const erreurs = [];
           if (!eleveNom) erreurs.push("Élève manquant");
           else if (!eleve) erreurs.push("Élève introuvable");
           if (!matiere) erreurs.push("Matière manquante");
-          if (isNaN(note) || note < 0 || note > maxNote) erreurs.push(`Note invalide (0–${maxNote})`);
+          if (isNaN(note) || note < 0 || note > maxNote) erreurs.push(parAppreciations ? t("preschoolGrading.importInvalid") : `Note invalide (0–${maxNote})`);
           const { mois, erreur: erreurMois } = moisImporte({ type, section, periode, valeur: r[5], moisAnnee });
           if (erreurMois === "manquant") erreurs.push(t("gradeMonth.importMissing"));
           if (erreurMois === "horsPeriode") erreurs.push(t("gradeMonth.importOutside", { period: periode }));
@@ -62,7 +72,7 @@ export function ImportNotesModal({
               <th style={{ padding: "6px 8px", textAlign: "left", fontSize: 10, color: "#64748b" }}>Matière</th>
               <th style={{ padding: "6px 8px", textAlign: "left", fontSize: 10, color: "#64748b" }}>Type</th>
               <th style={{ padding: "6px 8px", textAlign: "left", fontSize: 10, color: "#64748b" }}>Période</th>
-              <th style={{ padding: "6px 8px", textAlign: "center", fontSize: 10, color: "#64748b" }}>Note</th>
+              <th style={{ padding: "6px 8px", textAlign: "center", fontSize: 10, color: "#64748b" }}>{parAppreciations ? t("preschoolGrading.column") : "Note"}</th>
               <th style={{ padding: "6px 8px", textAlign: "left", fontSize: 10, color: "#64748b" }}>Statut</th>
             </tr></thead>
             <tbody>{importPreview.lignes.map((l, i) => (
@@ -72,7 +82,7 @@ export function ImportNotesModal({
                 <td style={{ padding: "4px 8px" }}>{l.matiere || "—"}</td>
                 <td style={{ padding: "4px 8px" }}>{getEvaluationLabel(l.type, schoolInfo, { section })}</td>
                 <td style={{ padding: "4px 8px" }}>{libellePeriodeNote(l.periode, l.mois)}</td>
-                <td style={{ padding: "4px 8px", textAlign: "center", fontWeight: 700 }}>{isNaN(l.note) ? "—" : l.note}</td>
+                <td style={{ padding: "4px 8px", textAlign: "center", fontWeight: 700 }}>{isNaN(l.note) ? "—" : parAppreciations ? <BadgeNiveau valeur={l.note} maxNote={maxNote} /> : l.note}</td>
                 <td style={{ padding: "4px 8px" }}>
                   {l.erreurs.length
                     ? <span style={{ color: "#dc2626", fontSize: 10 }}>⚠️ {l.erreurs.join(", ")}</span>

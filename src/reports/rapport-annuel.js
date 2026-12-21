@@ -19,7 +19,7 @@ export const genererRapportAnnuel = (data = {}, schoolInfo = {}) => {
     return;
   }
 
-  const model = computeRapportAnnuel(data);
+  const model = computeRapportAnnuel({ schoolInfo, ...data });
   const w = window.open("", "_blank");
   w.document.write(buildRapportAnnuelHTML(model, schoolInfo));
   w.document.close();

@@ -2,13 +2,14 @@ import { useTranslation } from "react-i18next";
 import { C } from "../../../constants";
 import { getEvaluationLabel } from "../../../evaluation-forms";
 import { Badge, Btn, Card, TD, THead, TR, Vide } from "../../ui";
+import { BadgeNiveau } from "../../notation/NiveauAcquisition";
 import { libelleMoisCode } from "../../../i18n/libelles";
 
 // En-tête (sélection période + actions) et tableau des notes de la période.
 export function NotesListe({
   c1, matiere, schoolInfo, utilisateur,
   periodeN, setPeriodeN, periodes, mesClasses, classeNotes = "", setClasseNotes,
-  notesPeriode, maxNote = 20, enregistrement,
+  notesPeriode, maxNote = 20, parAppreciations = false, enregistrement,
   pendingSync = 0, syncing = false, synchroniser,
   ouvrirGrille, ouvrirCreationNote, ouvrirEditionNote, supprimerNote,
 }) {
@@ -56,7 +57,7 @@ export function NotesListe({
       ) : (
         <Card>
           <div className="lc-sticky-wrap"><table className="lc-sticky-table" data-fix-left="1">
-            <THead cols={[t("teacher.cols.student"), t("teacher.cols.type"), t("teacher.cols.gradeOutOf", { max: maxNote }), t("teacher.cols.actions")]} />
+            <THead cols={[t("teacher.cols.student"), t("teacher.cols.type"), parAppreciations ? t("preschoolGrading.column") : t("teacher.cols.gradeOutOf", { max: maxNote }), t("teacher.cols.actions")]} />
             <tbody>
               {notesPeriode.map((note) => (
                 <TR key={note._id}>
@@ -64,7 +65,8 @@ export function NotesListe({
                   <TD><Badge color="blue">{getEvaluationLabel(note.type, schoolInfo, { section: utilisateur.section || "secondaire" })}</Badge>
                     {/* Mois de l'évaluation (oraux et écrits du secondaire). */}
                     {note.mois && note.mois !== note.periode && <span style={{ marginInlineStart: 6, fontSize: 11, color: "#64748b" }}>{libelleMoisCode(note.mois)}</span>}</TD>
-                  <TD center><strong style={{ fontSize: 14, color: Number(note.note) >= maxNote / 2 ? C.greenDk : "#b91c1c" }}>{note.note}</strong></TD>
+                  <TD center>{parAppreciations ? <BadgeNiveau valeur={note.note} maxNote={maxNote} />
+                    : <strong style={{ fontSize: 14, color: Number(note.note) >= maxNote / 2 ? C.greenDk : "#b91c1c" }}>{note.note}</strong>}</TD>
                   <TD center>
                     <div style={{ display: "flex", justifyContent: "center", gap: 6 }}>
                       <Btn sm v="ghost" onClick={() => ouvrirEditionNote(note)}>{t("common.edit")}</Btn>

@@ -3,12 +3,17 @@ import { C } from "../../constants";
 import { imprimerLivret } from "../../reports";
 import { Badge, Btn, Card, TD, THead, TR, Vide } from "../ui";
 import { AnneeModal } from "./AnneeModal";
+import { BadgeNiveau } from "../notation/NiveauAcquisition";
+import { niveauAnnuelLivret, notationParAppreciations } from "../../notation-prescolaire";
+import { schoolInfoPourAnnee } from "../../reglages-annee";
 
 // Vue détail d'un livret : en-tête, liste des années saisies et modal de saisie.
 export function LivretDetail({ h }) {
   const { t } = useTranslation();
   const { livretSel, eleves, schoolInfo, periodes, maxNote, canEdit, modal, formAnnee } = h;
   const eleve = eleves.find(e => e._id === livretSel.eleveId) || {};
+  // Chaque année garde sa notation : une année passée en chiffres le reste.
+  const parAppreciations = (annee) => notationParAppreciations(schoolInfoPourAnnee(schoolInfo, annee), livretSel.section);
 
   return (
     <div>
@@ -39,15 +44,19 @@ export function LivretDetail({ h }) {
             <div style={{ padding: "12px 16px", fontSize: 12 }}>
               <div style={{ display: "flex", gap: 20, marginBottom: 8, flexWrap: "wrap", color: "#374151" }}>
                 <span>Enseignant : <strong>{an.enseignantPrincipal || "—"}</strong></span>
-                <span>Rang : <strong>{an.rang || "—"}/{an.effectifClasse || "—"}</strong></span>
+                {!parAppreciations(an.anneeScolaire) && <span>Rang : <strong>{an.rang || "—"}/{an.effectifClasse || "—"}</strong></span>}
                 <span>Abs. justifiées : <strong>{an.absences?.justifiees || 0}</strong></span>
                 <span>Abs. non just. : <strong>{an.absences?.nonJustifiees || 0}</strong></span>
               </div>
               {an.appreciation && <div style={{ fontStyle: "italic", color: "#6b7280", marginBottom: 6 }}>"{an.appreciation}"</div>}
               <details><summary style={{ cursor: "pointer", color: C.blue, fontSize: 12, fontWeight: 700 }}>Voir les notes ({(an.notes || []).length} matières)</summary>
                 <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 11 }}>
-                  <THead cols={["Matière", "Coef", ...periodes, "Annuelle"]} />
-                  <tbody>{(an.notes || []).map((n, i) => <TR key={i}>
+                  <THead cols={["Matière", ...(parAppreciations(an.anneeScolaire) ? [] : ["Coef"]), ...periodes, "Annuelle"]} />
+                  <tbody>{(an.notes || []).map((n, i) => parAppreciations(an.anneeScolaire) ? <TR key={i}>
+                    <TD bold>{n.matiere}</TD>
+                    {periodes.map(p => <TD key={p} center><BadgeNiveau valeur={n[p]} maxNote={maxNote} court /></TD>)}
+                    <TD center><BadgeNiveau niveau={niveauAnnuelLivret(n, periodes, maxNote)} /></TD>
+                  </TR> : <TR key={i}>
                     <TD bold>{n.matiere}</TD><TD center>{n.coef}</TD>
                     {periodes.map(p => <TD key={p} center>{n[p] != null ? Number(n[p]).toFixed(1) : "—"}</TD>)}
                     <TD center><strong style={{ color: n.annuelle >= maxNote / 2 ? "#15803d" : "#b91c1c" }}>{n.annuelle != null ? Number(n.annuelle).toFixed(2) : "—"}</strong></TD>
@@ -61,7 +70,7 @@ export function LivretDetail({ h }) {
 
       {modal === "annee" && <AnneeModal
         formAnnee={formAnnee} setFormAnnee={h.setFormAnnee} setModal={h.setModal}
-        periodes={periodes} maxNote={maxNote} savingL={h.savingL}
+        periodes={periodes} maxNote={maxNote} savingL={h.savingL} parAppreciations={parAppreciations(formAnnee.anneeScolaire)}
         sauvegarderAnnee={h.sauvegarderAnnee} chgAnnee={h.chgAnnee} chgAbs={h.chgAbs}
       />}
     </div>

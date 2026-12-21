@@ -8,6 +8,8 @@ import { SchoolContext } from "../../contexts/SchoolContext";
 import { Card, Stat, TD, THead, TR, Vide } from "../ui";
 import { affichageFinancesClassique, montantAxe } from "../comptabilite/finances-claires";
 import { StatClair } from "../comptabilite/StatClair";
+import { notationParAppreciations } from "../../notation-prescolaire";
+import { StatsNiveaux } from "../notation/StatsNiveaux";
 import { statsGenre, statsGroupe, statsParClasse, moyenneParMatiere, evolutionMoyenne } from "../ecole/apercu-tab/analytics";
 
 const PALETTE = ["#0A1628", "#00C48C", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"];
@@ -21,7 +23,15 @@ const Bloc = ({ titre, children, aide }) => (
 const grille = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 };
 
 // ── RÉSULTATS ───────────────────────────────────────────────────────────────
+// Maternelle notée par appréciations : ses niveaux ; sinon moyennes et taux.
 export function VueResultats({ s }) {
+  const { schoolInfo } = useContext(SchoolContext);
+  if (!notationParAppreciations(schoolInfo, s.section.cle)) return <VueResultatsChiffres s={s} />;
+  return <StatsNiveaux eleves={s.eleves} notes={s.notes} matieresForClasse={s.matieresForClasse} classes={s.classes}
+    periode={s.periode} periodes={s.periodes} maxNote={s.section.maxNote} />;
+}
+
+function VueResultatsChiffres({ s }) {
   const { eleves, notes, matieresForClasse, classes, periode, periodes, section } = s;
   const seuil = section.seuil;
   const global = statsGroupe(eleves, notes, matieresForClasse, periode, seuil);

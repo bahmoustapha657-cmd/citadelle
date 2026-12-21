@@ -16,7 +16,7 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, t }) {
         <DashboardTab
           c1={p.c1} nomEns={p.nomEns} matiere={p.matiere}
           schoolInfo={schoolInfo} utilisateur={utilisateur} t={t}
-          mesClasses={p.mesClasses} eleves={p.eleves} mesNotes={p.mesNotes} maxNote={p.maxNote}
+          mesClasses={p.mesClasses} eleves={p.eleves} mesNotes={p.mesNotes} maxNote={p.maxNote} parAppreciations={p.parAppreciations}
           emplois={p.emplois} mesEvenements={p.mesEvenements}
           onVoirEdt={() => p.setTab("edt")}
         />
@@ -33,7 +33,7 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, t }) {
           mesClasses={p.mesClasses} notesPeriode={p.notesPeriode}
           classeNotes={p.classeNotes} setClasseNotes={p.setClasseNotes}
           noteForms={p.noteForms} defaultNoteType={p.defaultNoteType}
-          isPrimaire={p.isPrimaire} matieresDispo={p.matieresDispo} maxNote={p.maxNote}
+          isPrimaire={p.isPrimaire} matieresDispo={p.matieresDispo} maxNote={p.maxNote} parAppreciations={p.parAppreciations}
           eleves={p.elevesClasseNotes} portalData={p.portalData}
           modalNote={p.modalNote} setModalNote={p.setModalNote}
           formNote={p.formNote} setFormNote={p.setFormNote}

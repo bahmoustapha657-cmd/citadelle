@@ -25,6 +25,7 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, c1, c2 }) {
           matieres={p.matieres}
           eleve={p.eleve}
           section={p.section}
+          schoolInfo={schoolInfo}
           c1={c1}
           onVoirNotes={() => p.setTab("notes")}
           famille={p.famille}

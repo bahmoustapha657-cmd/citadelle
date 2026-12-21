@@ -26,7 +26,9 @@ export function AppreciationModale({
         moyenne: form.moyenne,
         mention: form.mention,
         notesMatieres: form.notesMatieres,
-        consigne: form.texte || "", // texte existant = consigne facultative
+        // Texte existant = consigne facultative ; `niveaux` : ceux d'un enfant
+        // de maternelle noté par appréciations.
+        consigne: [form.niveaux, form.texte].filter(Boolean).join(" "),
       });
       if (ok && result) setForm((p) => ({ ...p, texte: result }));
       else setGenErr(error || "Génération impossible.");

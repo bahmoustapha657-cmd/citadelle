@@ -1,4 +1,5 @@
 import { C } from "../../../constants";
+import { BadgeNiveau } from "../../notation/NiveauAcquisition";
 
 // Résultats d'une promotion : compteurs (promus/redoublants/fin de cycle/sans
 // notes) et table détaillée repliable par élève.
@@ -72,7 +73,7 @@ export function PromotionResultats({ promoRes }) {
                 <td style={{padding:"4px 8px",textAlign:"center"}}>{d.classe}</td>
                 <td style={{padding:"4px 8px",textAlign:"center",fontWeight:800,
                   color:d.moy===null?"#9ca3af":d.statut==="promu"?"#15803d":"#b91c1c"}}>
-                  {d.moy===null?"—":d.moy.toFixed(2)}
+                  {d.moy===null?"—":d.niveau?<BadgeNiveau niveau={d.niveau}/>:d.moy.toFixed(2)}
                 </td>
                 <td style={{padding:"4px 8px",textAlign:"center"}}>
                   <span style={{padding:"2px 8px",borderRadius:12,fontSize:11,fontWeight:700,

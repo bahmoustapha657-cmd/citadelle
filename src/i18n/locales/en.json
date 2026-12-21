@@ -2217,6 +2217,62 @@
     "importOutside": "Month outside period {{period}}",
     "importHint": "Month column (after the grade): required for oral and written grades in secondary school — a month of the period (\"Oct\", \"Octobre\" or \"10\")."
   },
+  "preschoolGrading": {
+    "levels": {
+      "acquis": "Acquired",
+      "enCours": "In progress",
+      "aRenforcer": "Needs support"
+    },
+    "short": {
+      "acquis": "A",
+      "enCours": "IP",
+      "aRenforcer": "NS"
+    },
+    "legend": {
+      "acquis": "the child succeeds alone",
+      "enCours": "the child succeeds with help",
+      "aRenforcer": "the child still needs support"
+    },
+    "column": "Assessment",
+    "choose": "— Assessment —",
+    "required": "Choose the assessment.",
+    "notEvaluated": "Not assessed",
+    "levelsColumn": "Levels",
+    "summary": "{{acquis}} acquired · {{enCours}} in progress · {{aRenforcer}} needing support",
+    "importInvalid": "Unknown assessment",
+    "importHint": "In the Assessment column, write Acquired, In progress or Needs support (A, IP and NS are also accepted).",
+    "settings": {
+      "title": "Preschool grading",
+      "intro": "Choose how your teachers assess preschool children. Primary and secondary keep their grades.",
+      "chiffres": "Numeric grades",
+      "chiffresDesc": "A grade out of 10 per subject. The report card shows averages, honours and rank.",
+      "appreciations": "Assessments",
+      "appreciationsDesc": "Acquired, In progress or Needs support for each subject. The report card shows no grade, average or rank.",
+      "kept": "You can change your mind: no grade is deleted. Grades already entered are shown as assessments (7/10 and above: Acquired; from 5 to below 7: In progress; below 5: Needs support). Closed years do not change.",
+      "preview": "See a sample report card"
+    },
+    "bulletin": {
+      "title": "Preschool report card",
+      "annualTitle": "Preschool year review",
+      "subject": "Learning area",
+      "summaryTitle": "Summary",
+      "legendTitle": "How to read this report card",
+      "teacherComment": "Teacher's comment",
+      "previewTitle": "Preschool report card preview",
+      "previewNotice": "Preview with a fictitious child. Your report cards will use your students, subjects and assessments."
+    },
+    "stats": {
+      "acquired": "Acquired",
+      "evaluated": "Assessments counted",
+      "byClass": "Levels by class (%)",
+      "bySubject": "Levels by subject (%)",
+      "evolution": "Levels by period (%)",
+      "girls": "Girls: acquired",
+      "boys": "Boys: acquired",
+      "none": "No assessment entered for {{period}}.",
+      "hint": "One assessment = one child in one subject."
+    }
+  },
   "reports": {
     "schoolYear": "School year",
     "annual": "Year-end",

@@ -8,6 +8,7 @@ import { correspondEnfant, nettoyerSurnom } from "../../../identite-enfant";
 import { EnfantAgrandi } from "../../identite-enfant/EnfantAgrandi";
 import { PhotoEleve } from "../../identite-enfant/PhotoEleve";
 import { AvisFormeNote } from "../../AvisFormeNote";
+import { SelectNiveau } from "../../notation/NiveauAcquisition";
 import { nomAffiche, trierElevesAlpha } from "../../../ordre-eleves";
 import { SchoolContext } from "../../../contexts/SchoolContext";
 import { champMois, colonnesPeriodes } from "../../../notes-mois";
@@ -25,7 +26,7 @@ import { libelleMoisCode, libellePeriodeNote } from "../../../i18n/libelles";
 // (ou une ligne au mode combiné) par mois, jeton « T1:Oct ».
 export function GrilleModale({
   matiere, mesClasses, noteForms, periodes,
-  isPrimaire = false, matieresDispo = [], maxNote = 20, section = "secondaire",
+  isPrimaire = false, matieresDispo = [], maxNote = 20, parAppreciations = false, section = "secondaire",
   gridForm, setGridForm, majGrid, portalData, schoolInfo = {},
   gridProgress, enregistrement, setModalNote, enregistrerGrille,
 }) {
@@ -66,7 +67,7 @@ export function GrilleModale({
     ? colPeriodes.flatMap((p) => matCols.map((m) => ({ sub: `${p.jeton}|${m}`, label: m, group: p.jeton })))
     : multi ? colPeriodes.map((p) => ({ sub: p.jeton, label: libellePeriodeNote(p.periode, p.mois), group: null }))
       : multiMat ? matCols.map((m) => ({ sub: m, label: m, group: null }))
-        : [{ sub: null, label: t("teacher.cols.grade"), group: null }];
+        : [{ sub: null, label: t(parAppreciations ? "preschoolGrading.column" : "teacher.cols.grade"), group: null }];
   const enColonnes = multi || multiMat;
   const cle = (eleveId, sub) => (sub == null ? eleveId : `${eleveId}|${sub}`);
   // Cellules qui partiront à l'enregistrement : nouvelles ou modifiées par
@@ -82,6 +83,15 @@ export function GrilleModale({
   // clé de la note dans gridForm.notes (eleveId, ou eleveId|… selon le mode).
   const renderCell = (key) => {
     const val = gridForm.notes[key] ?? "";
+    const initiale = (gridForm.initiales || {})[key];
+    if (parAppreciations) {
+      return (
+        <td key={key} style={{ padding: "6px 8px", textAlign: "center" }}>
+          <SelectNiveau valeur={val} enregistree={initiale ?? ""} maxNote={maxNote} modifiee={celluleASauver(val, initiale)}
+            onChange={(note) => setGridForm((g) => ({ ...g, notes: { ...g.notes, [key]: note } }))} />
+        </td>
+      );
+    }
     const num = val === "" ? null : Number(val);
     const invalid = val !== "" && (Number.isNaN(num) || num < 0 || num > maxNote);
     return (
@@ -162,7 +172,7 @@ export function GrilleModale({
                     <th style={{ position: "sticky", top: 0, zIndex: 2, background: "#0A1628", padding: "8px 10px", fontSize: 11, textAlign: "start" }}>{t("teacher.grid.student")}</th>
                     <th style={{ position: "sticky", top: 0, zIndex: 2, background: "#0A1628", padding: "8px 10px", fontSize: 11, textAlign: "center", width: 80 }}>{t("teacher.grid.period")}</th>
                     {matCols.map((m) => (
-                      <th key={m} style={{ position: "sticky", top: 0, zIndex: 2, background: "#0A1628", padding: "8px 8px", fontSize: 11, textAlign: "center", width: 90 }}>{m}<br/><small style={{ fontWeight: "normal" }}>/{maxNote}</small></th>
+                      <th key={m} style={{ position: "sticky", top: 0, zIndex: 2, background: "#0A1628", padding: "8px 8px", fontSize: 11, textAlign: "center", width: 90 }}>{m}{!parAppreciations && <><br/><small style={{ fontWeight: "normal" }}>/{maxNote}</small></>}</th>
                     ))}
                   </tr>
                 ) : (
@@ -171,7 +181,7 @@ export function GrilleModale({
                     <th style={{ position: "sticky", top: 0, zIndex: 2, background: "#0A1628", padding: "8px 10px", fontSize: 11, textAlign: "start" }}>{t("teacher.grid.student")}</th>
                     {colDefs.map((d) => (
                       <th key={d.sub || "note"} style={{ position: "sticky", top: 0, zIndex: 2, background: "#0A1628", padding: "8px 10px", fontSize: 11, textAlign: "center", width: enColonnes ? 100 : 110 }}>
-                        {d.label} /{maxNote}
+                        {d.label}{!parAppreciations && ` /${maxNote}`}
                       </th>
                     ))}
                   </tr>

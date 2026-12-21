@@ -388,6 +388,7 @@ Données stockées dans `/ecoles/{id}/config/legal`. Apparaissent dans le **foot
 
 - **Modèle de bulletin** : Classique (1 par page), **Compact (2 par feuille A4** — économie papier**)** ou Moderne (bandeau aux couleurs de l'école). Moyennes, rangs et appréciations identiques dans les trois.
 - **Signature scannée du directeur** : déposée ici (PNG/JPG, max 300 Ko), elle est apposée automatiquement dans le bloc « Directeur » des bulletins.
+- **Notation de la maternelle** : notes chiffrées sur 10, ou appréciations (Acquis, En cours d'acquisition, À renforcer). Avec les appréciations, la saisie, les portails et le bulletin ne montrent ni note, ni moyenne, ni rang. On peut changer d'avis sans perdre de saisie ; les années clôturées ne changent pas.
 - **Types d'évaluation** : Devoir, Composition, Interrogation, etc. — renommer, activer/désactiver
 - **Périodicité** : voir Identité (trimestre / semestre, réglable par section)
 - **Note maximale** : 20 (secondaire), 10 (primaire)
