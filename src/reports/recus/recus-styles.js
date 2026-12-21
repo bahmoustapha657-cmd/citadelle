@@ -26,6 +26,10 @@ export const RECU_STYLES = `
        (visa, matrice des signatures) s'aligne sans passer à la ligne. */
     .sigs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-top:auto;padding-top:10px}
     .sig{border-top:1.5px solid #0A1628;padding-top:4px;text-align:center;font-size:8.5px;color:#333;font-weight:600}
+    /* Le cachet déborde sous « Signature » (cachetOuEspace) : sans cette marge,
+       le cadre du reçu (overflow:hidden) en couperait le bas. Sans cachet ni
+       signature déposée, le bloc ne change pas. */
+    .sig.tamponne{padding-bottom:3mm}
     @media print{body{height:282mm}button{display:none}}`;
 
 // Filet de sécurité, exécuté avant l'impression : si un reçu reste plus haut

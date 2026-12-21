@@ -3,6 +3,8 @@ import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { cachetOuEspace, imagesHTML, imagesSignataire, signatairesDocument } from "../src/reports/signatures.js";
 import { blocRecu } from "../src/reports/recus/recu-blocs.js";
+import { blocRecuFamille } from "../src/reports/recus/recu-famille.js";
+import { RECU_STYLES } from "../src/reports/recus/recus-styles.js";
 import { imageSignature, imagesSignature, signaturesBulletin } from "../src/reports/bulletins/bulletin-pro-commun.js";
 import {
   DECALAGE_CACHET, TAILLE_CACHET, definirSignataireSession, normaliserDecalageCachet, normaliserTailleCachet, partDessusCachet,
@@ -467,6 +469,48 @@ test("signature à part : reçu et bulletins pro", () => {
   assert.match(deux, /^<div style="position:relative;height:13mm">/);
   assert.match(deux, /top:1mm;height:12mm;/, "cachet à 100 % : même place qu'une image seule");
   assert.match(deux, /top:-2\.0mm;height:18mm;[^"]*transform:translate\(9mm, 0mm\)/, "signature à 150 %, décalée");
+});
+
+// ── Reçus A4 : le cadre ne coupe plus le bas du cachet ─────────────────────
+// Le cachet déborde sous « Signature », et chaque exemplaire masque ce qui sort
+// de son cadre (overflow:hidden) : 10 px sur 60 étaient coupés en bas.
+test("reçus A4 : une marge sous « Signature » quand une image est apposée, et là seulement", () => {
+  const totaux = { fraisIns: 0, fraisDiversPayes: [], totalMensualites: 150000, moisPayes: ["Octobre"], totalGeneral: 150000 };
+  const eleve = { nom: "EXEMPLE", prenom: "Élève", classe: "6ème A" };
+  const schoolInfo = { ...ecole, signatures: { recu: { principal: "comptable", visa: "direction" } } };
+  const commun = { schoolInfo, lf: {}, moisAnnee: ["Octobre"], qr: "" };
+  const recus = {
+    simple: () => blocRecu("Exemplaire — Payant", { ...commun, ...totaux, eleve, mens: { Octobre: "Payé" }, mensDates: {} }),
+    famille: () => blocRecuFamille("Exemplaire — Payant", { ...commun, enfants: [{ eleve, totaux, resteAPayer: 0 }] }),
+  };
+  const classes = (html) => [...html.matchAll(/<div class="(sig(?: [^"]*)?)">/g)].map((m) => m[1]);
+  try {
+    for (const [nom, recu] of Object.entries(recus)) {
+      // Dans l'ordre : le parent, le comptable qui imprime, le visa de la Direction.
+      for (const images of [{ cachet: CACHET }, { signature: SIGNATURE }, { cachet: CACHET, signature: SIGNATURE }]) {
+        definirSignataireSession({ cle: "comptable", nom: "Binta Camara", ...images });
+        assert.deepEqual(classes(recu()), ["sig", "sig tamponne", "sig"], nom);
+      }
+      definirSignataireSession({ cle: "comptable", nom: "Binta Camara" });
+      assert.deepEqual(classes(recu()), ["sig", "sig", "sig"], `${nom} sans image`);
+    }
+  } finally {
+    definirSignataireSession(null);
+  }
+});
+
+test("reçus A4 : la marge couvre ce que le cachet déborde à sa taille d'origine", () => {
+  const PX_PAR_MM = 96 / 25.4;
+  const nombre = (motif) => Number(RECU_STYLES.match(motif)?.[1]);
+  const marge = nombre(/\.sig\.tamponne\{padding-bottom:([\d.]+)mm\}/) * PX_PAR_MM;
+  const police = nombre(/\.sig\{[^}]*font-size:([\d.]+)px/);
+  const margeCadre = nombre(/\.recu\{[^}]*padding:([\d.]+)px/);
+  assert.match(RECU_STYLES, /\.recu\{[^}]*overflow:hidden/, "le cadre protège l'autre exemplaire");
+  // Image de 16 mm dans l'espace de deux lignes (2,4 em), dont une part au-dessus.
+  const dessous = (16 * PX_PAR_MM - 2.4 * police) * (1 - partDessusCachet(1));
+  const ligneSignature = 1.15 * police; // hauteur de ligne d'Arial
+  assert.ok(dessous - ligneSignature > margeCadre, "sans marge, le cadre coupait le cachet");
+  assert.ok(dessous - ligneSignature <= marge + margeCadre, "le cachet sort entier");
 });
 
 test("migration : signature à part réservée au titulaire, garde étendue", () => {
