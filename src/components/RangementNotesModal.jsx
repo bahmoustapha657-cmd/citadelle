@@ -13,8 +13,13 @@ export function RangementNotesModal({ rangement, enCours, confirmer, annuler }) 
   const { mode, annee, propositions, changements, anneesFigees } = rangement;
   const enregistrement = mode === "enregistrement";
   const complet = rangementComplet(propositions, choix);
-  const total = propositions.reduce((s, p) => s + p.count, 0);
+  const avecAppreciations = propositions.some((p) => p.appreciations);
   const periode = (p) => t(`rangementNotes.periodes.${p}`, { defaultValue: p });
+  // « 12 note(s) · 3 appréciation(s) » : une période peut n'avoir que l'une ou l'autre.
+  const quantiteDe = (p) => [
+    p.count ? t("rangementNotes.quantite", { nombre: p.count }) : null,
+    p.appreciations ? t("rangementNotes.quantiteAppreciations", { nombre: p.appreciations }) : null,
+  ].filter(Boolean).join(" · ");
   const groupe = (g) => t(`rangementNotes.groupes.${g}`);
   const groupesAffiches = [...new Set(propositions.map((p) => p.groupe))];
 
@@ -37,7 +42,7 @@ export function RangementNotesModal({ rangement, enCours, confirmer, annuler }) 
         )}
 
         <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--lc-text)" }}>
-          {t("rangementNotes.intro", { annee, nombre: total })}
+          {t("rangementNotes.intro", { annee })}
         </p>
 
         {groupesAffiches.map((g) => (
@@ -50,7 +55,7 @@ export function RangementNotesModal({ rangement, enCours, confirmer, annuler }) 
             <div style={{ display: "grid", gap: 8 }}>
               {propositions.filter((p) => p.groupe === g).map((p) => {
                 const cle = cleOrpheline(p);
-                const quantite = t("rangementNotes.quantite", { nombre: p.count });
+                const quantite = quantiteDe(p);
                 if (p.evidente) {
                   return (
                     <div key={cle} data-rangement={cle}
@@ -91,6 +96,12 @@ export function RangementNotesModal({ rangement, enCours, confirmer, annuler }) 
             </div>
           </div>
         ))}
+
+        {avecAppreciations && (
+          <p style={{ margin: "4px 0 6px", fontSize: 12, color: "#475569" }}>
+            {t("rangementNotes.appreciationsReunies")}
+          </p>
+        )}
 
         {enregistrement && (
           <p style={{ margin: "4px 0 0", fontSize: 12, color: "#475569" }}>

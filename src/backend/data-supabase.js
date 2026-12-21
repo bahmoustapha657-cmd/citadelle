@@ -730,6 +730,35 @@ export async function modifierDocsParFiltre(schoolCode, nomCollection, filtre, c
   return count ?? 0;
 }
 
+// Fusion de lignes : la ligne gardée `id` reçoit `champs` (qui portent déjà
+// le contenu des autres), PUIS les lignes `supprimer` disparaissent. Jamais
+// l'inverse, et jamais de suppression si la ligne gardée n'a pas été écrite :
+// une panne ou un refus en route laisse au pire une ligne en trop, dont le
+// contenu est déjà dans la ligne gardée — rien n'est perdu.
+// Hors ligne, une seule transaction (fusionnerLocal). À n'utiliser que pour
+// une table dont l'envoi s'arrête au premier refus, donc hors de
+// TABLES_LIGNES_INDEPENDANTES (envoi-transaction.js).
+export async function fusionnerDocs(schoolCode, nomCollection, { id, champs, supprimer = [] }) {
+  const { sb, map } = await contexteEcriture(schoolCode, nomCollection);
+  const row = colonnesExactes(map.table, champs, "champs");
+
+  if (horsLigne(map.table) && await ligneDansLeMiroir(map.table, id)) {
+    const { fusionnerLocal } = await localData();
+    await fusionnerLocal(map.table, id, row, supprimer);
+    return;
+  }
+
+  exigerEffet(
+    await sb.from(map.table).update(row, { count: "exact" }).eq("id", id),
+    { table: map.table, operation: "modification", id },
+  );
+  if (!supprimer.length) return;
+  exigerEffet(
+    await sb.from(map.table).delete({ count: "exact" }).in("id", supprimer),
+    { table: map.table, operation: "suppression", id: supprimer[0] },
+  );
+}
+
 export async function supprimerDocsParFiltre(schoolCode, nomCollection, filtre) {
   const { sb, map, ecoleId } = await contexteEcriture(schoolCode, nomCollection);
   const perimetre = perimetreEnLot(map, ecoleId, filtre);

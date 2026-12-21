@@ -8,6 +8,7 @@
 import { getPowerSync } from "./client";
 import { parseJsonCols, stringifyJsonCols } from "./tables";
 import { clauseLectureLocale } from "../filtres-lecture";
+import { EcritureSansEffet } from "../ecritures-refusees";
 
 export async function lireLocal(table, filtres) {
   const ps = getPowerSync();
@@ -75,6 +76,27 @@ export async function upsertLocal(table, id, row) {
 export async function supprimerLocal(table, id) {
   const ps = getPowerSync();
   await ps.execute(`DELETE FROM ${table} WHERE id = ?`, [id]);
+}
+
+// Fusion (cf. fusionnerDocs) : la ligne gardée d'abord, les suppressions
+// ensuite, dans UNE transaction — donc une seule transaction de la file
+// d'envoi, que envoi-transaction.js abandonne à son premier refus : si le
+// serveur refuse la ligne fusionnée, les suppressions ne partent pas, et les
+// lignes d'origine reviennent à la synchro. En écritures séparées, elles
+// seraient parties quand même, et le contenu absorbé aurait été perdu.
+// Ligne gardée absente du miroir (supprimée ailleurs) : rien n'est supprimé.
+export async function fusionnerLocal(table, id, row, supprimer) {
+  const complet = stringifyJsonCols(table, row);
+  const cols = Object.keys(complet);
+  return getPowerSync().writeTransaction(async (tx) => {
+    const gardee = await tx.getOptional(`SELECT id FROM ${table} WHERE id = ?`, [id]);
+    if (!gardee) throw new EcritureSansEffet(table, "modification");
+    await tx.execute(
+      `UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`,
+      [...cols.map((c) => complet[c]), id],
+    );
+    for (const autre of supprimer) await tx.execute(`DELETE FROM ${table} WHERE id = ?`, [autre]);
+  });
 }
 
 // ── Écritures EN LOT par filtre d'égalités (cf. modifierDocsParFiltre) ──────
