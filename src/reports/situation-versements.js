@@ -35,7 +35,12 @@ const echapper = (valeur) => String(valeur ?? "")
 
 // Un versement tient en peu de lignes : texte plus grand que sur un reçu de
 // scolarité (RECU_AJUSTEMENT réduit le coupon s'il venait à déborder).
+// La réduction se calcule dans la fenêtre d'impression, avant la mise en page de
+// la feuille : à la largeur d'un écran, elle serait fausse (bas du coupon coupé
+// depuis un PC, texte bien trop petit depuis un téléphone). Le document garde
+// donc la largeur de l'A4 partout.
 const couponStyles = (c1) => `
+    body{width:210mm}
     .badge{font-size:12px;padding:5px}
     .exemplaire{font-size:9px}
     .sous-titre{font-size:10px;font-weight:700;color:#475569;letter-spacing:.04em;margin-bottom:8px}

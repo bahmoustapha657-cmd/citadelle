@@ -138,6 +138,13 @@ test("le cachet du comptable qui imprime est posé sur les deux coupons, même l
   }
 });
 
+test("le document a la largeur de la feuille, quel que soit l'écran qui l'imprime", () => {
+  // Sans elle, la réduction des coupons se calcule à la largeur de l'écran.
+  const html = situationVersementsHTML({ versements: periode(1), schoolInfo: ecole });
+  const [, styles] = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.match(styles, /body\{width:210mm\}/);
+});
+
 test("les saisies libres sont échappées dans le document", () => {
   const html = situationVersementsHTML({
     versements: [{ _id: "x", libelle: "<script>alert(1)</script>", description: "A & B", montant: 10, date: "2026-10-01" }],
