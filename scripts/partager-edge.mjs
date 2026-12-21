@@ -38,6 +38,8 @@ export const ENTREES = [
   "src/rappel-reinscriptions.js",
   // Périmètre d'écriture des enseignants (account-manage, action « perimetre »).
   "src/backend/perimetre-enseignant.js",
+  // QR signés des documents (fonction signer-documents).
+  "src/reports/qr-signe.js",
 ];
 
 const IMPORTS = /((?:import|export)\s[^;]*?from\s+|import\(\s*)(["'])(\.{1,2}\/[^"']+)\2/g;

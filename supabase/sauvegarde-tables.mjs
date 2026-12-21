@@ -27,6 +27,8 @@ export const TABLES = [
   "retours_terrain",
   // Absences annoncées par les parents (2026-12-06).
   "absences_annoncees",
+  // Registre des documents signés (2026-12-21).
+  "documents_signes",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.

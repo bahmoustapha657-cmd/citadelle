@@ -10,6 +10,7 @@
 //   • ticket 58/80 mm : un bloc par enfant, puis les totaux.
 import { fmt, fmtN, getSectionForClasse, today } from "../../constants.js";
 import { EDUGEST_SITE, printResetFor, tr } from "../print-helpers.js";
+import { legendeQr } from "../qr.js";
 import { blocsSignatures, cachetOuEspace } from "../signatures.js";
 import { contactComptable, enteteCompact } from "./recu-blocs.js";
 import { TICKET_STYLES, normaliserLargeur } from "./recu-ticket.js";
@@ -77,7 +78,7 @@ export const blocRecuFamille = (titre, ctx) => {
         <div class="badge">${tr("reports.receipt.title").toUpperCase()} — ${tr("reports.receipt.family").toUpperCase()}</div>
         <div class="exemplaire">${titre}</div>
       </div>
-      ${qr ? `<div style="flex-shrink:0;text-align:center"><div style="line-height:0">${qr}</div><div style="font-size:6px;color:#94a3b8;margin-top:1px">${tr("reports.qrVerify")}</div></div>` : ""}
+      ${qr ? `<div style="flex-shrink:0;text-align:center"><div style="line-height:0">${qr}</div><div style="font-size:6px;color:#94a3b8;margin-top:1px">${legendeQr(qr)}</div></div>` : ""}
     </div>
     <div class="grid">
       <div class="row"><span class="lbl">${tr("school.students.parent")} : </span>${tuteur}</div>
@@ -167,7 +168,7 @@ export const blocTicketFamille = (ctx) => {
     ${jour ? `<div class="t-total"><span>${tr("reports.receipt.paymentOf")} ${jour.date}</span><b>${fmt(jour.total)}</b></div>` : ""}
     <div class="t-total"><span>${tr("reports.receipt.familyTotal")}</span><b>${fmt(t.totalGeneral)}</b></div>
     <div class="t-total"><span>${tr("reports.receipt.balanceDue")}</span><b>${fmt(t.resteAPayer)}</b></div>
-    ${qr ? `<div class="t-qr">${qr}<div class="t-legende">${tr("reports.qrVerify")}</div></div>` : ""}
+    ${qr ? `<div class="t-qr">${qr}<div class="t-legende">${legendeQr(qr)}</div></div>` : ""}
     <div class="t-merci">${tr("reports.receipt.thanks")}</div>
     <div class="t-marque">EduGest · ${EDUGEST_SITE}</div>
   </div>`;

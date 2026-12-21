@@ -9,6 +9,7 @@
 import { today } from "../../constants.js";
 import { getOfficialLegalFooterHTML, legalProfileVide, mapNiveauToCycle } from "../../legal-utils.js";
 import { PRINT_RESET, PRINT_TRIGGER, edugestBrandHTML, printDir, printLang, tr } from "../print-helpers.js";
+import { legendeQr } from "../qr.js";
 import { PIED_CSS, echapper, identiteEcole } from "../bulletins/bulletin-pro-commun.js";
 import { OR, OR_FONCE, SERIF, ajusterPagesScript, cadreGuilloche, laurier, medaillon, monogramme, rosace } from "../ornements.js";
 import { imagesHTML, imagesSignataire } from "../signatures.js";
@@ -209,7 +210,7 @@ export function gabaritDiplome(ctx) {
           ${ecole.tutelle ? `<div class="tut">${ecole.tutelle}</div>` : ""}
         </div>
         <div class="embleme">${laurier(30)}${ecole.logo ? `<img crossOrigin="anonymous" src="${echapper(ecole.logo)}" alt=""/>` : monogramme(schoolInfo.nom)}</div>
-        <div class="verif">${qr}<div>${tr("reports.qrVerify")}</div></div>
+        <div class="verif">${qr}<div>${legendeQr(qr)}</div></div>
       </div>
       <div class="ecole">
         <div class="nom">${ecole.nom}</div>

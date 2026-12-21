@@ -103,10 +103,10 @@ export function b45Decode(str) {
   return Uint8Array.from(out);
 }
 
-async function deriveKey(secret) {
+export async function deriveKey(secret, algo = "AES-GCM") {
   const enc = new TextEncoder();
   const hash = await crypto.subtle.digest("SHA-256", enc.encode(`${PEPPER}|${secret || ""}`));
-  return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  return crypto.subtle.importKey("raw", hash, { name: algo }, false, ["encrypt", "decrypt"]);
 }
 
 // Chiffre un texte → jeton "EQR2.<base45(iv|ciphertext)>". En cas d'échec

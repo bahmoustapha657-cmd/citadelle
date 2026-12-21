@@ -423,8 +423,8 @@ export const ARTICLES = [
     etapes: [
       "Module Primaire/Secondaire → Aperçu → « 🔍 Vérifier un QR ».",
       "Scannez le QR avec la caméra (ou importez une photo).",
-      "Les QR sont chiffrés : un lecteur QR ordinaire ne peut pas les lire, seul ce scanner le peut.",
-      "Un document authentique affiche ses champs ; un faux affiche « QR non reconnu ».",
+      "✅ Document authentique : le contenu a été émis par l'école et n'a pas changé. Comparez chaque ligne avec le papier. ⛔ QR non reconnu : faux, ou document d'une autre école.",
+      "⚠️ Non garanti : ancien document, imprimé sans connexion, ou depuis un espace parent ou enseignant. Vérifiez dans EduGest ou réimprimez-le une fois connecté.",
     ],
   },
   {

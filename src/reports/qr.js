@@ -1,9 +1,10 @@
 // Génération de QR codes pour les documents imprimés (bulletins, reçus, fiches
-// de paie). Le QR encode les champs clés du document : un agent peut le scanner
-// pour vérifier l'authenticité (toute falsification du papier ne correspondra
-// plus au contenu encodé).
+// de paie). Le QR porte les champs clés du document, signés par le serveur : au
+// scan, on voit ce que l'école a émis, à comparer avec le papier.
 import QRCode from "qrcode";
 import { CLES_QR, TYPES_QR, encryptQrPayload, schoolSecret } from "./qr-crypto.js";
+import { MOTIFS, demanderSignature } from "./qr-signature.js";
+import { tr } from "./print-helpers.js";
 
 // Construit une charge utile compacte « clé:valeur » séparée par « | ».
 // Les champs vides sont ignorés. Les clés connues (et le type de document)
@@ -50,10 +51,33 @@ export async function qrImgHtml(payload, { size = 92, alt = "QR de vérification
   }
 }
 
-// QR CHIFFRÉ pour un document : le contenu est chiffré avec le secret de
-// l'école → illisible par un lecteur QR grand public, déchiffrable seulement
-// par le scanner EduGest de la direction. Renvoie un fragment <img crossOrigin="anonymous"> (ou "").
+// Bandeau de la fenêtre d'impression : dit à l'écran, jamais sur le papier,
+// pourquoi le QR n'est pas signé et quoi faire. Un parent ou un enseignant n'y
+// peut rien : pas de bandeau, la mention sous le QR suffit.
+const AVIS = {
+  [MOTIFS.HORS_LIGNE]: "reports.qrUnsignedOffline",
+  [MOTIFS.INDISPONIBLE]: "reports.qrUnsignedServer",
+};
+// Rattaché à <body> : une impression groupée n'en garde qu'un.
+const PLACER_AVIS = '(function(a){document.querySelector("body>.qr-avis")?a.remove():document.body.appendChild(a)})(document.currentScript.previousElementSibling)';
+const bandeauNonSigne = (motif) => (AVIS[motif]
+  ? `<style>@media print{.qr-avis{display:none!important}}</style><div class="qr-avis" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:99999;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font:12px/1.5 Arial,sans-serif;color:#92400e;text-align:start">${tr(AVIS[motif])}</div><script>${PLACER_AVIS}</script>`
+  : "");
+
+// Le QR d'un document imprimé sans signature : les gabarits le disent sur le
+// papier (legendeQr) au lieu d'annoncer une vérification.
+export const estNonSigne = (qrHtml) => String(qrHtml || "").includes("data-non-signe");
+export const legendeQr = (qrHtml) => tr(estNonSigne(qrHtml) ? "reports.qrUnsigned" : "reports.qrVerify");
+
+// QR d'un document, SIGNÉ par le serveur (qr-signature.js). Sans signature
+// possible, l'impression continue avec l'ancien format, que le scanner annonce
+// « non garanti ». Dans les deux cas un lecteur QR grand public n'affiche que
+// du charabia. Renvoie un fragment <img crossOrigin="anonymous"> (ou "").
 export async function qrSecuriseImgHtml(payload, schoolInfo = {}, opts = {}) {
-  const token = await encryptQrPayload(payload, schoolSecret(schoolInfo));
-  return qrImgHtml(token, opts);
+  const { jeton, motif } = await demanderSignature(payload, schoolInfo.code);
+  if (jeton) return qrImgHtml(jeton, opts);
+  const img = await qrImgHtml(await encryptQrPayload(payload, schoolSecret(schoolInfo)), opts);
+  // Signature pas encore en service : rien ne change sur le papier.
+  if (!img || motif === MOTIFS.INACTIVE) return img;
+  return img.replace("<img ", '<img data-non-signe="1" ') + bandeauNonSigne(motif);
 }

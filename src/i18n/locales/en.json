@@ -2293,6 +2293,10 @@
     "signature": "Signature",
     "stamp": "Stamp",
     "qrVerify": "Verification",
+    "qrUnsigned": "Unsigned copy",
+    "qrUnsignedOffline": "Document printed offline: its QR code will not be guaranteed when scanned. Print it again once connected.",
+    "qrUnsignedServer": "The server could not sign this document: its QR code will not be guaranteed when scanned. Print it again in a few minutes.",
+    "preparing": "Preparing the document…",
     "director": "Director",
     "accountant": "Accountant",
     "posteTitles": {
@@ -4470,6 +4474,16 @@
     "renvoisEnCours": "Current or upcoming send-outs: {{count}}",
     "coursDe": "{{subject}} lesson {{time}}",
     "aujourdhui": "today"
+  },
+  "qrScan": {
+    "signedTitle": "Genuine document — {{type}}",
+    "signedOn": "Issued by the school on {{date}}. This information has not changed since.",
+    "signedBy": "Printed by {{name}}.",
+    "compare": "Compare each line with the paper: any difference means the paper was altered.",
+    "unsignedTitle": "Not guaranteed — {{type}}",
+    "unsignedText": "This QR code is not signed: the document was printed before signed documents existed, offline, or from a parent or teacher account. Check this information in EduGest, or ask the school to print the document again.",
+    "unknownTitle": "QR code not recognised",
+    "unknownText": "This QR code is not an EduGest document from your school, or it has been forged."
   },
   "camera": {
     "flash": "Flash",

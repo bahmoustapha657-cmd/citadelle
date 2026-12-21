@@ -16,7 +16,7 @@
 import { estSorti, getAnnee } from "../constants.js";
 import { notationParAppreciations } from "../notation-prescolaire.js";
 import { schoolInfoPourAnnee } from "../reglages-annee.js";
-import { tr } from "./print-helpers.js";
+import { annoncerPreparation, tr } from "./print-helpers.js";
 import { signatairesDocument } from "./signatures.js";
 import { qrPayload, qrSecuriseImgHtml } from "./qr.js";
 import { formatMoyenneAnnuelle, getResultatsAttestation } from "./attestation/attestation-moyenne.js";
@@ -138,6 +138,7 @@ export const imprimerAttestation = async (eleve, niveau, annee, schoolInfo = {},
   // navigateur classe l'ouverture comme popup et la bloque.
   const w = window.open("", "_blank");
   if (!w) return;
+  annoncerPreparation(w);
 
   // QR chiffré : même scanner que les bulletins et les reçus. Il porte ce que
   // l'on peut contester sur le papier — identité, classe, année, moyenne, et

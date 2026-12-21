@@ -2293,6 +2293,10 @@
     "signature": "Signature",
     "stamp": "Cachet",
     "qrVerify": "Vérification",
+    "qrUnsigned": "Copie non signée",
+    "qrUnsignedOffline": "Document imprimé sans connexion : son QR ne sera pas garanti au scan. Réimprimez-le une fois connecté.",
+    "qrUnsignedServer": "Le serveur n'a pas pu signer ce document : son QR ne sera pas garanti au scan. Réimprimez-le dans quelques minutes.",
+    "preparing": "Préparation du document…",
     "director": "Direction",
     "accountant": "Comptable",
     "posteTitles": {
@@ -4470,6 +4474,16 @@
     "renvoisEnCours": "Renvois en cours ou à venir : {{count}}",
     "coursDe": "cours de {{subject}} {{time}}",
     "aujourdhui": "aujourd'hui"
+  },
+  "qrScan": {
+    "signedTitle": "Document authentique — {{type}}",
+    "signedOn": "Émis par l'école le {{date}}. Ces informations n'ont pas changé depuis.",
+    "signedBy": "Imprimé par {{name}}.",
+    "compare": "Comparez chaque ligne avec le papier : une différence veut dire que le papier a été modifié.",
+    "unsignedTitle": "Non garanti — {{type}}",
+    "unsignedText": "Ce QR n'est pas signé : document imprimé avant les documents signés, sans connexion, ou depuis un espace parent ou enseignant. Vérifiez ces informations dans EduGest, ou demandez à l'école de réimprimer le document.",
+    "unknownTitle": "QR non reconnu",
+    "unknownText": "Ce QR n'est pas un document EduGest de votre école, ou il a été falsifié."
   },
   "camera": {
     "flash": "Flash",
