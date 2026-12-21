@@ -2,10 +2,12 @@
 // La rédaction automatique est confiée à un prestataire extérieur, hors de
 // Guinée. Elle n'a besoin que des résultats : ni le nom ni le prénom ne
 // partent, même quand l'enseignant les a écrits dans sa consigne.
-const ELEVE = "l'élève"; // i18n-ignore : consigne toujours rédigée en français
-
 const normaliser = (mot) => mot.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const mots = (texte) => String(texte || "").match(/\p{L}+/gu) || [];
+
+// À garder APRÈS les deux fonctions : Rolldown plante au build (« not a char
+// boundary ») si un texte accentué suit de trop près un import entre fichiers.
+const ELEVE = "l'élève"; // i18n-ignore : consigne toujours rédigée en français
 
 // Remplace chaque mot du nom complet par « l'élève » (accents et majuscules
 // ignorés, mots entiers seulement : « Bah » ne touche pas « Bahut »).
