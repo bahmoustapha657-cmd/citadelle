@@ -8,6 +8,10 @@ import { indexerNotesParEleve, notesDeLEleve } from "../../../note-index";
 import { getMention } from "../../../reports/bulletins/bulletin-format";
 import { creerMatieresComptees } from "../../../reports/bulletins/bulletin-helpers";
 import { nomAffiche } from "../../../ordre-eleves";
+import { bilanEleve, notationParAppreciations } from "../../../notation-prescolaire";
+import { BilanNiveaux } from "../../notation/NiveauAcquisition";
+import { PERIODE_ANNEE } from "../../../reports/bulletins/annual-notes";
+import { consigneNiveaux } from "./consigne-niveaux";
 
 // Table des bulletins : moyenne générale, mention, accès à l'appréciation et
 // impression individuelle (bloquée si frais impayés).
@@ -27,6 +31,10 @@ export function BulletinsTable({
   // en mode « fin d'année » (pour l'affichage des moyennes et le contexte IA).
   // `notes` reste les notes réelles (impression, qui gère l'annuel elle-même).
   const notesAff = notesStats || notes;
+  // Maternelle par appréciations : le bilan des niveaux remplace moyenne et
+  // mention, sur les notes réelles (l'année = ses seules périodes notées).
+  const parAppreciations = notationParAppreciations(schoolInfo, section);
+  const optionsNiveaux = { periode: periodeB === PERIODE_ANNEE ? null : periodeB, maxNote, section };
   // Index eleveId → notes de la période : construit une seule fois par jeu de
   // données au lieu d'un filter complet par élève (cf. src/note-index.js).
   const notesParEleve = useMemo(
@@ -44,7 +52,7 @@ export function BulletinsTable({
     <Card><div style={{maxHeight:"calc(100vh - 320px)",minHeight:280,overflow:"auto"}}>
       <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0}}>
         {(()=>{
-          const cols = [t("school.bulletins.matricule"),t("school.bulletins.student"),t("school.bulletins.class"),t("school.bulletins.average"),t("school.bulletins.mention"),t("school.bulletins.appreciation"),t("school.bulletins.bulletin")];
+          const cols = [t("school.bulletins.matricule"),t("school.bulletins.student"),t("school.bulletins.class"),...(parAppreciations?[t("preschoolGrading.levelsColumn")]:[t("school.bulletins.average"),t("school.bulletins.mention")]),t("school.bulletins.appreciation"),t("school.bulletins.bulletin")];
           const thBase = {textAlign:"start",padding:"10px 13px",fontSize:10,fontWeight:700,color:"rgba(255,255,255,0.9)",textTransform:"uppercase",letterSpacing:"0.08em",whiteSpace:"nowrap",borderBottom:"2px solid var(--sc2)",background:"linear-gradient(135deg,var(--sc1),var(--sc1-dk))",position:"sticky",top:0};
           return (
             <thead>
@@ -75,14 +83,21 @@ export function BulletinsTable({
           <TD style={{position:"sticky",left:0,zIndex:1,background:stickyBg}}><span style={{fontSize:11,fontFamily:"monospace",background:"#e0ebf8",padding:"2px 5px",borderRadius:4,color:C.blue,fontWeight:700}}>{e.matricule||"—"}</span></TD>
           <TD bold style={{position:"sticky",left:95,zIndex:1,background:stickyBg,boxShadow:"inset -1px 0 0 var(--lc-border-soft)"}}>{nomAffiche(e, schoolInfo?.triEleves)}</TD>
           <TD><Badge color="blue">{e.classe}</Badge></TD>
-          <TD><span style={{fontWeight:800,fontSize:14,color:moyGene!=="—"&&Number(moyGene)>=maxNote/2?C.greenDk:"#b91c1c"}}>{moyGene}/{maxNote}</span></TD>
-          <TD><Badge color={mention==="Très Bien"||mention==="Bien"?"vert":mention==="Assez Bien"||mention==="Passable"?"blue":"red"}>{mention}</Badge></TD>
+          {parAppreciations
+            ? <TD><BilanNiveaux bilan={bilanEleve(notes,e,matieresForClasse(e.classe),optionsNiveaux)}/></TD>
+            : <>
+              <TD><span style={{fontWeight:800,fontSize:14,color:moyGene!=="—"&&Number(moyGene)>=maxNote/2?C.greenDk:"#b91c1c"}}>{moyGene}/{maxNote}</span></TD>
+              <TD><Badge color={mention==="Très Bien"||mention==="Bien"?"vert":mention==="Assez Bien"||mention==="Passable"?"blue":"red"}>{mention}</Badge></TD>
+            </>}
           <TD>
             {(canCreate||canEdit)
               ? <Btn sm v={apprecTexte?"vert":"ghost"} title={apprecTexte||t("school.bulletins.addAppreciation")} onClick={()=>{
                   const matieresE=matieresForClasse(e.classe);
                   const notesMatieres=matieresE.map(m=>({matiere:m.nom,moyenne:getSubjectAverage(notesE.filter(n=>n.matiere===m.nom),e.classe)})).filter(x=>x.moyenne!=null);
-                  setForm({eleveId:e._id,nomComplet:`${e.nom} ${e.prenom}`,classe:e.classe,moyenne:moyGene,mention,notesMatieres,texte:apprecTexte});
+                  setForm({eleveId:e._id,nomComplet:`${e.nom} ${e.prenom}`,classe:e.classe,texte:apprecTexte,
+                    ...(parAppreciations
+                      ? {moyenne:"—",mention:"",notesMatieres:[],niveaux:consigneNiveaux(notes,e,matieresE,optionsNiveaux)}
+                      : {moyenne:moyGene,mention,notesMatieres,niveaux:""})});
                   setModal("apprec");
                 }}>
                   {apprecTexte?t("school.bulletins.editAppreciation"):t("school.bulletins.addAppreciation")}

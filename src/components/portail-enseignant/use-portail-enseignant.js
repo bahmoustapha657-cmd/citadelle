@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SchoolContext } from "../../contexts/SchoolContext";
 import { C, getBaremeForSection } from "../../constants";
+import { notationParAppreciations } from "../../notation-prescolaire";
 import { getPeriodesForSection, periodeRetenue } from "../../period-utils";
 import { getActiveNoteForms } from "../../evaluation-forms";
 import { imprimerEdtEnseignant, imprimerPaiesEnseignant } from "../../reports";
@@ -152,6 +153,8 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   // Barème de saisie, de validation et d'affichage, tiré de la même section
   // (maternelle et primaire sur 10, secondaire sur 20).
   const maxNote = getBaremeForSection(portalData.section || utilisateur.section);
+  // Maternelle notée par appréciations (choix de l'école).
+  const parAppreciations = notationParAppreciations(schoolInfo, portalData.section || utilisateur.section);
   const matieresDispo = portalData.matieres || [];
   const matiereParDefaut = matieresDispo[0]?.nom || (isPrimaire ? "" : matiere);
   const emplois = portalData.emplois || [];
@@ -534,7 +537,7 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
 
   return {
     c1, c2, nomEns, matiere, noteForms, defaultNoteType, periodes,
-    isPrimaire, matieresDispo, maxNote,
+    isPrimaire, matieresDispo, maxNote, parAppreciations,
     tab, setTab, periodeN, setPeriodeN, chargement, portalData,
     emplois, joursOuvrables, eleves, salaires, salairesIndisponibles, incidents, enseignantId,
     mesClasses, mesNotes, mesEvenements, notesPeriode,

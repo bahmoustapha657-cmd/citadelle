@@ -1,15 +1,22 @@
 import { C } from "../../constants";
 import { Btn, Input, Modale, Selec, TD, THead, TR } from "../ui";
+import { BadgeNiveau, SelectNiveau } from "../notation/NiveauAcquisition";
+import { niveauAnnuelLivret } from "../../notation-prescolaire";
 
 // Modal de saisie/modification d'une année scolaire dans un livret.
-export function AnneeModal({ formAnnee, setFormAnnee, setModal, periodes, maxNote, savingL, sauvegarderAnnee, chgAnnee, chgAbs }) {
+// `parAppreciations` (maternelle) : niveaux au lieu de notes, sans rang ni
+// coefficient.
+export function AnneeModal({ formAnnee, setFormAnnee, setModal, periodes, maxNote, savingL, sauvegarderAnnee, chgAnnee, chgAbs, parAppreciations = false }) {
+  const chgPeriode = (i, p, valeur) => setFormAnnee((f) => ({
+    ...f, notes: f.notes.map((n, k) => (k === i ? { ...n, [p]: valeur === "" ? null : Number(valeur) } : n)),
+  }));
   return (
     <Modale large titre={formAnnee._idx != null ? "Modifier l'année" : "Nouvelle année scolaire"} fermer={() => setModal(null)}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14 }}>
         <Input label="Année scolaire" value={formAnnee.anneeScolaire || ""} onChange={chgAnnee("anneeScolaire")} placeholder="2024-2025" />
         <Input label="Classe" value={formAnnee.classe || ""} onChange={chgAnnee("classe")} />
         <Input label="Enseignant(e) principal(e)" value={formAnnee.enseignantPrincipal || ""} onChange={chgAnnee("enseignantPrincipal")} />
-        <Input label="Rang" type="number" value={formAnnee.rang || ""} onChange={chgAnnee("rang")} />
+        {!parAppreciations && <Input label="Rang" type="number" value={formAnnee.rang || ""} onChange={chgAnnee("rang")} />}
         <Input label="Effectif classe" type="number" value={formAnnee.effectifClasse || ""} onChange={chgAnnee("effectifClasse")} />
         <Selec label="Décision du conseil" value={formAnnee.decision || "Admis"} onChange={chgAnnee("decision")}>
           <option>Admis</option>
@@ -31,8 +38,18 @@ export function AnneeModal({ formAnnee, setFormAnnee, setModal, periodes, maxNot
         <p style={{ fontWeight: 700, fontSize: 12, color: C.blueDark, margin: "0 0 8px" }}>Notes par matière (pré-remplies depuis les bulletins)</p>
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, marginBottom: 14 }}>
-            <THead cols={["Matière", "Coef", ...periodes, "Annuelle"]} />
-            <tbody>{(formAnnee.notes || []).map((n, i) => (
+            <THead cols={["Matière", ...(parAppreciations ? [] : ["Coef"]), ...periodes, "Annuelle"]} />
+            <tbody>{(formAnnee.notes || []).map((n, i) => parAppreciations ? (
+              <TR key={i}>
+                <TD bold>{n.matiere}</TD>
+                {periodes.map(p => (
+                  <td key={p} style={{ padding: "2px 6px", textAlign: "center" }}>
+                    <SelectNiveau valeur={n[p]} enregistree={n[p] ?? ""} maxNote={maxNote} onChange={(v) => chgPeriode(i, p, v)} />
+                  </td>
+                ))}
+                <TD center><BadgeNiveau niveau={niveauAnnuelLivret(n, periodes, maxNote)} /></TD>
+              </TR>
+            ) : (
               <TR key={i}>
                 <TD bold>{n.matiere}</TD>
                 <TD center><input type="number" value={n.coef || 1}

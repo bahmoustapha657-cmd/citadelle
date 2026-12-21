@@ -14,6 +14,15 @@ const SECTIONS = ["prescolaire", "primaire", "college", "lycee"];
 export const libelleSection = (section) =>
   i18n.t(`accounting.sections.${SECTIONS.includes(section) ? section : "college"}`);
 
+// Niveau d'acquisition de la maternelle (notation-prescolaire.js). Sans
+// niveau : « Non évalué » en toutes lettres, un tiret en abrégé.
+export const libelleNiveau = (niveau) =>
+  i18n.t(niveau ? `preschoolGrading.levels.${niveau.id}` : "preschoolGrading.notEvaluated");
+export const libelleNiveauCourt = (niveau) => (niveau ? i18n.t(`preschoolGrading.short.${niveau.id}`) : "—");
+// « 5 acquis · 2 en cours · 1 à renforcer », ou un tiret sans évaluation.
+export const libelleBilan = (bilan) =>
+  (bilan?.evalues ? i18n.t("preschoolGrading.summary", bilan) : "—");
+
 // Mois et jours enregistrés en toutes lettres (« Octobre », « Lundi »).
 export const libelleMois = (mois) => (mois ? i18n.t(`months.${mois}`, mois) : "");
 export const libelleJour = (jour) => (jour ? i18n.t(`weekdays.${jour}`, jour) : "");

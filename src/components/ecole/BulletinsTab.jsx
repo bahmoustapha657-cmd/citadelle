@@ -7,6 +7,7 @@ import { PERIODE_ANNEE } from "../../reports";
 import { buildBulletinNotesAnnuelles } from "../../reports/bulletins/annual-notes";
 import { elevesPourPeriode } from "../../depart-utils";
 import { correspondRechercheRapide } from "../../recherche-eleves";
+import { notationParAppreciations } from "../../notation-prescolaire";
 
 export function BulletinsTab({
   periodes = ["T1", "T2", "T3"],
@@ -47,6 +48,7 @@ export function BulletinsTab({
 
   const batchAppr = useBatchAppreciation({
     elevesB, eleves, notes: notesStats, matieresForClasse, periodeB, maxNote, getAppreciation, saveAppreciation, toast,
+    parAppreciations: notationParAppreciations(schoolInfo, section), notesReelles: notes,
   });
 
   return (

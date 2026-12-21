@@ -10,6 +10,7 @@ import {
   getSectionForClasse,
   getSectionLabel,
 } from "../../constants.js";
+import { niveauAcquisition, notationParAppreciations } from "../../notation-prescolaire.js";
 import { getForfaitNet, getSalaryNet } from "../../salary-utils";
 
 // Section d'un élève d'après sa classe (détection par motif : couvre les
@@ -148,7 +149,10 @@ export function computeAbsences(absences, elevesActifs) {
 // Moyenne arithmétique (non pondérée par coefficient matière), suffisante
 // pour un indicateur de fin d'année. Le bulletin officiel reste la
 // référence pour la moyenne pondérée d'un élève donné.
-export function computePedagogie(elevesActifs, notes) {
+// `schoolInfo` : réglages de l'année du rapport. Maternelle notée par
+// appréciations : `tauxAcquis` (part des évaluations « Acquis ») remplace la
+// moyenne et le taux de réussite.
+export function computePedagogie(elevesActifs, notes, schoolInfo = {}) {
   const notesParEleve = {};
   for (const n of notes) {
     if (n.eleveId == null) continue;
@@ -161,10 +165,11 @@ export function computePedagogie(elevesActifs, notes) {
   for (const e of elevesActifs) {
     const cls = e.classe || "—";
     if (!moyennesParClasse[cls]) {
-      moyennesParClasse[cls] = { classe: cls, section: sectionPourEleve(e), effectif: 0, moyennes: [] };
+      moyennesParClasse[cls] = { classe: cls, section: sectionPourEleve(e), effectif: 0, moyennes: [], notes: [] };
     }
     moyennesParClasse[cls].effectif++;
     const notesEleve = notesParEleve[e._id] || [];
+    moyennesParClasse[cls].notes.push(...notesEleve);
     if (notesEleve.length > 0) {
       const moy = notesEleve.reduce((s, v) => s + v, 0) / notesEleve.length;
       moyennesParClasse[cls].moyennes.push(moy);
@@ -174,6 +179,13 @@ export function computePedagogie(elevesActifs, notes) {
     .map((g) => {
       const moys = g.moyennes;
       const max = noteMaxPourClasse(g.classe);
+      if (notationParAppreciations(schoolInfo, getSectionForClasse(g.classe))) {
+        const acquis = g.notes.filter((n) => niveauAcquisition(n, max).id === "acquis").length;
+        return {
+          classe: g.classe, section: g.section, effectif: g.effectif, nbAvecNotes: moys.length, max,
+          moyClasse: null, tauxReussite: null, tauxAcquis: g.notes.length ? Math.round((acquis / g.notes.length) * 100) : null,
+        };
+      }
       const seuil = max / 2; // 5/10 (maternelle, primaire), 10/20 sinon
       const moyClasse = moys.length > 0 ? moys.reduce((s, v) => s + v, 0) / moys.length : null;
       const reussite = moys.filter((m) => m >= seuil).length;

@@ -4,6 +4,7 @@
 // Chaque builder transforme une tranche du modèle en bloc HTML. Aucun
 // calcul métier : tout est déjà agrégé par computeRapportAnnuel.
 import { fmt } from "../../constants.js";
+import { tr } from "../print-helpers.js";
 
 const fmtMoney = (n) => fmt(Math.round(Number(n) || 0));
 const barreLargeur = (value, max) => Math.max(0, Math.min(100, max > 0 ? Math.round((value / max) * 100) : 0));
@@ -74,7 +75,7 @@ export const buildPedagogie = ({ lignesPedagogie }) => `
             <td>${p.section}</td>
             <td class="num">${p.effectif}</td>
             <td class="num">${p.nbAvecNotes}</td>
-            <td class="num" style="font-weight:800;color:${p.moyClasse == null ? "#94a3b8" : p.moyClasse >= (p.max / 2) ? "#059669" : "#dc2626"}">${p.moyClasse == null ? "—" : `${p.moyClasse.toFixed(2)} / ${p.max}`}</td>
+            <td class="num" style="font-weight:800;color:${p.moyClasse == null ? "#94a3b8" : p.moyClasse >= (p.max / 2) ? "#059669" : "#dc2626"}">${p.tauxAcquis != null ? `${tr("preschoolGrading.stats.acquired")} : ${p.tauxAcquis}%` : p.moyClasse == null ? "—" : `${p.moyClasse.toFixed(2)} / ${p.max}`}</td>
             <td class="num" style="font-weight:700;color:${p.tauxReussite == null ? "#94a3b8" : p.tauxReussite >= 60 ? "#059669" : p.tauxReussite >= 40 ? "#d97706" : "#dc2626"}">${p.tauxReussite == null ? "—" : `${p.tauxReussite}%`}</td>
           </tr>`).join("")}
         </tbody>

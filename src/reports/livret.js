@@ -3,7 +3,11 @@
 // ══════════════════════════════════════════════════════════════
 // Document multi-pages : couverture + 1 page par année scolaire.
 
+import { getBaremeForSection } from "../constants.js";
+import { libelleNiveau, libelleNiveauCourt } from "../i18n/libelles.js";
+import { NIVEAUX_ACQUISITION, niveauAcquisition, niveauAnnuelLivret, notationParAppreciations } from "../notation-prescolaire.js";
 import { getPeriodesForSection } from "../period-utils.js";
+import { schoolInfoPourAnnee } from "../reglages-annee.js";
 import { resolveLegalFields } from "../legal-utils.js";
 import {
   MINISTERE_DEFAUT,
@@ -40,8 +44,17 @@ export const imprimerLivret = (livret, schoolInfo={}) => {
     if (s === "lycee") return tr("reports.livret.sectionLycee");
     return tr("reports.livret.sectionCollege");
   };
+  const maxNote = getBaremeForSection(livret.section);
   const pagesAnnees = annees.map((an, idx) => {
-    const notesRows = (an.notes||[]).map(n=>`
+    // Maternelle par appréciations cette année-là : les niveaux, sans
+    // coefficient ni rang.
+    const parAppreciations = notationParAppreciations(schoolInfoPourAnnee(schoolInfo, an.anneeScolaire), livret.section);
+    const notesRows = (an.notes||[]).map(n=>parAppreciations?`
+      <tr>
+        <td>${n.matiere||""}</td>
+        ${periodes.map(p=>`<td style="text-align:center">${libelleNiveauCourt(niveauAcquisition(n[p],maxNote))}</td>`).join("")}
+        <td style="text-align:center;font-weight:700">${libelleNiveau(niveauAnnuelLivret(n,periodes,maxNote))}</td>
+      </tr>`:`
       <tr>
         <td>${n.matiere||""}</td>
         <td style="text-align:center">${n.coef||1}</td>
@@ -59,15 +72,16 @@ export const imprimerLivret = (livret, schoolInfo={}) => {
         <span><b>${tr("reports.livret.classLabel")}</b> ${an.classe||"—"}</span>
         <span><b>${tr("reports.livret.headTeacherLabel")}</b> ${an.enseignantPrincipal||"—"}</span>
         <span><b>${tr("reports.livret.enrollmentLabel")}</b> ${an.effectifClasse||"—"}</span>
-        <span><b>${tr("reports.livret.rankLabel")}</b> ${an.rang||"—"}</span>
+        ${parAppreciations?"":`<span><b>${tr("reports.livret.rankLabel")}</b> ${an.rang||"—"}</span>`}
       </div>
       <table class="notes-tbl">
         <thead><tr style="background:${c1};color:#fff">
           <th style="text-align:start">${tr("reports.livret.subjectHeader")}</th>
-          <th>${tr("reports.livret.coefHeader")}</th>${periodes.map(p=>`<th>${p}</th>`).join("")}<th>${tr("reports.livret.annualHeader")}</th>
+          ${parAppreciations?"":`<th>${tr("reports.livret.coefHeader")}</th>`}${periodes.map(p=>`<th>${p}</th>`).join("")}<th>${tr("reports.livret.annualHeader")}</th>
         </tr></thead>
         <tbody>${notesRows}</tbody>
       </table>
+      ${parAppreciations?`<p style="font-size:9.5px;color:#374151;margin:-4px 0 10px">${NIVEAUX_ACQUISITION.map(n=>`${libelleNiveauCourt(n)} : ${libelleNiveau(n)}`).join(" · ")}</p>`:""}
       <div class="abs-row">
         <span>${tr("reports.livret.absencesJustified")} <b>${an.absences?.justifiees||0}</b></span>
         <span>${tr("reports.livret.absencesUnjustified")} <b>${an.absences?.nonJustifiees||0}</b></span>

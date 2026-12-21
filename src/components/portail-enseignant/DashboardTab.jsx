@@ -3,10 +3,11 @@ import { C, JOURS_SEMAINE } from "../../constants";
 import { normaliserCreneau, jourCourant, creneauxDuJour, horaire } from "../../edt-portail";
 import { getEvaluationLabel } from "../../evaluation-forms";
 import { Badge, Card, Stat, TD, THead, TR } from "../ui";
+import { BadgeNiveau } from "../notation/NiveauAcquisition";
 
 export function DashboardTab({
   c1, nomEns, matiere, schoolInfo, utilisateur, t,
-  mesClasses, eleves, mesNotes, maxNote = 20, emplois, mesEvenements, onVoirEdt,
+  mesClasses, eleves, mesNotes, maxNote = 20, parAppreciations = false, emplois, mesEvenements, onVoirEdt,
 }) {
   return (
     <>
@@ -30,7 +31,7 @@ export function DashboardTab({
           </div>
           <div style={{ overflowX: "auto" }}>
             <div className="lc-sticky-wrap"><table className="lc-sticky-table" data-fix-left="1">
-              <THead cols={[t("teacher.cols.student"), t("teacher.cols.subject"), t("teacher.cols.type"), t("teacher.cols.period"), t("teacher.cols.grade")]} />
+              <THead cols={[t("teacher.cols.student"), t("teacher.cols.subject"), t("teacher.cols.type"), t("teacher.cols.period"), parAppreciations ? t("preschoolGrading.column") : t("teacher.cols.grade")]} />
               <tbody>
                 {mesNotes.slice(0, 10).map((note) => (
                   <TR key={note._id}>
@@ -38,7 +39,8 @@ export function DashboardTab({
                     <TD>{note.matiere}</TD>
                     <TD><Badge color="blue">{getEvaluationLabel(note.type, schoolInfo, { section: utilisateur.section || "secondaire" })}</Badge></TD>
                     <TD>{note.periode}</TD>
-                    <TD center><strong style={{ color: Number(note.note) >= maxNote / 2 ? C.greenDk : "#b91c1c" }}>{note.note}/{maxNote}</strong></TD>
+                    <TD center>{parAppreciations ? <BadgeNiveau valeur={note.note} maxNote={maxNote} />
+                      : <strong style={{ color: Number(note.note) >= maxNote / 2 ? C.greenDk : "#b91c1c" }}>{note.note}/{maxNote}</strong>}</TD>
                   </TR>
                 ))}
               </tbody>

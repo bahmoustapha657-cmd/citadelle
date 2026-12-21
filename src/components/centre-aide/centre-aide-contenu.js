@@ -89,7 +89,7 @@ export const ARTICLES = [
       "Module Primaire/Secondaire → onglet Bulletins.",
       "Choisissez la période et la classe, puis « Imprimer » (un élève) ou « Tous les bulletins ».",
       "Le bulletin porte un QR code de vérification en haut.",
-      "Astuce : choisissez le modèle de bulletin dans Paramètres → Évaluations (classique, compact, moderne).",
+      "Astuce : choisissez le modèle de bulletin dans Paramètres → Évaluations (classique, compact, moderne). Pour la maternelle, vous y choisissez aussi des notes sur 10 ou des appréciations (Acquis, En cours d'acquisition, À renforcer) : le bulletin suit ce choix.",
     ],
   },
   {

@@ -2,6 +2,7 @@ import { useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SchoolContext } from "../../contexts/SchoolContext";
 import { enrichirNotes } from "../../notes-eleves";
+import { notationParAppreciations } from "../../notation-prescolaire";
 import { NotesToolbar } from "./notes-tab/NotesToolbar";
 import { NotesGrille } from "./notes-tab/NotesGrille";
 import { NotesListe } from "./notes-tab/NotesListe";
@@ -65,6 +66,8 @@ export function NotesTab({
   // Nom de l'élève lu sur sa fiche : la table notes n'a que eleve_id. La
   // liste `eleves` du module garde les élèves partis, leurs notes aussi.
   const notesNommees = useMemo(() => enrichirNotes(notes, eleves), [notes, eleves]);
+  // Maternelle notée par appréciations : listes de choix au lieu de chiffres.
+  const parAppreciations = notationParAppreciations(schoolInfo, section);
 
   return (
     <div>
@@ -80,6 +83,7 @@ export function NotesTab({
         section={section} maxNote={maxNote} schoolInfo={schoolInfo}
         eleves={eleves} matieres={matieres} noteForms={noteForms} periodes={periodes} moisAnnee={moisAnnee}
         canCreate={canCreate} setForm={setForm} setModal={setModal} defaultNoteType={defaultNoteType}
+        parAppreciations={parAppreciations}
       />
 
       {notesVue === "grille" && (
@@ -105,6 +109,7 @@ export function NotesTab({
           grilleMatiere={grilleMatiere} setGrilleMatiere={setGrilleMatiere}
           grilleEleve={grilleEleve} setGrilleEleve={setGrilleEleve}
           triEleves={schoolInfo?.triEleves}
+          parAppreciations={parAppreciations}
         />
       )}
 
@@ -118,6 +123,7 @@ export function NotesTab({
           section={section}
           canEdit={canEdit}
           supN={supN}
+          parAppreciations={parAppreciations}
         />
       )}
 
@@ -136,6 +142,7 @@ export function NotesTab({
           ajN={ajN}
           annee={annee}
           toast={toast}
+          parAppreciations={parAppreciations}
         />
       )}
 
@@ -154,6 +161,7 @@ export function NotesTab({
           annee={annee}
           ajN={ajN}
           toast={toast}
+          parAppreciations={parAppreciations}
         />
       )}
     </div>

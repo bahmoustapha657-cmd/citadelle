@@ -14,6 +14,8 @@
 // gabarits ne font que la mise en page.
 
 import { estSorti, getAnnee } from "../constants.js";
+import { notationParAppreciations } from "../notation-prescolaire.js";
+import { schoolInfoPourAnnee } from "../reglages-annee.js";
 import { tr } from "./print-helpers.js";
 import { signatairesDocument } from "./signatures.js";
 import { qrPayload, qrSecuriseImgHtml } from "./qr.js";
@@ -87,10 +89,13 @@ export const imprimerAttestation = async (eleve, niveau, annee, schoolInfo = {},
 
   // Résultats de CETTE année-là (moyenne de chaque période + annuelle) ;
   // `resultats.annee` dit toujours à quelle année les chiffres se rapportent.
-  const resultats = getResultatsAttestation({
+  const calcules = getResultatsAttestation({
     eleve, matieres, matieresForClasse, periodes, niveau, annee: anneeScolaire, anneeEnCours: anneeAttestee,
     derniere, notes, notesPrecedentes, eleves, evaluationDe,
   });
+  // Maternelle notée par appréciations cette année-là : la pièce atteste la
+  // scolarité, sans moyenne.
+  const resultats = calcules && notationParAppreciations(schoolInfoPourAnnee(schoolInfo, calcules.annee), niveau) ? null : calcules;
   const moyenneTexte = formatMoyenneAnnuelle(resultats?.annuelle ?? null, maxNote);
   // Ce que le document CERTIFIE exactement.
   //

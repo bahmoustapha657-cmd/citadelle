@@ -6,6 +6,7 @@ import { JOURS_SEMAINE, getSectionsActives } from "../../../constants";
 import { uploadImage } from "../../../storageUtils";
 import { majReglagesCompta, sauverParametresEcole } from "../../../backend/data-supabase";
 import { statutNormalise } from "../../../ecole-publique";
+import { lireNotationPrescolaire } from "../../../notation-prescolaire";
 import { normaliserTelephoneComptable, telephoneComptableValide } from "./telephone-comptable";
 
 const normaliserMonnaie = (m) => (m || "GNF").trim().toUpperCase();
@@ -83,6 +84,7 @@ export async function sauvegarderParametres({ schoolId, form, accueil, evaluatio
     // Vide ou invalide : toutes, préscolaire compris.
     sectionsActives: getSectionsActives(form),
     modeleBulletin: form.modeleBulletin || "classique",
+    notationPrescolaire: lireNotationPrescolaire(form),
     signatureUrl: signatureUrl || null,
     periodicite: form.periodicite || "trimestre",
     periodicitePrimaire: form.periodicitePrimaire || "trimestre",
