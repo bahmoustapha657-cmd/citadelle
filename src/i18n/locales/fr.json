@@ -1498,6 +1498,11 @@
     },
     "bilanC": {
       "balanceTitle": "Solde réel de l'année {{year}}",
+      "staleTitle": "Chiffres de cet appareil, pas à jour depuis {{moment}}",
+      "stalePending": "Des saisies de cet appareil attendent d'être envoyées. Tant qu'elles ne sont pas parties, il ne reçoit rien de ce qui change ailleurs (autres postes, corrections faites par EduGest).",
+      "staleOffline": "Cet appareil est hors ligne : il ne reçoit rien de ce qui change ailleurs (autres postes, corrections faites par EduGest).",
+      "staleStalled": "La synchronisation est interrompue : cet appareil ne reçoit rien de ce qui change ailleurs (autres postes, corrections faites par EduGest).",
+      "staleWhat": "Le solde peut donc changer à la prochaine synchronisation sans que rien n'ait été encaissé. Laissez EduGest ouvert avec Internet : les chiffres se mettront à jour.",
       "equation": "<g>{{in}}</g> entrés − <r>{{out}}</r> sortis = <b>{{result}}</b>",
       "surplus": "excédent",
       "deficit": "déficit",

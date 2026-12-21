@@ -28,10 +28,11 @@ import i18n from "../i18n";
 //   • premiereSynchro : null, ou { fraction (0 → 1), essentielPret } tant que
 //     le miroir de cet appareil n'a jamais été complet — première connexion
 //     d'un compte sur l'appareil. L'écran dit ce qui manque encore.
-//   • etatSynchro : null, ou { type, fraiche, coupeDepuis } (etat-synchro.js) —
-//     jusqu'à quand les données de l'appareil sont sûres, et synchro coupée
-//     alors que le réseau est là (« panne », ou « secours » quand les données
-//     arrivent quand même du serveur).
+//   • etatSynchro : null, ou { type, fraiche, coupeDepuis, retenueDepuis }
+//     (etat-synchro.js) — jusqu'à quand les données de l'appareil sont sûres,
+//     synchro coupée alors que le réseau est là (« panne », ou « secours »
+//     quand les données arrivent quand même du serveur), et saisies en attente
+//     d'envoi, qui empêchent de recevoir la suite.
 // C'est aussi ici que le mode secours démarre et s'arrête (mode-secours.js).
 // L'appareil signale aussi son état à la Direction (synchro-appareils.js),
 // par l'API et sans PowerSync : au plus toutes les 15 minutes quand il a du
@@ -56,6 +57,10 @@ export function usePowerSyncStatus() {
       if (!actif) return;
       // Base du compte connecté : une par compte, rebranchée au changement.
       let ps = null;
+      // Saisies de sa file d'envoi à la dernière lecture (null : pas encore
+      // lue). Les photos et les saisies de côté n'y sont pas : elles
+      // n'empêchent pas de recevoir les données du serveur.
+      let fileEnvoi = null;
       // Fraîcheur des données et coupure en cours (etat-synchro.js), propres
       // au compte dont la base est ouverte.
       let suivi = { uid: null, fraiche: null, coupeDepuis: null, memorisee: null };
@@ -103,7 +108,7 @@ export function usePowerSyncStatus() {
         const maintenant = Date.now();
         const enLigne = navigator.onLine !== false;
         const ouverte = synchroOuverte();
-        const suite = avancerSuivi(suivi, { statut, enLigne, ouverte, tourA: lireSecours().tourA, maintenant });
+        const suite = avancerSuivi(suivi, { statut, enLigne, ouverte, tourA: lireSecours().tourA, enAttente: fileEnvoi, maintenant });
         const memorisee = memoriserFraicheur(uid, suite.fraiche, suivi.memorisee);
         suivi = { ...suite, uid, memorisee };
         suivreSecours(uid, { statut, enLigne, ouverte, maintenant });
@@ -155,8 +160,9 @@ export function usePowerSyncStatus() {
 
       const rafraichir = async () => {
         if (!actif || !ps) return;
-        const statut = ps.currentStatus;
-        const etat = suivreFraicheur(statut);
+        const base = ps;
+        const statut = base.currentStatus;
+        let etat = suivreFraicheur(statut);
         // hasSynced vaut undefined tant que la base locale s'ouvre : on
         // n'affiche rien plutôt qu'une fausse alerte. En secours, les listes se
         // remplissent autrement : le pourcentage ne bougerait plus.
@@ -172,7 +178,14 @@ export function usePowerSyncStatus() {
           setPremiereSynchro(null);
         }
         try {
-          const stats = await ps.getUploadQueueStats();
+          const stats = await base.getUploadQueueStats();
+          // Autre compte ouvert entre-temps : ce compte-ci n'est plus le sien.
+          if (!actif || ps !== base) return;
+          // La fraîcheur dépend de la file d'envoi : recalculée quand elle change.
+          if (fileEnvoi !== (stats?.count || 0)) {
+            fileEnvoi = stats?.count || 0;
+            etat = suivreFraicheur(base.currentStatus);
+          }
           // + photos d'élèves prises hors ligne, pas encore envoyées.
           const photos = await compterPhotosEnAttente();
           // + saisies que ce compte avait laissées avant qu'un autre ne se
@@ -191,6 +204,7 @@ export function usePowerSyncStatus() {
 
       arreterBase = surBaseLocale((base) => {
         ps = base;
+        fileEnvoi = null;
         const unsub = base.registerListener?.({ statusChanged: rafraichir });
         rafraichir();
         return unsub;

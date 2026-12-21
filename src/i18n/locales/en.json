@@ -1498,6 +1498,11 @@
     },
     "bilanC": {
       "balanceTitle": "Actual balance for the year {{year}}",
+      "staleTitle": "Figures from this device, last updated {{moment}}",
+      "stalePending": "Entries made on this device are waiting to be sent. Until they are, it receives nothing that changes elsewhere (other devices, corrections made by EduGest).",
+      "staleOffline": "This device is offline: it receives nothing that changes elsewhere (other devices, corrections made by EduGest).",
+      "staleStalled": "Sync is interrupted: this device receives nothing that changes elsewhere (other devices, corrections made by EduGest).",
+      "staleWhat": "The balance may therefore change at the next sync without anything having been collected. Keep EduGest open with Internet: the figures will update.",
       "equation": "<g>{{in}}</g> in − <r>{{out}}</r> out = <b>{{result}}</b>",
       "surplus": "surplus",
       "deficit": "deficit",
