@@ -7,6 +7,8 @@
 // autres postes, une liste d'élèves d'avant-hier. Ce module dit :
 //   • jusqu'à quand les données de l'appareil sont sûres (« fraîches ») ;
 //   • quand la synchro est coupée alors que le réseau est là (« panne ») ;
+//   • quand les données ne sont plus reçues parce que des saisies attendent
+//     leur envoi (« retenue ») ;
 //   • quand le navigateur manque des fonctions dont la synchro a besoin.
 // Sans dépendance (ni React, ni @powersync/web) : testé sous Node,
 // tests/etat-synchro.test.js. Branché dans hooks/use-powersync-status.js.
@@ -34,23 +36,32 @@ export const estAJour = (statut) => !!statut?.connected
   && !statut?.dataFlowStatus?.downloading;
 
 // Fait avancer le suivi à chaque lecture du statut PowerSync.
-// `suivi` : { fraiche, coupeDepuis } — fraiche = dernier instant (ms) où les
-// données étaient à jour ; coupeDepuis = début de la coupure en cours alors
-// que le réseau est là (null sinon).
+// `suivi` : { fraiche, coupeDepuis, retenueDepuis } — fraiche = dernier instant
+// (ms) où les données étaient à jour ; coupeDepuis = début de la coupure en
+// cours alors que le réseau est là (null sinon) ; retenueDepuis = depuis quand
+// des saisies attendent leur envoi (absent sinon).
+// `enAttente` : saisies de la file d'envoi PowerSync, null si pas encore lue.
+// PowerSync n'applique RIEN de ce qui vient du serveur tant qu'elle n'est pas
+// vide : même flux ouvert, l'appareil n'est alors pas à jour. Cas réel : un
+// solde a « gonflé » d'un coup le jour où les saisies d'un comptable, bloquées
+// depuis trois jours, sont enfin parties.
 // `ouverte` : une synchro est ouverte pour un compte (jamais pour un parent).
 // `tourA` : dernier passage complet du mode secours (mode-secours.js).
-export function avancerSuivi(suivi = {}, { statut, enLigne, ouverte, tourA = null, maintenant = Date.now() } = {}) {
+export function avancerSuivi(suivi = {}, { statut, enLigne, ouverte, tourA = null, enAttente = 0, maintenant = Date.now() } = {}) {
   // `lastSyncedAt` (gardé par PowerSync dans la base locale) peut être plus
   // récent que notre mémo : le plus récent fait foi.
   const fraiche = Math.max(suivi.fraiche || 0, horodatage(statut?.lastSyncedAt) || 0, tourA || 0) || null;
   if (!ouverte) return { fraiche, coupeDepuis: null };
+  const retenue = enAttente > 0 ? { retenueDepuis: suivi.retenueDepuis ?? maintenant } : {};
   // Flux ouvert : pas de panne, même pendant un long rattrapage après
   // plusieurs jours hors ligne ; les données ne sont fraîches qu'une fois
   // le rattrapage fini.
-  if (statut?.connected) return { fraiche: estAJour(statut) ? maintenant : fraiche, coupeDepuis: null };
+  if (statut?.connected) {
+    return { fraiche: estAJour(statut) && enAttente === 0 ? maintenant : fraiche, coupeDepuis: null, ...retenue };
+  }
   // Pas de réseau : coupure attendue, signalée par l'en-tête « Hors ligne ».
-  if (!enLigne) return { fraiche, coupeDepuis: null };
-  return { fraiche, coupeDepuis: suivi.coupeDepuis ?? maintenant };
+  if (!enLigne) return { fraiche, coupeDepuis: null, ...retenue };
+  return { fraiche, coupeDepuis: suivi.coupeDepuis ?? maintenant, ...retenue };
 }
 
 // Ce que l'écran doit montrer.
@@ -60,6 +71,7 @@ export function avancerSuivi(suivi = {}, { statut, enLigne, ouverte, tourA = nul
 //               serveur (mode-secours.js) — bandeau discret ;
 //   panne     : réseau présent, synchro coupée depuis DELAI_PANNE_MS — bandeau ;
 //   ok        : rien à signaler.
+// `retenueDepuis` accompagne l'état tant que des saisies attendent leur envoi.
 // `secours` : état du mode secours { actif, reussiA }. Il ne compte que si une
 // lecture du serveur a réussi récemment : sinon, c'est bien une panne.
 export const SECOURS_VALIDE_MS = 10 * 60_000;
@@ -69,14 +81,15 @@ export function etatSynchro({
 } = {}) {
   const fraiche = suivi.fraiche || null;
   if (!ouverte) return { type: "inactive", fraiche };
-  if (!enLigne) return { type: "hors_ligne", fraiche };
+  const retenue = suivi.retenueDepuis ? { retenueDepuis: suivi.retenueDepuis } : {};
+  if (!enLigne) return { type: "hors_ligne", fraiche, ...retenue };
   if (secours?.actif && secours.reussiA && maintenant - secours.reussiA < SECOURS_VALIDE_MS) {
-    return { type: "secours", fraiche };
+    return { type: "secours", fraiche, ...retenue };
   }
   if (suivi.coupeDepuis != null && maintenant - suivi.coupeDepuis >= delaiPanne) {
-    return { type: "panne", fraiche, coupeDepuis: suivi.coupeDepuis };
+    return { type: "panne", fraiche, coupeDepuis: suivi.coupeDepuis, ...retenue };
   }
-  return { type: "ok", fraiche };
+  return { type: "ok", fraiche, ...retenue };
 }
 
 // Hors ligne avec des données plus vieilles que ça : un bandeau le rappelle
@@ -87,8 +100,30 @@ export const ANCIENNETE_SIGNALEE_MS = 60 * 60_000;
 export const horsLigneAncien = (etat, maintenant = Date.now(), seuil = ANCIENNETE_SIGNALEE_MS) =>
   etat?.type === "hors_ligne" && !!etat.fraiche && maintenant - etat.fraiche >= seuil;
 
+// ── Chiffres qui peuvent bouger ──────────────────────────────────────────────
+// Un solde calculé sur un appareil qui ne reçoit plus rien changera d'un coup à
+// la prochaine synchro, sans que personne n'ait rien encaissé : le Bilan le dit
+// d'avance (AvisAppareilPasAJour.jsx). En deçà de ce délai, rien à dire : un
+// envoi ordinaire prend quelques secondes, une coupure de réseau quelques minutes.
+export const ANCIENNETE_CHIFFRES_MS = 10 * 60_000;
+// À l'ouverture, des saisies gardées la veille partent en quelques secondes :
+// on n'avertit que si elles restent.
+export const DELAI_RETENUE_MS = 30_000;
+
+// null, ou { depuis, cause } — cause : « saisies » (elles attendent leur envoi),
+// « hors_ligne » ou « panne ». En secours, les données arrivent du serveur sans
+// attendre la file d'envoi : rien à signaler.
+export function chiffresPasAJour(etat, maintenant = Date.now()) {
+  if (!etat?.fraiche || maintenant - etat.fraiche < ANCIENNETE_CHIFFRES_MS) return null;
+  const coupe = etat.type === "hors_ligne" || etat.type === "panne";
+  const bloque = etat.type === "ok" && !!etat.retenueDepuis && maintenant - etat.retenueDepuis >= DELAI_RETENUE_MS;
+  if (!coupe && !bloque) return null;
+  return { depuis: etat.fraiche, cause: etat.retenueDepuis ? "saisies" : etat.type };
+}
+
 export const memesEtats = (a, b) => a === b || (!!a && !!b
-  && a.type === b.type && a.fraiche === b.fraiche && a.coupeDepuis === b.coupeDepuis);
+  && a.type === b.type && a.fraiche === b.fraiche && a.coupeDepuis === b.coupeDepuis
+  && a.retenueDepuis === b.retenueDepuis);
 
 // ── Mémo de la fraîcheur (un par compte : une base locale par compte) ────────
 export function lireFraicheur(uid, stockage = globalThis.localStorage) {

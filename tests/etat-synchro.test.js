@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  ANCIENNETE_SIGNALEE_MS, DELAI_PANNE_MS, INTERVALLE_MEMO_MS,
-  avancerSuivi, estAJour, etatSynchro, horsLigneAncien, lireFraicheur, memesEtats,
+  ANCIENNETE_CHIFFRES_MS, ANCIENNETE_SIGNALEE_MS, DELAI_PANNE_MS, DELAI_RETENUE_MS, INTERVALLE_MEMO_MS,
+  avancerSuivi, chiffresPasAJour, estAJour, etatSynchro, horsLigneAncien, lireFraicheur, memesEtats,
   memoriserFraicheur, momentLisible, navigateurTropAncien,
 } from "../src/etat-synchro.js";
 
@@ -78,7 +78,60 @@ test("bandeau hors ligne seulement quand les données ont plus d'une heure", () 
   assert.equal(horsLigneAncien({ type: "panne", fraiche: T0 }, T0 + 9e9), false);
 });
 
+test("saisies en attente d'envoi : flux ouvert, mais les données ne sont plus fraîches", () => {
+  // PowerSync n'applique rien de ce qui vient du serveur avant qu'elles partent.
+  const p = { statut: aJour, enLigne: true, ouverte: true };
+  let suivi = avancerSuivi({ fraiche: T0 - 5000 }, { ...p, enAttente: 3, maintenant: T0 });
+  assert.deepEqual(suivi, { fraiche: T0 - 5000, coupeDepuis: null, retenueDepuis: T0 });
+  // Datée de sa première observation, même si le nombre de saisies change.
+  suivi = avancerSuivi(suivi, { ...p, enAttente: 7, maintenant: T0 + 60_000 });
+  assert.deepEqual(suivi, { fraiche: T0 - 5000, coupeDepuis: null, retenueDepuis: T0 });
+  // Tout est parti : les données redeviennent fraîches.
+  suivi = avancerSuivi(suivi, { ...p, enAttente: 0, maintenant: T0 + 120_000 });
+  assert.deepEqual(suivi, { fraiche: T0 + 120_000, coupeDepuis: null });
+});
+
+test("file d'envoi pas encore lue : on n'affirme pas que les données sont fraîches", () => {
+  const suivi = avancerSuivi({ fraiche: T0 - 5000 }, { statut: aJour, enLigne: true, ouverte: true, enAttente: null, maintenant: T0 });
+  assert.deepEqual(suivi, { fraiche: T0 - 5000, coupeDepuis: null });
+});
+
+test("Bilan : le solde peut bouger quand l'appareil ne reçoit plus rien depuis 10 minutes", () => {
+  const vieux = T0 - ANCIENNETE_CHIFFRES_MS;
+  const avis = (etat) => chiffresPasAJour(etat, T0);
+  assert.deepEqual(avis({ type: "hors_ligne", fraiche: vieux }), { depuis: vieux, cause: "hors_ligne" });
+  assert.deepEqual(avis({ type: "panne", fraiche: vieux }), { depuis: vieux, cause: "panne" });
+  // Hors ligne avec des saisies : c'est leur envoi qui débloquera la suite.
+  assert.deepEqual(avis({ type: "hors_ligne", fraiche: vieux, retenueDepuis: T0 }), { depuis: vieux, cause: "saisies" });
+  // En ligne sans panne visible : le cas qu'aucun bandeau ne signalait.
+  assert.deepEqual(avis({ type: "ok", fraiche: vieux, retenueDepuis: T0 - DELAI_RETENUE_MS }), { depuis: vieux, cause: "saisies" });
+});
+
+test("Bilan : rien à dire pour un envoi ordinaire, une coupure courte ou le mode secours", () => {
+  const vieux = T0 - ANCIENNETE_CHIFFRES_MS;
+  const avis = (etat) => chiffresPasAJour(etat, T0);
+  assert.equal(avis(null), null);
+  assert.equal(avis({ type: "ok", fraiche: vieux }), null); // rattrapage en cours
+  assert.equal(avis({ type: "ok", fraiche: vieux, retenueDepuis: T0 - DELAI_RETENUE_MS + 1 }), null);
+  assert.equal(avis({ type: "hors_ligne", fraiche: vieux + 1 }), null);
+  assert.equal(avis({ type: "hors_ligne", fraiche: null }), null); // date inconnue
+  assert.equal(avis({ type: "secours", fraiche: vieux, retenueDepuis: T0 - 9e6 }), null);
+  assert.equal(avis({ type: "inactive", fraiche: vieux }), null);
+});
+
+test("trois jours de saisies bloquées en ligne : l'état reste « ok », le Bilan prévient", () => {
+  const JOUR = 86_400_000;
+  let suivi = { fraiche: T0 };
+  for (let t = T0; t <= T0 + 3 * JOUR; t += 6 * 3_600_000) {
+    suivi = avancerSuivi(suivi, { statut: aJour, enLigne: true, ouverte: true, enAttente: 12, maintenant: t });
+  }
+  const etat = etatSynchro({ suivi, enLigne: true, ouverte: true, maintenant: T0 + 3 * JOUR });
+  assert.equal(etat.type, "ok");
+  assert.deepEqual(chiffresPasAJour(etat, T0 + 3 * JOUR), { depuis: T0, cause: "saisies" });
+});
+
 test("memesEtats évite un rendu quand rien n'a changé", () => {
+  assert.equal(memesEtats({ type: "ok", fraiche: 1 }, { type: "ok", fraiche: 1, retenueDepuis: 1 }), false);
   assert.equal(memesEtats({ type: "ok", fraiche: 1 }, { type: "ok", fraiche: 1 }), true);
   assert.equal(memesEtats({ type: "ok", fraiche: 1 }, { type: "ok", fraiche: 2 }), false);
   assert.equal(memesEtats(null, { type: "ok" }), false);

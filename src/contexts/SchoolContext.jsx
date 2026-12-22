@@ -56,5 +56,7 @@ export const SchoolContext = createContext({
   // Son compte (comptes.id) : distingue deux comptes au même nom affiché
   // (auteur d'une fiche élève, cf. inscription-auteur.js).
   compteId: null,
+  // Jusqu'à quand les données de cet appareil sont sûres (etat-synchro.js).
+  etatSynchro: null,
   envoyerPush: () => {},
 });
