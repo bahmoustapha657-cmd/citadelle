@@ -4139,11 +4139,11 @@
     }
   },
   "rangementNotes": {
-    "titreEnregistrement": "🗓️ New period system: sort the grades already entered",
-    "titreVerification": "🗓️ {{annee}} grades to sort",
+    "titreEnregistrement": "🗓️ New period system: sort the grades and appreciations already entered",
+    "titreVerification": "🗓️ {{annee}} grades and appreciations to sort",
     "changement": "{{groupe}}: {{avant}} → {{apres}}",
     "fleche": "→",
-    "intro": "{{annee}} grades entered in a period the school no longer uses: {{nombre}}. Here is where they go:",
+    "intro": "{{annee}} grades and appreciations entered in a period the school no longer uses. Here is where they go:",
     "quantite": "{{nombre}} grade(s)",
     "question": "{{periode}} · {{quantite}}: which period should they go into?",
     "repondre": "Answer each question marked ❓ to continue.",
@@ -4154,14 +4154,14 @@
     "confirmerEnregistrement": "Save and sort the grades",
     "confirmerVerification": "Sort the grades",
     "enCours": "Sorting…",
-    "avisChangement": "When you save, the grades already entered this year will be moved into the new periods. You will only be asked about a period that spans two new ones (for example term 2 when switching to semesters). Past years keep their period system.",
+    "avisChangement": "When you save, the grades and appreciations already entered this year will be moved into the new periods. You will only be asked about a period that spans two new ones (for example term 2 when switching to semesters). Past years keep their period system.",
     "verifier": "🔎 Check this year's grades",
     "verificationEnCours": "Checking…",
-    "verifierAide": "Finds this year's grades entered under another period system and moves them into the current periods.",
-    "toutEnOrdre": "All {{annee}} grades are in one of the school's periods: nothing to sort.",
-    "fait": "Grades sorted: {{nombre}}.",
-    "nonTraitees": "Grades sorted: {{nombre}}. Left in place: {{reste}} (not enough write rights on their section?).",
-    "incomplet": "Sorting incomplete. Grades sorted: {{nombre}}. Failure: {{erreur}}. Resume with \"Check this year's grades\".",
+    "verifierAide": "Finds this year's grades and appreciations entered under another period system and moves them into the current periods.",
+    "toutEnOrdre": "All {{annee}} grades and appreciations are in one of the school's periods: nothing to sort.",
+    "fait": "Sorting done: {{nombre}} grade(s) and {{appreciations}} appreciation(s).",
+    "nonTraitees": "Sorted: {{nombre}} grade(s) and {{appreciations}} appreciation(s). Left in place: {{reste}} (not enough write rights on their section?).",
+    "incomplet": "Sorting incomplete: {{nombre}} grade(s) and {{appreciations}} appreciation(s) sorted. Failure: {{erreur}}. Resume with \"Check this year's grades\".",
     "echec": "The grades were not sorted: {{message}}. Resume with \"Check this year's grades\".",
     "echecEnregistrement": "Error while saving: {{message}}",
     "echecAnalyse": "Could not check the grades already entered ({{message}}): nothing was saved. Try again.",
@@ -4182,7 +4182,10 @@
       "T3": "Term 3",
       "S1": "Semester 1",
       "S2": "Semester 2"
-    }
+    },
+    "quantiteAppreciations": "{{nombre}} appreciation(s)",
+    "appreciationReunie": "{{periode}}: {{texte}}",
+    "appreciationsReunies": "Appreciations: when several land in the same period for a student, they are combined into one, each text preceded by its period. You can edit it in Report cards."
   },
   "comptesPostes": {
     "onglets": {

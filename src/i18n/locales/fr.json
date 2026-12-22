@@ -4139,11 +4139,11 @@
     }
   },
   "rangementNotes": {
-    "titreEnregistrement": "🗓️ Nouvelle périodicité : ranger les notes déjà saisies",
-    "titreVerification": "🗓️ Notes de {{annee}} à ranger",
+    "titreEnregistrement": "🗓️ Nouvelle périodicité : ranger les notes et appréciations déjà saisies",
+    "titreVerification": "🗓️ Notes et appréciations de {{annee}} à ranger",
     "changement": "{{groupe}} : {{avant}} → {{apres}}",
     "fleche": "→",
-    "intro": "Notes de {{annee}} saisies dans une période que l'école n'utilise plus : {{nombre}}. Voici où elles vont :",
+    "intro": "Notes et appréciations de {{annee}} saisies dans une période que l'école n'utilise plus. Voici où elles vont :",
     "quantite": "{{nombre}} note(s)",
     "question": "{{periode}} · {{quantite}} : dans quelle période les ranger ?",
     "repondre": "Répondez à chaque question marquée ❓ pour continuer.",
@@ -4154,14 +4154,14 @@
     "confirmerEnregistrement": "Enregistrer et ranger les notes",
     "confirmerVerification": "Ranger les notes",
     "enCours": "Rangement en cours…",
-    "avisChangement": "À l'enregistrement, les notes déjà saisies cette année seront rangées dans les nouvelles périodes. Seule une période à cheval (par exemple le 2e trimestre quand on passe au semestre) vous sera demandée. Les années passées gardent leur périodicité.",
+    "avisChangement": "À l'enregistrement, les notes et appréciations déjà saisies cette année seront rangées dans les nouvelles périodes. Seule une période à cheval (par exemple le 2e trimestre quand on passe au semestre) vous sera demandée. Les années passées gardent leur périodicité.",
     "verifier": "🔎 Vérifier les notes de cette année",
     "verificationEnCours": "Vérification…",
-    "verifierAide": "Retrouve les notes de cette année saisies sous une autre périodicité et les range dans les périodes actuelles.",
-    "toutEnOrdre": "Toutes les notes de {{annee}} sont dans une période de l'école : rien à ranger.",
-    "fait": "Notes rangées : {{nombre}}.",
-    "nonTraitees": "Notes rangées : {{nombre}}. Laissées en place : {{reste}} (droits d'écriture insuffisants sur leur section ?).",
-    "incomplet": "Rangement incomplet. Notes rangées : {{nombre}}. Échec : {{erreur}}. Reprenez avec « Vérifier les notes de cette année ».",
+    "verifierAide": "Retrouve les notes et appréciations de cette année saisies sous une autre périodicité et les range dans les périodes actuelles.",
+    "toutEnOrdre": "Toutes les notes et appréciations de {{annee}} sont dans une période de l'école : rien à ranger.",
+    "fait": "Rangement terminé : {{nombre}} note(s) et {{appreciations}} appréciation(s).",
+    "nonTraitees": "Rangées : {{nombre}} note(s) et {{appreciations}} appréciation(s). Laissées en place : {{reste}} (droits d'écriture insuffisants sur leur section ?).",
+    "incomplet": "Rangement incomplet : {{nombre}} note(s) et {{appreciations}} appréciation(s) rangées. Échec : {{erreur}}. Reprenez avec « Vérifier les notes de cette année ».",
     "echec": "Les notes n'ont pas été rangées : {{message}}. Reprenez avec « Vérifier les notes de cette année ».",
     "echecEnregistrement": "Erreur lors de l'enregistrement : {{message}}",
     "echecAnalyse": "Impossible de vérifier les notes déjà saisies ({{message}}) : rien n'a été enregistré. Réessayez.",
@@ -4182,7 +4182,10 @@
       "T3": "3e trimestre",
       "S1": "1er semestre",
       "S2": "2e semestre"
-    }
+    },
+    "quantiteAppreciations": "{{nombre}} appréciation(s)",
+    "appreciationReunie": "{{periode}} : {{texte}}",
+    "appreciationsReunies": "Appréciations : quand plusieurs arrivent dans la même période pour un élève, elles sont réunies en une seule, chaque texte précédé de sa période. Vous pourrez la retoucher dans Bulletins de notes."
   },
   "comptesPostes": {
     "onglets": {
