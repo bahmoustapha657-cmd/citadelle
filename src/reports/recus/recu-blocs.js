@@ -3,7 +3,7 @@ import { fmt, getSectionForClasse, today } from "../../constants.js";
 import { getNationalDeviseHTML } from "../../national-symbols.js";
 import { MINISTERE_DEFAUT, tr } from "../print-helpers.js";
 import { legendeQr } from "../qr.js";
-import { blocsSignatures, cachetOuEspace } from "../signatures.js";
+import { blocsSignatures, cachetOuEspace, imagesSignataire } from "../signatures.js";
 
 const echapper = (v) => String(v ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -108,7 +108,7 @@ export const blocRecu = (titre, ctx) => {
         : ""}</div>
     <div class="sigs">
       <div class="sig">${tr("school.students.parent")}<br/><br/><br/>${tr("reports.signature")}</div>
-      ${blocsSignatures(schoolInfo, "recu", (identite, s) => `<div class="sig">${identite}${cachetOuEspace(s, "<br/><br/><br/>", "16mm")}${tr("reports.signature")}${s.role === "principal" ? ` &amp; ${tr("reports.stamp")}` : ""}</div>`,
+      ${blocsSignatures(schoolInfo, "recu", (identite, s) => `<div class="sig${imagesSignataire(s).length ? " tamponne" : ""}">${identite}${cachetOuEspace(s, "<br/><br/><br/>", "16mm")}${tr("reports.signature")}${s.role === "principal" ? ` &amp; ${tr("reports.stamp")}` : ""}</div>`,
         { section: getSectionForClasse(eleve.classe) })}
     </div>
     </div>

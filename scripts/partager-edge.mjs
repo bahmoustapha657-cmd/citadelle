@@ -38,6 +38,8 @@ export const ENTREES = [
   "src/rappel-reinscriptions.js",
   // Périmètre d'écriture des enseignants (account-manage, action « perimetre »).
   "src/backend/perimetre-enseignant.js",
+  // Chiffres de chaque école pour le tableau de bord de l'État (fonction etat).
+  "src/etat-chiffres.js",
   // QR signés des documents (fonction signer-documents).
   "src/reports/qr-signe.js",
 ];

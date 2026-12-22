@@ -23,13 +23,31 @@ import { TOUS_MOIS_COURTS } from "../../constants";
 import { getPeriodesForSection, getSchoolPeriodiciteForSection } from "../../period-utils";
 
 // Un groupe = un réglage de Paramètres → Périodicité scolaire. `sections` :
-// valeurs de la colonne notes.section ; `collections` : les noms que
-// l'adaptateur (data-supabase.js) résout vers ces sections.
+// valeurs de la colonne section ; `collections` / `collectionsAppreciations` :
+// les noms que l'adaptateur (data-supabase.js) résout vers ces sections, dans
+// les tables notes et appreciations. Les appréciations suivent leurs notes :
+// restées dans une période abandonnée, elles disparaîtraient des bulletins.
 export const GROUPES_PERIODICITE = [
-  { groupe: "prescolaire", label: "Préscolaire", sections: ["prescolaire"], collections: ["notesPrescolaire"] },
-  { groupe: "primaire", label: "Primaire", sections: ["primaire"], collections: ["notesPrimaire"] },
-  { groupe: "secondaire", label: "Secondaire (collège + lycée)", sections: ["college", "lycee"], collections: ["notesCollege", "notesLycee"] },
+  {
+    groupe: "prescolaire", label: "Préscolaire", sections: ["prescolaire"],
+    collections: ["notesPrescolaire"], collectionsAppreciations: ["appreciationsPrescolaire"],
+  },
+  {
+    groupe: "primaire", label: "Primaire", sections: ["primaire"],
+    collections: ["notesPrimaire"], collectionsAppreciations: ["appreciationsPrimaire"],
+  },
+  {
+    groupe: "secondaire", label: "Secondaire (collège + lycée)", sections: ["college", "lycee"],
+    collections: ["notesCollege", "notesLycee"], collectionsAppreciations: ["appreciationsCollege", "appreciationsLycee"],
+  },
 ];
+
+// Section → collection d'appréciations (même ordre que `sections`).
+const COLLECTION_APPRECIATIONS = Object.fromEntries(
+  GROUPES_PERIODICITE.flatMap(({ sections, collectionsAppreciations }) => (
+    sections.map((s, i) => [s, collectionsAppreciations[i]])
+  )),
+);
 
 const GROUPE_PAR_NOM = Object.fromEntries(GROUPES_PERIODICITE.map((g) => [g.groupe, g]));
 const GROUPE_DE_SECTION = Object.fromEntries(
@@ -88,9 +106,34 @@ export function detecterPeriodesOrphelines(notes, periodes) {
   }
   return [...orphelines.values()]
     .map((o) => ({ ...o, annees: [...o.annees].sort() }))
-    .sort((a, b) => rangGroupe(a.groupe) - rangGroupe(b.groupe)
-      || rangPeriode(a.periode) - rangPeriode(b.periode)
-      || String(a.periode).localeCompare(String(b.periode)));
+    .sort(ordreOrphelines);
+}
+
+function ordreOrphelines(a, b) {
+  return rangGroupe(a.groupe) - rangGroupe(b.groupe)
+    || rangPeriode(a.periode) - rangPeriode(b.periode)
+    || String(a.periode).localeCompare(String(b.periode));
+}
+
+// Orphelines des notes + celles des appréciations (même détection, sur la
+// table appreciations) → une entrée par (groupe, période) :
+// { groupe, periode, count (notes), appreciations, annees }. Une période qui
+// n'a plus que des appréciations est à ranger aussi. Seules les appréciations
+// écrites comptent : une appréciation effacée (texte vide) n'a rien à montrer.
+export function reunirOrphelines(orphelinesNotes = [], orphelinesAppreciations = []) {
+  const parCle = new Map();
+  const entree = (o) => parCle.get(cleOrpheline(o))
+    || { groupe: o.groupe, periode: o.periode, count: 0, appreciations: 0, annees: [] };
+  for (const o of orphelinesNotes) {
+    parCle.set(cleOrpheline(o), { ...entree(o), count: o.count, annees: o.annees || [] });
+  }
+  for (const o of orphelinesAppreciations) {
+    const e = entree(o);
+    parCle.set(cleOrpheline(o), {
+      ...e, appreciations: o.count, annees: [...new Set([...e.annees, ...(o.annees || [])])].sort(),
+    });
+  }
+  return [...parCle.values()].sort(ordreOrphelines);
 }
 
 // ── Où va une ancienne période ──────────────────────────────────────────────
@@ -221,4 +264,116 @@ export function bilanMigration(operations, issues) {
     if (resultats.every((r) => r.status === "fulfilled")) bilan.nonTraitees += Math.max(0, op.attendu - faites);
   });
   return bilan;
+}
+
+// ── Appréciations ───────────────────────────────────────────────────────────
+// Elles suivent les mêmes choix que les notes, à une différence près : un
+// élève n'a qu'UNE appréciation par période (la base l'impose : unicité sur
+// élève + période + année). Quand plusieurs arrivent dans la même période — T1
+// et T2 rangés tous deux dans S1, trois mois dans leur trimestre, ou une
+// appréciation déjà écrite à l'arrivée — elles sont réunies en une seule,
+// chaque texte précédé de sa période : rien n'est perdu, et la direction voit
+// d'où vient chaque phrase.
+
+const PONCTUATION_FINALE = /[.!?…؟]$/;
+const texteDe = (a) => String(a?.texte || "").trim();
+
+// Anciennes appréciations `sources` (dans l'ordre de l'année) + celle déjà
+// écrite à l'arrivée (`deja`, facultative, placée après) → un seul texte.
+// `formater(periode, texte)` écrit « 1er trimestre : texte » dans la langue de
+// l'écran. Un texte seul reste tel quel ; une appréciation vide est ignorée.
+//
+// Rangement REPRIS après une coupure : le texte réuni est déjà écrit, mais des
+// lignes en trop sont restées. Une source est reconnue à son passage étiqueté,
+// présent mot pour mot dans l'appréciation d'arrivée, ou parce qu'elle lui est
+// identique (texte seul, donc sans étiquette) : elle n'est pas ajoutée une
+// seconde fois. La comparaison est volontairement stricte : « Bien » trouvé
+// dans « Bien mieux » n'est pas une reprise, et l'écarter perdrait un texte.
+export function texteFusionne(sources, deja = null, formater = (periode, texte) => `${periode} : ${texte}`) {
+  const etiqueter = (a) => {
+    const texte = texteDe(a);
+    return formater(a.periode, PONCTUATION_FINALE.test(texte) ? texte : `${texte}.`);
+  };
+  const arrivee = texteDe(deja);
+  const aAjouter = (sources || []).filter((a) => (
+    texteDe(a) && texteDe(a) !== arrivee && !arrivee.includes(etiqueter(a))
+  ));
+  if (!aAjouter.length) return arrivee;
+  const toutes = arrivee ? [...aAjouter, deja] : aAjouter;
+  return toutes.length === 1 ? texteDe(toutes[0]) : toutes.map(etiqueter).join(" ");
+}
+
+// Un lot de déplacements : les appréciations d'une ancienne période, dans une
+// section.
+export const cleLot = ({ collection, periode }) => `${collection}|${periode}`;
+
+// Choix validés + appréciations de `annee` (toutes périodes et toutes sections,
+// pour voir celles déjà présentes à l'arrivée) → écritures :
+//   deplacements : { collection, periode, cible, annee, attendu, ecrites } —
+//                  UNE écriture en lot par (collection, période), pour les
+//                  élèves sans conflit ;
+//   fusions      : { collection, id, periode, cible, texte, supprimer, lots, ecrites }
+//                  — l'appréciation gardée (celle déjà à l'arrivée, sinon la
+//                  plus récente, rangée dans la section actuelle de l'élève)
+//                  reçoit la période d'arrivée et le texte réuni, les autres
+//                  (`supprimer`) disparaissent. `lots` : les lots d'où viennent
+//                  ses anciennes appréciations — à ne pas déplacer si la
+//                  fusion échoue.
+// `ecrites` : les anciennes appréciations non vides, seules annoncées à l'écran.
+// À exécuter dans cet ordre : fusions d'abord — une fois faites, il ne reste
+// dans chaque ancienne période que des appréciations sans conflit.
+export function planifierAppreciations(appreciations, mapping, periodes, annee, formater) {
+  if (!annee) throw new Error("planifierAppreciations : annee manquante.");
+  const deLAnnee = (appreciations || []).filter((a) => a?.annee === annee && a.eleveId && COLLECTION_APPRECIATIONS[a.section]);
+  // Par élève et période d'arrivée : les orphelines qui y vont, et celle déjà
+  // là. Sans la section, que l'unicité en base ignore : un élève passé d'une
+  // section à l'autre en cours d'année ne peut pas avoir deux S1 non plus.
+  const arrivees = new Map();
+  const cleArrivee = (a, cible) => `${a.eleveId}|${cible}`;
+  const restees = [];
+  for (const a of deLAnnee) {
+    const groupe = groupeDeSection(a.section);
+    const valides = periodes?.[groupe] || [];
+    const cible = mapping?.[cleOrpheline({ groupe, periode: a.periode })];
+    if (!valides.length || valides.includes(a.periode) || !valides.includes(cible)) { restees.push(a); continue; }
+    const cle = cleArrivee(a, cible);
+    const arrivee = arrivees.get(cle) || { cible, sources: [], deja: null };
+    arrivee.sources.push(a);
+    arrivees.set(cle, arrivee);
+  }
+  for (const a of restees) {
+    const arrivee = arrivees.get(cleArrivee(a, a.periode));
+    if (arrivee) arrivee.deja = a;
+  }
+
+  const fusions = [];
+  const sansConflit = new Map();
+  for (const { cible, sources, deja } of arrivees.values()) {
+    const ecrites = sources.filter(texteDe).length;
+    if (sources.length === 1 && !deja) {
+      const [a] = sources;
+      const collection = COLLECTION_APPRECIATIONS[a.section];
+      const cle = cleLot({ collection, periode: a.periode });
+      const d = sansConflit.get(cle) || { collection, periode: a.periode, cible, annee, attendu: 0, ecrites: 0 };
+      d.attendu += 1;
+      d.ecrites += ecrites;
+      sansConflit.set(cle, d);
+      continue;
+    }
+    // Ordre de lecture : les anciennes périodes dans l'ordre de l'année, puis
+    // ce qui était déjà écrit à l'arrivée (rédigé après le changement).
+    const ordonnees = [...sources].sort((a, b) => rangPeriode(a.periode) - rangPeriode(b.periode)
+      || String(a.periode).localeCompare(String(b.periode)));
+    const gardee = deja || ordonnees.at(-1);
+    fusions.push({
+      collection: COLLECTION_APPRECIATIONS[gardee.section], id: gardee._id, periode: gardee.periode, cible,
+      texte: texteFusionne(ordonnees, deja, formater),
+      supprimer: ordonnees.filter((a) => a !== gardee).map((a) => a._id),
+      lots: ordonnees.map((a) => cleLot({ collection: COLLECTION_APPRECIATIONS[a.section], periode: a.periode })),
+      ecrites,
+    });
+  }
+  const deplacements = [...sansConflit.values()].sort((a, b) => a.collection.localeCompare(b.collection)
+    || rangPeriode(a.periode) - rangPeriode(b.periode));
+  return { fusions, deplacements };
 }

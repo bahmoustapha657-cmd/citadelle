@@ -6,6 +6,7 @@ import { PlansTab } from "./superadmin/PlansTab";
 import { DemandesTab } from "./superadmin/DemandesTab";
 import { OutilsTab } from "./superadmin/OutilsTab";
 import { RetoursTab } from "./superadmin/RetoursTab";
+import { EtatTab } from "./superadmin/etat/EtatTab";
 import { compterRetoursNouveaux } from "../backend/retours-terrain-supabase";
 import { LIFECYCLE_LABELS, S_STYLES } from "./superadmin/constants";
 import { useEcolesAdmin } from "./superadmin/useEcolesAdmin";
@@ -55,6 +56,8 @@ function SuperAdminPanel() {
       )}
 
       {ongletSA==="retours" && <RetoursTab S={S} onNouveaux={setRetoursNouveaux} />}
+
+      {ongletSA==="etat" && <EtatTab S={S} />}
 
       {ongletSA==="demandes" && (
         <DemandesTab

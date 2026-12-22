@@ -22,3 +22,8 @@ verify_jwt = false
 # (pg_cron), authentifiée par un jeton que la base tire elle-même.
 [functions.surveillance-synchro]
 verify_jwt = false
+
+# Tableau de bord de l'État : le superadmin (session vérifiée par la
+# fonction), et la base chaque nuit (pg_cron, jeton qu'elle tire elle-même).
+[functions.etat]
+verify_jwt = false

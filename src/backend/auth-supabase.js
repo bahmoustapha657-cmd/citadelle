@@ -8,13 +8,14 @@
 // Pas de customToken : signInWithPassword établit directement la session.
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { creerClientEphemere, getSupabase, uidSessionEnregistree } from "../supabaseClient";
-import { emailFor, superadminEmailFor } from "../backend";
+import { emailFor, etatEmailFor, superadminEmailFor } from "../backend";
 import { identifiantConnexion } from "../comptes-parents";
 import { powerSyncConfigured } from "./powersync/tables";
 import { lireProprietaire } from "./powersync/proprietaire";
 import { compterSaisiesDeCote } from "./powersync/saisies-de-cote";
 import { oublierEcoles } from "./ecoles-appareil";
 import { seDesabonnerDesPush } from "./push-supabase";
+import { chargerAgentEtat } from "./etat-supabase";
 import { envoyerNotificationsEnAttente } from "./notifications-differees";
 import { oublierAnnoncesGardees } from "../absences-annoncees";
 import { oublierEvenementsGardes } from "../evenements-calendrier";
@@ -150,7 +151,8 @@ export async function chargerCompte(sb, userId, schoolCode) {
     ({ data: c, error } = await sb.from("comptes").select("*").eq("user_id", userId).maybeSingle());
   }
   if (error) throw new Error(error.message || i18n.t("auth.errAccountRead"));
-  if (!c) return null;
+  // Aucun compte d'école : un agent de l'État, peut-être.
+  if (!c) return chargerAgentEtat(sb, userId);
   if (c.poste && c.poste.actif === false) return { desactive: true };
   // Compte parent absorbé par une fusion de doublons : refusé ici aussi, en
   // plus du blocage Supabase Auth posé par l'Edge Function.
@@ -395,6 +397,11 @@ async function loginParTelephone(schoolId, numero) {
 // Connexion superadmin (transversal, sans école).
 export function superadminLogin({ login, mdp }) {
   return connexionParEmail(superadminEmailFor(login), mdp, null);
+}
+
+// Connexion d'un agent de l'État (code « etat », sans école).
+export function etatLogin({ login, mdp }) {
+  return connexionParEmail(etatEmailFor(login), mdp, null);
 }
 
 // Observe l'état d'auth Supabase ; appelle cb(utilisateur|null). Renvoie un cleanup.

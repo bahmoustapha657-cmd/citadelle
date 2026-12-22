@@ -27,6 +27,9 @@ export const TABLES = [
   "retours_terrain",
   // Absences annoncées par les parents (2026-12-06).
   "absences_annoncees",
+  // Tableau de bord de l'État (2026-12-19) ; etat_chiffres garde les années
+  // closes, qui ne se recalculent plus.
+  "etat_territoires", "etat_agents", "etat_ecoles", "etat_chiffres",
   // Registre des documents signés (2026-12-21).
   "documents_signes",
 ];
@@ -45,6 +48,8 @@ export const EXCLUES = {
   // rappel de chaque école.
   rappel_reinscriptions: "adresse reposée à chaque déploiement, jeton tiré par la base",
   rappel_reinscriptions_envois: "jour du dernier rappel, sans valeur le lendemain",
+  // Calcul de la nuit pour le tableau de bord de l'État.
+  etat_calcul: "adresse reposée à chaque déploiement, jeton tiré par la base",
 };
 
 // Tri de pagination (défaut : id). Les tables sans `id` unique sont triées
@@ -61,4 +66,6 @@ export const TRI = {
   msg_appels_traces: ["appel_id", "compte_id"],
   paiement_config: ["ecole_id"],
   superadmin_message_lectures: ["message_id", "user_id"],
+  etat_ecoles: ["ecole_id"],
+  etat_chiffres: ["ecole_id", "annee"],
 };

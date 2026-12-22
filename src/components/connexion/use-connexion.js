@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ecoleLogin, fetchEtatEcole, superadminLogin } from "./connexion-api";
+import { ecoleLogin, etatLogin, fetchEtatEcole, superadminLogin } from "./connexion-api";
 import { demanderChoixEspace } from "../app/espaces-choix";
 import { codeEcoleSaisi } from "./code-ecole";
+import { CODE_ETAT, estCodeHorsEcole } from "../../session-etat";
 
 // Logique de connexion : état du formulaire, résolution de l'école saisie
 // (lookup débounce) et appel d'authentification.
@@ -19,7 +20,7 @@ export function useConnexion({ onLogin }) {
 
   useEffect(() => {
     const sid = codeEcoleSaisi(codeEcole);
-    if (!sid || sid === "superadmin") {
+    if (!sid || estCodeHorsEcole(sid)) {
       setInfoEcole(null);
       setStatutEcole("");
       return undefined;
@@ -66,6 +67,16 @@ export function useConnexion({ onLogin }) {
 
         // Session déjà établie par signInWithPassword.
         onLogin(data.compte, "superadmin");
+        return;
+      }
+
+      if (sid === CODE_ETAT) {
+        const { ok, data } = await etatLogin({ login, mdp });
+        if (!ok) {
+          setErreur(data.error || t("auth.wrongCredentials"));
+          return;
+        }
+        onLogin(data.compte, CODE_ETAT);
         return;
       }
 

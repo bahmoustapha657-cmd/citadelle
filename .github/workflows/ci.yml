@@ -477,6 +477,78 @@ jobs:
           rollback;
           SQL
 
+      # Un agent de l'État est un compte connecté SANS école : il ne lit que
+      # les totaux de son territoire, par etat_tableau. Toute table publique
+      # qui lui montrerait une ligne arrête la CI, y compris une table ajoutée
+      # plus tard.
+      - name: Contrôler ce que voit un agent de l'État
+        env:
+          LOCALE: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          psql "$LOCALE" -v ON_ERROR_STOP=1 -At <<'SQL'
+          begin;
+          create temp table ci_etat (ecole uuid, voisine uuid, agent uuid, direction uuid) on commit drop;
+          insert into ci_etat select gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid();
+          grant select on ci_etat to authenticated;
+          do $$
+          declare
+            c ci_etat;
+            boffa uuid;
+            gaoual uuid;
+            el uuid := gen_random_uuid();
+          begin
+            select * into c from ci_etat;
+            select id into strict boffa from etat_territoires where type = 'prefecture' and nom = 'Boffa';
+            select id into strict gaoual from etat_territoires where type = 'prefecture' and nom = 'Gaoual';
+            insert into auth.users (id, email) values
+              (c.agent, 'ci-etat-agent@example.invalid'), (c.direction, 'ci-etat-direction@example.invalid');
+            insert into ecoles (id, code, nom) values (c.ecole, 'ci-etat', 'CI Boffa'), (c.voisine, 'ci-etat-voisine', 'CI Gaoual');
+            insert into comptes (user_id, ecole_id, login, role) values (c.direction, c.ecole, 'ci-etat', 'direction');
+            insert into eleves (id, ecole_id, section, classe, nom) values (el, c.ecole, 'college', '7ème A', 'CI');
+            insert into notes (ecole_id, section, eleve_id, matiere, type, periode, note, annee)
+              values (c.ecole, 'college', el, 'Maths', 'Devoir 1', 'T1', 12, '2026-2027');
+            insert into etat_agents (user_id, login, nom, niveau, territoire_id) values (c.agent, 'ci.dpe', 'CI DPE', 'dpe', boffa);
+            insert into etat_ecoles (ecole_id, territoire_id, partage) values (c.ecole, boffa, true), (c.voisine, gaoual, true);
+            insert into etat_chiffres (ecole_id, annee, donnees) values (c.ecole, '2026-2027', '{}'), (c.voisine, '2026-2027', '{}');
+          end $$;
+
+          set local row_security = on;
+          set local role authenticated;
+          do $$
+          declare
+            c ci_etat;
+            r record;
+            n bigint;
+            noms text;
+          begin
+            select * into c from ci_etat;
+            perform set_config('request.jwt.claims', json_build_object('sub', c.agent, 'role', 'authenticated')::text, true);
+            for r in select tablename from pg_tables where schemaname = 'public' order by 1 loop
+              begin
+                execute format('select count(*) from public.%I', r.tablename) into n;
+              exception when insufficient_privilege then n := 0;
+              end;
+              if n > 0 then raise exception 'Un agent de l''État lit % ligne(s) de %', n, r.tablename; end if;
+            end loop;
+            select string_agg(e ->> 'nom', ', ') into noms from jsonb_array_elements(etat_tableau() -> 'ecoles') e;
+            if noms is distinct from 'CI Boffa' then raise exception 'Écoles de la DPE de Boffa : %', noms; end if;
+
+            -- Un compte d'école n'est pas un agent.
+            perform set_config('request.jwt.claims', json_build_object('sub', c.direction, 'role', 'authenticated')::text, true);
+            -- Contre-épreuve : la direction, elle, lit son élève. Sinon les 0
+            -- ligne ci-dessus ne prouveraient rien.
+            select count(*) into n from eleves;
+            if n <> 1 then raise exception 'La direction lit % élève(s) (attendu 1)', n; end if;
+            begin
+              perform etat_tableau();
+              raise exception 'Une direction d''école lit le tableau de l''État' using errcode = 'P0002';
+            exception when insufficient_privilege then null;
+            end;
+            raise notice 'Agent de l''État : OK';
+          end $$;
+          rollback;
+          SQL
+
   # Applique à la PRODUCTION les migrations pas encore passées, AVANT le
   # front : le nouveau front trouve toujours la base dont il a besoin.
   # Règle : une migration reste compatible avec le front encore en ligne
@@ -568,6 +640,22 @@ jobs:
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At \
             -v fonction="$supabase_url/functions/v1/rappel-reinscriptions" \
             <<< "select public.rappel_reinscriptions_activer(:'fonction');"
+
+      # Chiffres du tableau de bord de l'État, recalculés chaque nuit par la
+      # base (migration tableau_bord_etat) : même principe, une base d'essai
+      # n'appelle personne.
+      - name: Activer le calcul du tableau de bord de l'État
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase_url=$(sed -n 's/^VITE_SUPABASE_URL=//p' .env.supabase | tr -d '"\r ')
+          if [ -z "$supabase_url" ]; then
+            echo "::error::VITE_SUPABASE_URL introuvable dans .env.supabase."
+            exit 1
+          fi
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At \
+            -v fonction="$supabase_url/functions/v1/etat" \
+            <<< "select public.etat_calcul_activer(:'fonction');"
 
   # Déploie EXACTEMENT le bundle qui vient de passer lint + tests + build,
   # construit depuis un checkout propre de master : plus de déploiement depuis

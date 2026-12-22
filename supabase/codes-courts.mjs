@@ -17,7 +17,7 @@
 // ou d'origine, d'une autre école ou de la même liste — identique.
 import { pathToFileURL } from "node:url";
 
-const RESERVES = new Set(["superadmin", "admin", "api", "www", "demo"]);
+const RESERVES = new Set(["superadmin", "admin", "api", "www", "demo", "etat"]);
 
 // Même règle que normaliser_code_ecole (base) et codeEcoleSaisi (navigateur).
 export const normaliserCode = (s) => String(s ?? "").trim().toLowerCase()

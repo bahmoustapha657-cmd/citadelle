@@ -1,6 +1,7 @@
 // Accès transverses du shell : journal d'actions, année courante,
 // notifications push.
 import { sAbonnerAuxPush as sAbonnerSupabase, envoyerPush as envoyerPushSupabase } from "../../backend/push-supabase";
+import { sansEcole } from "../../session-etat";
 
 // Journalise une action (best-effort, jamais bloquant).
 // Table `historique` via ajouterDoc — passe par le miroir local hors ligne
@@ -23,7 +24,7 @@ export function logActionDoc(action, details = "", auteur = "") {
 // refus (seule la Direction peut modifier la fiche école).
 export function persisterAnnee(schoolId, val) {
   localStorage.setItem("LC_annee", val);
-  if (!schoolId || schoolId === "superadmin") return Promise.resolve();
+  if (sansEcole(schoolId)) return Promise.resolve();
   return import("../../backend/data-supabase")
     .then(({ sauverParametresEcole }) => sauverParametresEcole(schoolId, { anneeScolaire: val }));
 }
