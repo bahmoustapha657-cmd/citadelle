@@ -9,6 +9,7 @@ import { DEFAULT_VERROUS, mergeSchoolInfo, applyBrandingColors } from "./school-
 import { suivreCompteur } from "./suivre-compteur";
 import { NB_NOTIFS, preparerNotifs, lireVu, ecrireVu } from "../notifications-cloche";
 import { sansComptabilite } from "../ecole-publique";
+import { sansEcole } from "../session-etat";
 
 // Hook des données liées à l'école courante :
 // - schoolInfo (table `ecoles`, profil légal compris) + verrous + variables
@@ -56,7 +57,7 @@ export function useSchoolData({ schoolId, utilisateur }) {
     };
 
     reinitialiserBranding();
-    if (!schoolId || schoolId === "superadmin") return;
+    if (sansEcole(schoolId)) return;
 
     // Lecture initiale + abonnement temps réel.
     // Les paramètres d'école changent rarement mais concernent TOUT LE MONDE :
@@ -88,7 +89,7 @@ export function useSchoolData({ schoolId, utilisateur }) {
   // (ajout, départ, réintégration…) : la limite du plan se ferme dès qu'elle
   // est atteinte et se rouvre après un départ, sans recharger.
   useEffect(() => {
-    if (!utilisateur || !schoolId || schoolId === "superadmin") return undefined;
+    if (!utilisateur || sansEcole(schoolId)) return undefined;
     if (["enseignant", "parent"].includes(utilisateur.role)) return undefined;
     return suivreCompteur({
       compter: () => compterElevesActifs(schoolId),
@@ -101,7 +102,7 @@ export function useSchoolData({ schoolId, utilisateur }) {
   // Relue à chaque ajout au journal, sur ce poste comme sur un autre.
   // Changement d'école ou de compte : la cloche se vide au nettoyage.
   useEffect(() => {
-    if (!utilisateur || !schoolId || schoolId === "superadmin") return undefined;
+    if (!utilisateur || sansEcole(schoolId)) return undefined;
     if (["enseignant", "parent"].includes(utilisateur.role)) return undefined;
     const arreter = suivreCompteur({
       compter: () => lireDernieresActions(schoolId, NB_NOTIFS),
@@ -131,7 +132,7 @@ export function useSchoolData({ schoolId, utilisateur }) {
     && !sansComptabilite(schoolInfoState)
     && hasWrite(getSessionPermissions(utilisateur, schoolInfoState), "compta");
   useEffect(() => {
-    if (!peutCompta || !schoolId || schoolId === "superadmin") return undefined;
+    if (!peutCompta || sansEcole(schoolId)) return undefined;
     const arreter = suivreCompteur({
       compter: () => lireElevesActifsPaiements(schoolId),
       estValide: Array.isArray,

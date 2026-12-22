@@ -4545,5 +4545,226 @@
       "ordre": "La date de fin précède la date de début",
       "enregistrement": "Enregistrement impossible. {{message}}"
     }
+  },
+  "etat": {
+    "titre": "Suivi des écoles",
+    "pays": "Guinée",
+    "deconnexion": "Se déconnecter",
+    "chargement": "Chargement…",
+    "erreur": "Impossible de lire les chiffres. Vérifiez la connexion Internet.",
+    "reessayer": "Réessayer",
+    "aucuneEcole": "Aucune école de votre territoire ne partage encore ses chiffres.",
+    "aucunResultat": "Aucune école ne correspond à ces filtres.",
+    "filAriane": "Territoires",
+    "calcul": "Chiffres recalculés chaque nuit. Dernier calcul : {{date}}.",
+    "sansChiffres": "pas de chiffres cette année",
+    "niveau": "Niveau",
+    "cycle": "Cycle",
+    "classes": "Classes",
+    "filles": "Filles",
+    "garcons": "Garçons",
+    "femmes": "Femmes",
+    "hommes": "Hommes",
+    "nonPrecise": "Non précisé",
+    "total": "Total",
+    "partFilles": "% filles",
+    "partFemmes": "% femmes",
+    "redoublants": "Redoublants",
+    "autresClasses": "Autres classes",
+    "cycles": {
+      "prescolaire": "Préscolaire",
+      "primaire": "Primaire",
+      "college": "Collège",
+      "lycee": "Lycée"
+    },
+    "types": {
+      "region": "Région",
+      "prefecture": "Préfecture",
+      "commune": "Commune",
+      "secteur": "Secteur (DSEE)"
+    },
+    "statuts": {
+      "public": "École publique",
+      "prive": "École privée"
+    },
+    "niveaux": {
+      "ministere": "Ministère",
+      "ire": "Inspection régionale (IRE)",
+      "dpe": "Direction préfectorale (DPE)",
+      "dce": "Direction communale (DCE)",
+      "dsee": "Délégation scolaire (DSEE)"
+    },
+    "filtres": {
+      "annee": "Année scolaire",
+      "cycle": "Cycle",
+      "tousCycles": "Tous les cycles",
+      "statut": "Type d'école",
+      "tousStatuts": "Publiques et privées"
+    },
+    "tuiles": {
+      "ecoles": "Écoles",
+      "sansChiffres": "dont {{n}} sans chiffres cette année",
+      "eleves": "Élèves",
+      "partFilles": "{{part}} de filles",
+      "reussite": "Réussite à ce jour",
+      "reussiteSexes": "Filles {{filles}} · garçons {{garcons}}",
+      "enseignants": "Enseignants",
+      "elevesPar": "{{n}} élèves par enseignant",
+      "absences": "Jours d'absence par élève",
+      "absencesDetail": "depuis la rentrée",
+      "abandons": "Abandons",
+      "abandonsPart": "{{part}} des élèves de l'année"
+    },
+    "comparaison": {
+      "titreTerritoires": "Comparer les territoires",
+      "titreEcoles": "Comparer les écoles",
+      "aide": "Touchez un nom pour l'ouvrir, un titre de colonne pour trier.",
+      "nom": "Nom",
+      "colonnes": {
+        "ecoles": "Écoles",
+        "eleves": "Élèves",
+        "partFilles": "% filles",
+        "reussite": "Réussite",
+        "enseignants": "Enseignants",
+        "elevesParEnseignant": "Élèves / enseignant",
+        "joursParEleve": "Jours d'absence / élève",
+        "abandon": "Abandon"
+      }
+    },
+    "effectifs": {
+      "titre": "Effectifs par niveau",
+      "aide": "Élèves présents aujourd'hui : les partis et les non réinscrits ne comptent pas."
+    },
+    "resultats": {
+      "titre": "Résultats et réussite",
+      "aide": "Élèves ayant la moyenne (5/10 au primaire, 10/20 au collège et au lycée) parmi ceux qui ont des notes. À ce jour : moyenne des périodes déjà notées, selon les bulletins des écoles.",
+      "aucun": "Aucune note enregistrée pour l'instant.",
+      "evalues": "Élèves notés",
+      "admis": "Ont la moyenne",
+      "reussite": "Réussite",
+      "parPeriode": "{{cycle}}, par période"
+    },
+    "enseignants": {
+      "titre": "Personnel enseignant",
+      "aide": "Un enseignant de deux cycles compte dans chacun, mais une seule fois dans le total de l'école.",
+      "elevesPar": "Élèves / enseignant",
+      "elevesParClasse": "Élèves / classe"
+    },
+    "absences": {
+      "titre": "Absences et abandons",
+      "aide": "Depuis le début de l'année scolaire. Plusieurs cours manqués le même jour comptent pour un jour.",
+      "sousTitre": "Absences des élèves",
+      "parEleve": "Jours / élève",
+      "jours": "Jours",
+      "justifiees": "Justifiés",
+      "repetees": "Élèves à 3 jours non justifiés ou plus",
+      "retards": "Retards",
+      "renvois": "Renvois"
+    },
+    "departs": {
+      "titre": "Élèves partis cette année",
+      "motif": "Motif",
+      "types": {
+        "abandons": "Abandon",
+        "transferts": "Transfert",
+        "exclusions": "Exclusion",
+        "deces": "Décès",
+        "diplomes": "Diplômé"
+      }
+    },
+    "admin": {
+      "onglet": "État",
+      "intro": "Le ministère, les IRE, DPE, DCE et DSEE voient les totaux des écoles partagées de leur territoire : jamais un nom d'élève, jamais un montant. Ils se connectent avec le code « etat ».",
+      "vues": {
+        "ecoles": "Écoles",
+        "agents": "Agents",
+        "territoires": "Territoires"
+      },
+      "enregistrer": "Enregistrer",
+      "annuler": "Annuler",
+      "erreurLecture": "Lecture impossible : {{message}}",
+      "echec": "L'action a échoué. {{message}}",
+      "refus": "La base a refusé cette modification.",
+      "contient": "Ce territoire contient encore des écoles, des agents ou d'autres territoires.",
+      "existe": "Ce nom existe déjà à cet endroit.",
+      "ecoles": {
+        "rechercher": "Rechercher une école",
+        "choisir": "Choisir…",
+        "territoireDe": "Territoire de {{ecole}}",
+        "partageDe": "Partager les chiffres de {{ecole}}",
+        "oui": "Partagée",
+        "non": "Non partagée",
+        "recalculer": "Recalculer",
+        "confirmer": "{{ecole}} est-elle d'accord ? Les agents de l'État de son territoire verront ses effectifs, sa réussite, ses enseignants, ses absences et ses abandons.",
+        "partagee": "{{ecole}} : chiffres calculés et partagés.",
+        "arrete": "{{ecole}} n'est plus visible par l'État.",
+        "recalculee": "{{ecole}} : chiffres recalculés.",
+        "aucune": "Aucune école trouvée.",
+        "colonnes": {
+          "ecole": "École",
+          "territoire": "Territoire",
+          "partage": "Visible par l'État",
+          "calcul": "Dernier calcul"
+        }
+      },
+      "agents": {
+        "nouveau": "Nouvel agent",
+        "modifier": "Modifier l'agent",
+        "nom": "Nom et prénom",
+        "fonction": "Fonction (facultatif)",
+        "identifiant": "Identifiant",
+        "niveau": "Niveau",
+        "creer": "Créer le compte",
+        "aucunTerritoire": "Aucun territoire de ce type : ajoutez-le d'abord dans « Territoires ».",
+        "voit": {
+          "ministere": "Voit toutes les écoles partagées du pays.",
+          "ire": "Voit les écoles partagées de sa région.",
+          "dpe": "Voit les écoles partagées de sa préfecture.",
+          "dce": "Voit les écoles partagées de sa commune.",
+          "dsee": "Voit les écoles partagées de son secteur."
+        },
+        "accesDe": "Accès de {{nom}}",
+        "codeEcole": "Code école",
+        "mdpTemporaire": "Mot de passe temporaire",
+        "accesAide": "Notez-le maintenant : il ne s'affichera plus. L'agent choisira son propre mot de passe à la première connexion.",
+        "copier": "Copier",
+        "copie": "Copié",
+        "fermer": "Fermer",
+        "modifie": "{{nom}} : modifications enregistrées.",
+        "confirmerMdp": "Donner un nouveau mot de passe temporaire à {{nom}} ? L'ancien ne marchera plus.",
+        "confirmerDesactiver": "Couper l'accès de {{nom}} ?",
+        "desactive": "{{nom}} n'a plus accès.",
+        "reactive": "{{nom}} a de nouveau accès.",
+        "jamais": "Jamais",
+        "actif": "Actif",
+        "inactif": "Coupé",
+        "aucun": "Aucun agent pour l'instant.",
+        "boutonModifier": "Modifier",
+        "boutonMdp": "Nouveau mot de passe",
+        "boutonDesactiver": "Désactiver",
+        "boutonReactiver": "Réactiver",
+        "colonnes": {
+          "agent": "Agent",
+          "perimetre": "Ce qu'il voit",
+          "visite": "Dernière visite",
+          "acces": "Accès",
+          "actions": "Actions"
+        }
+      },
+      "territoires": {
+        "type": "Type de territoire",
+        "dans": "Dans…",
+        "nom": "Nom du territoire",
+        "ajouter": "Ajouter",
+        "aide": "Découpage relevé le 19/12/2026, après la réforme. Corrigez-le ici s'il change ; un territoire qui contient des écoles ou des agents ne peut pas être supprimé.",
+        "ajoute": "{{nom}} ajouté.",
+        "renomme": "Renommé : {{nom}}.",
+        "supprime": "{{nom}} supprimé.",
+        "nouveauNom": "Nouveau nom de {{nom}} :",
+        "confirmer": "Supprimer {{nom}} ?",
+        "renommer": "Renommer",
+        "supprimer": "Supprimer"
+      }
+    }
   }
 }

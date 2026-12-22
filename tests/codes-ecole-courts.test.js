@@ -205,6 +205,7 @@ async function monter() {
       isSupabase: true,
       emailFor: (login, code) => `${login}.${code}@edugest.app`,
       superadminEmailFor: (login) => `${login}@superadmin.edugest.app`,
+      etatEmailFor: (login) => `${login}@etat.edugest.app`,
     },
   });
   mock.module(url("../src/backend/powersync/tables.js"), { namedExports: { powerSyncConfigured: false } });

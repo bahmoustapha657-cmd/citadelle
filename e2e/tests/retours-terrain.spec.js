@@ -7,33 +7,17 @@
 // Texte tiré au hasard à chaque passage : le spec se relance sur la même base.
 import { test, expect } from "@playwright/test";
 import { superadminEmailFor } from "../../supabase/_brand.mjs";
-import { COMPTABLE, DIRECTION, SUPABASE_URL, clientAdmin, clientConnecte, ecoleId, preparerEcole } from "../donnees.js";
+import {
+  COMPTABLE, DIRECTION, SUPABASE_URL, SUPERADMIN, clientAdmin, clientConnecte, ecoleId, preparerEcole, preparerSuperadmin,
+} from "../donnees.js";
 import { seConnecter } from "../parcours.js";
 import { createClient } from "@supabase/supabase-js";
 
 const SUFFIXE = String(Date.now()).slice(-6);
 const MESSAGE = `Le bulletin de 7ème A ne s'imprime pas (e2e ${SUFFIXE})`;
 const REPONSE = `Corrigé dans la version de ce soir (e2e ${SUFFIXE}).`;
-const SUPERADMIN = { login: "e2e-superadmin", mdp: "E2e-Superadmin-2026" };
 
 test.describe.configure({ mode: "serial" });
-
-// Compte super-admin de test (transversal, sans école), créé une fois.
-async function preparerSuperadmin() {
-  const admin = clientAdmin();
-  const { data: existe } = await admin.from("comptes").select("id")
-    .eq("role", "superadmin").eq("login", SUPERADMIN.login).maybeSingle();
-  if (existe) return;
-  const { data, error } = await admin.auth.admin.createUser({
-    email: superadminEmailFor(SUPERADMIN.login), password: SUPERADMIN.mdp, email_confirm: true,
-  });
-  if (error) throw error;
-  const { error: e2 } = await admin.from("comptes").insert({
-    user_id: data.user.id, login: SUPERADMIN.login, nom: "EduGest E2E", role: "superadmin",
-    ecole_id: null, statut: "Actif", premiere_co: false,
-  });
-  if (e2) throw e2;
-}
 
 async function clientSuperadmin() {
   const sb = createClient(SUPABASE_URL, process.env.E2E_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });

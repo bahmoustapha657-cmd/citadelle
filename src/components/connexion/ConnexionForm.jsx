@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 import Logo from "../../Logo";
+import { estCodeHorsEcole } from "../../session-etat";
 import { ConnexionChamps } from "./ConnexionChamps";
 import { ConnexionEcole } from "./ConnexionEcole";
 import { MotDePasseOublieModal } from "./MotDePasseOublieModal";
@@ -25,7 +26,7 @@ export function ConnexionForm({
   const { t } = useTranslation();
   const [oubliOuvert, setOubliOuvert] = useState(false);
 
-  const lienOubli = codeEcole.trim().toLowerCase() !== "superadmin" ? (
+  const lienOubli = !estCodeHorsEcole(codeEcole.trim().toLowerCase()) ? (
     <button type="button" className="cx-lien" onClick={() => setOubliOuvert(true)}>
       {t("auth.forgotPassword")}
     </button>

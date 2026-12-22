@@ -8,6 +8,7 @@ import { getSupabase } from "../supabaseClient";
 import { powerSyncConfigured } from "./powersync/tables";
 import { CET_APPAREIL, ajusterCompteMemorise } from "./auth-supabase";
 import { fusionnerExtraEcole } from "./data-supabase";
+import { motDePasseAgentChange } from "./etat-supabase";
 
 // Exporté pour les actions propres aux comptes parents (backend/compte-parent.js).
 export async function invoke(body, messageEchec) {
@@ -94,7 +95,8 @@ export async function reinitialiserMotDePasse({ schoolId, accountId, mdp }) {
 // celle qui appelle. C'est l'exact complément de ce qui manquait : l'ancienne
 // voie administrateur, elle, coupait tout le monde y compris l'auteur du
 // changement, ce qui le déconnectait lui-même.
-export async function changerMotDePassePerso(nouveauMdp) {
+// `agentEtat` : agent de l'État, sans ligne dans `comptes`.
+export async function changerMotDePassePerso(nouveauMdp, { agentEtat = false } = {}) {
   const sb = getSupabase();
   const { error } = await sb.auth.updateUser({ password: nouveauMdp });
   if (error) throw new Error(error.message || "Changement de mot de passe impossible.");
@@ -109,7 +111,8 @@ export async function changerMotDePassePerso(nouveauMdp) {
   // Lever le drapeau première connexion sur son propre compte.
   const { data: { user } } = await sb.auth.getUser();
   if (user) {
-    await sb.from("comptes").update({ premiere_co: false }).eq("user_id", user.id);
+    if (agentEtat) await motDePasseAgentChange(sb).catch(() => {});
+    else await sb.from("comptes").update({ premiere_co: false }).eq("user_id", user.id);
     ajusterCompteMemorise(user.id, { premiereCo: false });
   }
   return { ok: true, autresDeconnectes };

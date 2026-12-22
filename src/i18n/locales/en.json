@@ -4545,5 +4545,226 @@
       "ordre": "The end date is before the start date",
       "enregistrement": "Could not save. {{message}}"
     }
+  },
+  "etat": {
+    "titre": "School monitoring",
+    "pays": "Guinea",
+    "deconnexion": "Log out",
+    "chargement": "Loading…",
+    "erreur": "The figures could not be loaded. Check your Internet connection.",
+    "reessayer": "Try again",
+    "aucuneEcole": "No school in your area shares its figures yet.",
+    "aucunResultat": "No school matches these filters.",
+    "filAriane": "Areas",
+    "calcul": "Figures are recalculated every night. Last update: {{date}}.",
+    "sansChiffres": "no figures this year",
+    "niveau": "Grade",
+    "cycle": "Level",
+    "classes": "Classes",
+    "filles": "Girls",
+    "garcons": "Boys",
+    "femmes": "Women",
+    "hommes": "Men",
+    "nonPrecise": "Not specified",
+    "total": "Total",
+    "partFilles": "% girls",
+    "partFemmes": "% women",
+    "redoublants": "Repeaters",
+    "autresClasses": "Other classes",
+    "cycles": {
+      "prescolaire": "Preschool",
+      "primaire": "Primary",
+      "college": "Lower secondary",
+      "lycee": "Upper secondary"
+    },
+    "types": {
+      "region": "Region",
+      "prefecture": "Prefecture",
+      "commune": "Commune",
+      "secteur": "Sector (DSEE)"
+    },
+    "statuts": {
+      "public": "Public school",
+      "prive": "Private school"
+    },
+    "niveaux": {
+      "ministere": "Ministry",
+      "ire": "Regional inspectorate (IRE)",
+      "dpe": "Prefectural directorate (DPE)",
+      "dce": "Communal directorate (DCE)",
+      "dsee": "School delegation (DSEE)"
+    },
+    "filtres": {
+      "annee": "School year",
+      "cycle": "Level",
+      "tousCycles": "All levels",
+      "statut": "School type",
+      "tousStatuts": "Public and private"
+    },
+    "tuiles": {
+      "ecoles": "Schools",
+      "sansChiffres": "{{n}} without figures this year",
+      "eleves": "Pupils",
+      "partFilles": "{{part}} girls",
+      "reussite": "Pass rate to date",
+      "reussiteSexes": "Girls {{filles}} · boys {{garcons}}",
+      "enseignants": "Teachers",
+      "elevesPar": "{{n}} pupils per teacher",
+      "absences": "Days absent per pupil",
+      "absencesDetail": "since the start of the year",
+      "abandons": "Dropouts",
+      "abandonsPart": "{{part}} of this year's pupils"
+    },
+    "comparaison": {
+      "titreTerritoires": "Compare areas",
+      "titreEcoles": "Compare schools",
+      "aide": "Tap a name to open it, or a column heading to sort.",
+      "nom": "Name",
+      "colonnes": {
+        "ecoles": "Schools",
+        "eleves": "Pupils",
+        "partFilles": "% girls",
+        "reussite": "Pass rate",
+        "enseignants": "Teachers",
+        "elevesParEnseignant": "Pupils / teacher",
+        "joursParEleve": "Days absent / pupil",
+        "abandon": "Dropout"
+      }
+    },
+    "effectifs": {
+      "titre": "Enrolment by grade",
+      "aide": "Pupils enrolled today: those who left or did not re-enrol are not counted."
+    },
+    "resultats": {
+      "titre": "Results and pass rate",
+      "aide": "Pupils with a passing average (5/10 in primary, 10/20 in secondary) among those with marks. To date: average of the terms already marked, as on the schools' report cards.",
+      "aucun": "No marks recorded yet.",
+      "evalues": "Pupils with marks",
+      "admis": "Passing",
+      "reussite": "Pass rate",
+      "parPeriode": "{{cycle}}, by term"
+    },
+    "enseignants": {
+      "titre": "Teaching staff",
+      "aide": "A teacher working at two levels counts in each, but only once in the school total.",
+      "elevesPar": "Pupils / teacher",
+      "elevesParClasse": "Pupils / class"
+    },
+    "absences": {
+      "titre": "Absences and dropouts",
+      "aide": "Since the start of the school year. Several lessons missed on the same day count as one day.",
+      "sousTitre": "Pupil absences",
+      "parEleve": "Days / pupil",
+      "jours": "Days",
+      "justifiees": "Excused",
+      "repetees": "Pupils with 3+ unexcused days",
+      "retards": "Late arrivals",
+      "renvois": "Suspensions"
+    },
+    "departs": {
+      "titre": "Pupils who left this year",
+      "motif": "Reason",
+      "types": {
+        "abandons": "Dropout",
+        "transferts": "Transfer",
+        "exclusions": "Expulsion",
+        "deces": "Death",
+        "diplomes": "Graduated"
+      }
+    },
+    "admin": {
+      "onglet": "Government",
+      "intro": "The ministry, IRE, DPE, DCE and DSEE see totals for the shared schools in their area: never a pupil's name, never an amount. They log in with the code “etat”.",
+      "vues": {
+        "ecoles": "Schools",
+        "agents": "Officials",
+        "territoires": "Areas"
+      },
+      "enregistrer": "Save",
+      "annuler": "Cancel",
+      "erreurLecture": "Could not load: {{message}}",
+      "echec": "The action failed. {{message}}",
+      "refus": "The database refused this change.",
+      "contient": "This area still contains schools, officials or other areas.",
+      "existe": "This name already exists here.",
+      "ecoles": {
+        "rechercher": "Search for a school",
+        "choisir": "Choose…",
+        "territoireDe": "Area of {{ecole}}",
+        "partageDe": "Share the figures of {{ecole}}",
+        "oui": "Shared",
+        "non": "Not shared",
+        "recalculer": "Recalculate",
+        "confirmer": "Has {{ecole}} agreed? Officials in its area will see its enrolment, pass rate, teachers, absences and dropouts.",
+        "partagee": "{{ecole}}: figures calculated and shared.",
+        "arrete": "{{ecole}} is no longer visible to the government.",
+        "recalculee": "{{ecole}}: figures recalculated.",
+        "aucune": "No school found.",
+        "colonnes": {
+          "ecole": "School",
+          "territoire": "Area",
+          "partage": "Visible to the government",
+          "calcul": "Last update"
+        }
+      },
+      "agents": {
+        "nouveau": "New official",
+        "modifier": "Edit official",
+        "nom": "Full name",
+        "fonction": "Job title (optional)",
+        "identifiant": "Username",
+        "niveau": "Level",
+        "creer": "Create account",
+        "aucunTerritoire": "No area of this type: add it first under “Areas”.",
+        "voit": {
+          "ministere": "Sees every shared school in the country.",
+          "ire": "Sees the shared schools in their region.",
+          "dpe": "Sees the shared schools in their prefecture.",
+          "dce": "Sees the shared schools in their commune.",
+          "dsee": "Sees the shared schools in their sector."
+        },
+        "accesDe": "Login details for {{nom}}",
+        "codeEcole": "School code",
+        "mdpTemporaire": "Temporary password",
+        "accesAide": "Write it down now: it will not be shown again. The official will choose their own password at first login.",
+        "copier": "Copy",
+        "copie": "Copied",
+        "fermer": "Close",
+        "modifie": "{{nom}}: changes saved.",
+        "confirmerMdp": "Give {{nom}} a new temporary password? The old one will stop working.",
+        "confirmerDesactiver": "Remove access for {{nom}}?",
+        "desactive": "{{nom}} no longer has access.",
+        "reactive": "{{nom}} has access again.",
+        "jamais": "Never",
+        "actif": "Active",
+        "inactif": "Disabled",
+        "aucun": "No officials yet.",
+        "boutonModifier": "Edit",
+        "boutonMdp": "New password",
+        "boutonDesactiver": "Disable",
+        "boutonReactiver": "Enable",
+        "colonnes": {
+          "agent": "Official",
+          "perimetre": "Scope",
+          "visite": "Last visit",
+          "acces": "Access",
+          "actions": "Actions"
+        }
+      },
+      "territoires": {
+        "type": "Area type",
+        "dans": "Within…",
+        "nom": "Area name",
+        "ajouter": "Add",
+        "aide": "Areas as of 19/12/2026, after the reform. Correct them here if they change; an area that contains schools or officials cannot be deleted.",
+        "ajoute": "{{nom}} added.",
+        "renomme": "Renamed: {{nom}}.",
+        "supprime": "{{nom}} deleted.",
+        "nouveauNom": "New name for {{nom}}:",
+        "confirmer": "Delete {{nom}}?",
+        "renommer": "Rename",
+        "supprimer": "Delete"
+      }
+    }
   }
 }

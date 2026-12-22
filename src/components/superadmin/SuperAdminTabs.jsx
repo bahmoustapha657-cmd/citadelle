@@ -13,6 +13,7 @@ export function SuperAdminTabs({ ongletSA, setOngletSA, demandes, retoursNouveau
     { id: "outils", label: "Comms & Assistant" },
     { id: "demandes", label: `Demandes${enAttente > 0 ? " (" + enAttente + ")" : ""}` },
     { id: "retours", label: `${t("feedback.admin.tab")}${retoursNouveaux > 0 ? " (" + retoursNouveaux + ")" : ""}` },
+    { id: "etat", label: t("etat.admin.onglet") },
   ];
   return (
     <div style={{display:"flex",gap:8,marginBottom:20,flexWrap:"wrap"}}>
