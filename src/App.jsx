@@ -88,7 +88,8 @@ export default function App() {
   // vide (152 entrées anonymes sur 203 à La Citadelle, dont 53 suppressions
   // d'élèves et de classes) — on ne pouvait pas savoir qui avait supprimé quoi.
   // `compteId` : son compte (comptes.id), gardé sur les fiches élèves qu'il crée.
-  const schoolContextValue = { schoolId, setSchoolId, schoolInfo, setSchoolInfo, moisAnnee, moisSalaire, toast, logAction, envoyerPush, planInfo, auteur: utilisateur?.nom || "", compteId: utilisateur?.compteDocId || null };
+  // `etatSynchro` : le Bilan prévient quand ses chiffres ne sont pas à jour.
+  const schoolContextValue = { schoolId, setSchoolId, schoolInfo, setSchoolInfo, moisAnnee, moisSalaire, toast, logAction, envoyerPush, planInfo, auteur: utilisateur?.nom || "", compteId: utilisateur?.compteDocId || null, etatSynchro };
 
   // Signataire des documents imprimés pendant la session : poste du compte
   // connecté et nom qu'il imprime. Sur un poste à plusieurs comptes (deux

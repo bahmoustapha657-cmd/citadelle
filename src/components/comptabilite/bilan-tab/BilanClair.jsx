@@ -1,9 +1,11 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { localeCourante } from "../../../i18n";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { C, fmt } from "../../../constants";
 import { Card, Chargement } from "../../ui";
+import { SchoolContext } from "../../../contexts/SchoolContext";
+import { AvisAppareilPasAJour } from "./AvisAppareilPasAJour";
 import { BilanBlocage } from "./BilanBlocage";
 import { montantAxe, syntheseFinances } from "../finances-claires";
 import { collecterMouvements, serieParMois } from "../caisse/caisse-utils";
@@ -58,6 +60,7 @@ export function BilanClair({
   eleves = [], moisAnnee = [], tarifsClasses = [], paiements = [], anneeConsultee = "",
 }) {
   const { t } = useTranslation();
+  const { etatSynchro } = useContext(SchoolContext);
   const s = syntheseFinances({ overview: mensualiteOverview, recettes, depenses, versements });
   const r = s.recouvrement;
   const positif = s.solde >= 0;
@@ -73,6 +76,8 @@ export function BilanClair({
 
   return (
     <div style={{ display: "grid", gap: 14, textAlign: "start" }}>
+      <AvisAppareilPasAJour etatSynchro={etatSynchro} />
+
       {/* ── 1. Le solde, en une phrase ── */}
       <Card><div style={{ padding: "18px 20px", borderInlineStart: `6px solid ${positif ? VERT : ROUGE}`, borderRadius: "inherit" }}>
         <p style={{ margin: "0 0 2px", fontSize: 13, fontWeight: 800, color: "var(--lc-text-muted)", textTransform: "uppercase", letterSpacing: ".05em" }}>

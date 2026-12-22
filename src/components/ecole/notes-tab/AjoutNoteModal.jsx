@@ -6,13 +6,14 @@ import { AvisFormeNote } from "../../AvisFormeNote";
 import { nomEleve } from "../../../fiche-eleve";
 import { notePrete, optionsEleves } from "../../../notes-eleves";
 import { champMois, moisAEnregistrer, moisAJour } from "../../../notes-mois";
-import { libelleMoisCode } from "../../../i18n/libelles";
+import { libelleMoisCode, libelleNiveau } from "../../../i18n/libelles";
+import { NIVEAUX_ACQUISITION, niveauAcquisition, valeurApresChoix } from "../../../notation-prescolaire";
 
 // Modale de saisie d'une note unique.
 export function AjoutNoteModal({
   form, setForm, setModal,
   eleves, matieresForClasse, noteForms, defaultNoteType, maxNote,
-  schoolInfo, section, periodes, moisAnnee = [], annee, ajN, toast,
+  schoolInfo, section, periodes, moisAnnee = [], annee, ajN, toast, parAppreciations = false,
 }) {
   const { t } = useTranslation();
   const chg = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -33,6 +34,10 @@ export function AjoutNoteModal({
   const enregistrer = () => {
     if (!notePrete(form)) {
       avertir("Choisissez l'élève et la matière.");
+      return;
+    }
+    if (parAppreciations && !niveauAcquisition(form.note, maxNote)) {
+      avertir(t("preschoolGrading.required"));
       return;
     }
     const valeur = Number(form.note);
@@ -75,7 +80,15 @@ export function AjoutNoteModal({
           {noteForms.map(item => <option key={item.id} value={item.value}>{item.label}</option>)}
         </Selec>
         <AvisFormeNote type={form.type || defaultNoteType} style={{ gridColumn: "1/-1" }} />
-        <Input label={`Note (/${maxNote})`} type="number" min="0" max={maxNote} step="0.25" value={form.note || ""} onChange={chg("note")} />
+        {parAppreciations ? (
+          <Selec label={t("preschoolGrading.column")} value={niveauAcquisition(form.note, maxNote)?.id || ""}
+            onChange={e => { const id = e.target.value; setForm(p => ({ ...p, note: valeurApresChoix(id, "", maxNote) })); }}>
+            <option value="">{t("preschoolGrading.choose")}</option>
+            {NIVEAUX_ACQUISITION.map(n => <option key={n.id} value={n.id}>{libelleNiveau(n)}</option>)}
+          </Selec>
+        ) : (
+          <Input label={`Note (/${maxNote})`} type="number" min="0" max={maxNote} step="0.25" value={form.note || ""} onChange={chg("note")} />
+        )}
         <Selec label="Période" value={periode} onChange={chg("periode")}>
           {periodes.map(p => <option key={p} value={p}>{p}</option>)}
         </Selec>

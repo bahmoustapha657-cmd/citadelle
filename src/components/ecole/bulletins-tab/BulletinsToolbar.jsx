@@ -5,6 +5,7 @@ import { Btn } from "../../ui";
 import { imprimerBulletinsGroupes, imprimerFicheCompositions, PERIODE_ANNEE } from "../../../reports";
 import { estBloquePourImpaye } from "../../../mensualite-utils";
 import { correspondRechercheRapide } from "../../../recherche-eleves";
+import { notationParAppreciations } from "../../../notation-prescolaire";
 
 // Barre d'outils des bulletins : recherche, sélecteurs période/classe et
 // boutons d'impression (résultats d'évaluation, bulletins groupés).
@@ -22,6 +23,9 @@ export function BulletinsToolbar({
   // ce que le Premium apporte.
   const { planInfo } = useContext(SchoolContext);
   const estPremium = !!planInfo?.estPremium;
+  // La fiche de résultats classe les élèves sur leur moyenne : sans objet
+  // dans une maternelle notée par appréciations.
+  const avecResultats = !notationParAppreciations(schoolInfo, section);
   return (
     <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16,flexWrap:"wrap"}}>
       <strong style={{fontSize:14,color:C.blueDark,flex:1}}>{t("school.bulletins.title")}</strong>
@@ -38,7 +42,7 @@ export function BulletinsToolbar({
         <option value="all">{t("common.all")}</option>
         {classesUniq.map(c=><option key={c}>{c}</option>)}
       </select>
-      <select value={formatFiche} onChange={e=>setFormatFiche(e.target.value)}
+      {avecResultats && <><select value={formatFiche} onChange={e=>setFormatFiche(e.target.value)}
         title={t("school.bulletins.resultsFormatHelp")}
         style={{border:"1px solid #b0c4d8",borderRadius:7,padding:"6px 10px",fontSize:12,background:"#fff"}}>
         <option value="simple">{t("school.bulletins.resultsFormatSimple")}</option>
@@ -50,7 +54,7 @@ export function BulletinsToolbar({
         imprimerFicheCompositions(filtreClasse,periodeB,notes,matieres,elevesC,maxNote,schoolInfo,periodes,matieresForClasse,formatFiche);
       }}>
         {t("school.bulletins.evaluationResults")}
-      </Btn>
+      </Btn></>}
       <Btn v="vert" onClick={()=>{
         const elevesBtn=elevesFiltres
           .filter(e=>correspondRechercheRapide(e, rechercheMatricule))

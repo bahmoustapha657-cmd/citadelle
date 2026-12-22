@@ -7,6 +7,7 @@
 // Les sections d'agrégation vivent dans ./rapport-calculs.
 
 import { MOIS_ANNEE, anneeScolaireDeDate, getAnnee } from "../../constants.js";
+import { schoolInfoPourAnnee } from "../../reglages-annee.js";
 import {
   computeEffectifs,
   computeFinances,
@@ -28,7 +29,8 @@ const absenceDeLAnnee = (annee) => (a) =>
   anneeScolaireDeDate(String(a.date ?? "").trim().slice(0, 10)) === annee;
 
 // data = { annee, moisAnnee, eleves[], absences[], notes[], recettes[],
-//          depenses[], salaires[], ensC[], ensL[], ensP[], ensPre[] }
+//          depenses[], salaires[], ensC[], ensL[], ensP[], ensPre[],
+//          schoolInfo }
 export const computeRapportAnnuel = (data = {}) => {
   const {
     annee = getAnnee(),
@@ -43,6 +45,7 @@ export const computeRapportAnnuel = (data = {}) => {
     ensL = [],
     ensP = [],
     ensPre = [],
+    schoolInfo = {},
   } = data;
 
   const elevesActifs = eleves.filter((e) => e.statut === "Actif");
@@ -59,7 +62,7 @@ export const computeRapportAnnuel = (data = {}) => {
     }),
     ...computeRecouvrement(elevesActifs, moisAnnee),
     ...computeAbsences(absences.filter(absenceDeLAnnee(annee)), elevesActifs),
-    ...computePedagogie(elevesActifs, notes.filter(dansLAnnee)),
+    ...computePedagogie(elevesActifs, notes.filter(dansLAnnee), schoolInfoPourAnnee(schoolInfo, annee)),
     ...computeMensParClasse(elevesActifs, moisAnnee),
     ...computeSalairesSection(salairesAnnee),
   };

@@ -14,7 +14,7 @@ export function NotesGrille({
   eleves, notes, matieresForClasse, noteForms, periodes, moisAnnee = [], section = "", maxNote, annee, canCreate, ajN, toast,
   grilleClasse, setGrilleClasse, grillePeriode, setGrillePeriode, grilleType, setGrilleType,
   grilleMode, setGrilleMode, grilleMatiere, setGrilleMatiere, grilleEleve, setGrilleEleve,
-  grilleChanges, setGrilleChanges, grilleSaving, setGrilleSaving, triEleves,
+  grilleChanges, setGrilleChanges, grilleSaving, setGrilleSaving, triEleves, parAppreciations = false,
 }) {
   // Mois choisi dans la barre ; gardé tant qu'il appartient à la période.
   const [moisChoisi, setGrilleMois] = useState("");
@@ -22,7 +22,7 @@ export function NotesGrille({
   const grilleMois = moisAJour(moisChoisi, choix);
 
   const {
-    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, cleCellule, libelleColonne,
+    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, valeurEnregistree, cleCellule, libelleColonne,
     champMoisGrille, sauvegarderGrille,
   } = useNotesGrille({
     eleves, notes, matieresForClasse, annee, ajN, toast, maxNote,
@@ -52,6 +52,7 @@ export function NotesGrille({
         lignes={lignes} colonnes={colonnes} libelleColonne={libelleColonne} ligneHeader={grilleMode === "eleve" ? "Matière" : "Élève"}
         maxNote={maxNote} canCreate={canCreate}
         valeurCellule={valeurCellule} cleCellule={cleCellule} grilleChanges={grilleChanges} setGrilleChanges={setGrilleChanges}
+        valeurEnregistree={valeurEnregistree} parAppreciations={parAppreciations}
       />
     </div>
   );

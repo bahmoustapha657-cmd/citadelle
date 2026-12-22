@@ -1,4 +1,5 @@
-// Rangement des notes quand la périodicité change — orchestration.
+// Rangement des notes (et de leurs appréciations) quand la périodicité
+// change — orchestration.
 //
 // Avant : changer la périodicité, enregistrer, puis penser à ouvrir l'outil
 // « Migrer les notes existantes » et y choisir une destination par période
@@ -108,13 +109,20 @@ export function useRangementNotes() {
           return;
         }
       }
-      const { totalMaj, nonTraitees, erreurs } = await appliquerMapping(schoolId, r.propositions, choix, r.periodes, r.annee);
+      // Appréciation réunie : « 1er trimestre : texte », dans la langue de l'écran.
+      const formater = (periode, texte) => t("rangementNotes.appreciationReunie", {
+        periode: t(`rangementNotes.periodes.${periode}`, { defaultValue: periode }), texte,
+      });
+      const { totalMaj, appreciationsMaj, nonTraitees, erreurs } = await appliquerMapping(
+        schoolId, r.propositions, choix, r.periodes, r.annee, formater,
+      );
+      const nombres = { nombre: totalMaj, appreciations: appreciationsMaj };
       if (erreurs.length) {
-        toast(t("rangementNotes.incomplet", { nombre: totalMaj, erreur: erreurs[0] }), "danger");
+        toast(t("rangementNotes.incomplet", { ...nombres, erreur: erreurs[0] }), "danger");
       } else if (nonTraitees) {
-        toast(t("rangementNotes.nonTraitees", { nombre: totalMaj, reste: nonTraitees }), "warning");
+        toast(t("rangementNotes.nonTraitees", { ...nombres, reste: nonTraitees }), "warning");
       } else {
-        toast(t("rangementNotes.fait", { nombre: totalMaj }), "success");
+        toast(t("rangementNotes.fait", nombres), "success");
       }
       setRangement(null);
     } catch (e) {

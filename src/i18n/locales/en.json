@@ -1498,6 +1498,11 @@
     },
     "bilanC": {
       "balanceTitle": "Actual balance for the year {{year}}",
+      "staleTitle": "Figures from this device, last updated {{moment}}",
+      "stalePending": "Entries made on this device are waiting to be sent. Until they are, it receives nothing that changes elsewhere (other devices, corrections made by EduGest).",
+      "staleOffline": "This device is offline: it receives nothing that changes elsewhere (other devices, corrections made by EduGest).",
+      "staleStalled": "Sync is interrupted: this device receives nothing that changes elsewhere (other devices, corrections made by EduGest).",
+      "staleWhat": "The balance may therefore change at the next sync without anything having been collected. Keep EduGest open with Internet: the figures will update.",
       "equation": "<g>{{in}}</g> in − <r>{{out}}</r> out = <b>{{result}}</b>",
       "surplus": "surplus",
       "deficit": "deficit",
@@ -2216,6 +2221,62 @@
     "importMissing": "Missing month",
     "importOutside": "Month outside period {{period}}",
     "importHint": "Month column (after the grade): required for oral and written grades in secondary school — a month of the period (\"Oct\", \"Octobre\" or \"10\")."
+  },
+  "preschoolGrading": {
+    "levels": {
+      "acquis": "Acquired",
+      "enCours": "In progress",
+      "aRenforcer": "Needs support"
+    },
+    "short": {
+      "acquis": "A",
+      "enCours": "IP",
+      "aRenforcer": "NS"
+    },
+    "legend": {
+      "acquis": "the child succeeds alone",
+      "enCours": "the child succeeds with help",
+      "aRenforcer": "the child still needs support"
+    },
+    "column": "Assessment",
+    "choose": "— Assessment —",
+    "required": "Choose the assessment.",
+    "notEvaluated": "Not assessed",
+    "levelsColumn": "Levels",
+    "summary": "{{acquis}} acquired · {{enCours}} in progress · {{aRenforcer}} needing support",
+    "importInvalid": "Unknown assessment",
+    "importHint": "In the Assessment column, write Acquired, In progress or Needs support (A, IP and NS are also accepted).",
+    "settings": {
+      "title": "Preschool grading",
+      "intro": "Choose how your teachers assess preschool children. Primary and secondary keep their grades.",
+      "chiffres": "Numeric grades",
+      "chiffresDesc": "A grade out of 10 per subject. The report card shows averages, honours and rank.",
+      "appreciations": "Assessments",
+      "appreciationsDesc": "Acquired, In progress or Needs support for each subject. The report card shows no grade, average or rank.",
+      "kept": "You can change your mind: no grade is deleted. Grades already entered are shown as assessments (7/10 and above: Acquired; from 5 to below 7: In progress; below 5: Needs support). Closed years do not change.",
+      "preview": "See a sample report card"
+    },
+    "bulletin": {
+      "title": "Preschool report card",
+      "annualTitle": "Preschool year review",
+      "subject": "Learning area",
+      "summaryTitle": "Summary",
+      "legendTitle": "How to read this report card",
+      "teacherComment": "Teacher's comment",
+      "previewTitle": "Preschool report card preview",
+      "previewNotice": "Preview with a fictitious child. Your report cards will use your students, subjects and assessments."
+    },
+    "stats": {
+      "acquired": "Acquired",
+      "evaluated": "Assessments counted",
+      "byClass": "Levels by class (%)",
+      "bySubject": "Levels by subject (%)",
+      "evolution": "Levels by period (%)",
+      "girls": "Girls: acquired",
+      "boys": "Boys: acquired",
+      "none": "No assessment entered for {{period}}.",
+      "hint": "One assessment = one child in one subject."
+    }
   },
   "reports": {
     "schoolYear": "School year",
@@ -4078,11 +4139,11 @@
     }
   },
   "rangementNotes": {
-    "titreEnregistrement": "🗓️ New period system: sort the grades already entered",
-    "titreVerification": "🗓️ {{annee}} grades to sort",
+    "titreEnregistrement": "🗓️ New period system: sort the grades and appreciations already entered",
+    "titreVerification": "🗓️ {{annee}} grades and appreciations to sort",
     "changement": "{{groupe}}: {{avant}} → {{apres}}",
     "fleche": "→",
-    "intro": "{{annee}} grades entered in a period the school no longer uses: {{nombre}}. Here is where they go:",
+    "intro": "{{annee}} grades and appreciations entered in a period the school no longer uses. Here is where they go:",
     "quantite": "{{nombre}} grade(s)",
     "question": "{{periode}} · {{quantite}}: which period should they go into?",
     "repondre": "Answer each question marked ❓ to continue.",
@@ -4093,14 +4154,14 @@
     "confirmerEnregistrement": "Save and sort the grades",
     "confirmerVerification": "Sort the grades",
     "enCours": "Sorting…",
-    "avisChangement": "When you save, the grades already entered this year will be moved into the new periods. You will only be asked about a period that spans two new ones (for example term 2 when switching to semesters). Past years keep their period system.",
+    "avisChangement": "When you save, the grades and appreciations already entered this year will be moved into the new periods. You will only be asked about a period that spans two new ones (for example term 2 when switching to semesters). Past years keep their period system.",
     "verifier": "🔎 Check this year's grades",
     "verificationEnCours": "Checking…",
-    "verifierAide": "Finds this year's grades entered under another period system and moves them into the current periods.",
-    "toutEnOrdre": "All {{annee}} grades are in one of the school's periods: nothing to sort.",
-    "fait": "Grades sorted: {{nombre}}.",
-    "nonTraitees": "Grades sorted: {{nombre}}. Left in place: {{reste}} (not enough write rights on their section?).",
-    "incomplet": "Sorting incomplete. Grades sorted: {{nombre}}. Failure: {{erreur}}. Resume with \"Check this year's grades\".",
+    "verifierAide": "Finds this year's grades and appreciations entered under another period system and moves them into the current periods.",
+    "toutEnOrdre": "All {{annee}} grades and appreciations are in one of the school's periods: nothing to sort.",
+    "fait": "Sorting done: {{nombre}} grade(s) and {{appreciations}} appreciation(s).",
+    "nonTraitees": "Sorted: {{nombre}} grade(s) and {{appreciations}} appreciation(s). Left in place: {{reste}} (not enough write rights on their section?).",
+    "incomplet": "Sorting incomplete: {{nombre}} grade(s) and {{appreciations}} appreciation(s) sorted. Failure: {{erreur}}. Resume with \"Check this year's grades\".",
     "echec": "The grades were not sorted: {{message}}. Resume with \"Check this year's grades\".",
     "echecEnregistrement": "Error while saving: {{message}}",
     "echecAnalyse": "Could not check the grades already entered ({{message}}): nothing was saved. Try again.",
@@ -4121,7 +4182,10 @@
       "T3": "Term 3",
       "S1": "Semester 1",
       "S2": "Semester 2"
-    }
+    },
+    "quantiteAppreciations": "{{nombre}} appreciation(s)",
+    "appreciationReunie": "{{periode}}: {{texte}}",
+    "appreciationsReunies": "Appreciations: when several land in the same period for a student, they are combined into one, each text preceded by its period. You can edit it in Report cards."
   },
   "comptesPostes": {
     "onglets": {

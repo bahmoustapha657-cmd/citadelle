@@ -1,21 +1,29 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { C, estSorti } from "../../constants";
 import { Btn, Card, Chargement, Stat, Vide } from "../ui";
 import { imprimerListeClasse } from "../../reports";
 import { ApercuGraphiques } from "./apercu-tab/ApercuGraphiques";
 import { ApercuAnalytics } from "./apercu-tab/ApercuAnalytics";
+import { ApercuNiveaux } from "./apercu-tab/ApercuNiveaux";
+import { bilanGroupe, notationParAppreciations, partsBilan } from "../../notation-prescolaire";
 import { QrScannerModal } from "../verif-qr/QrScannerModal";
 
 export function ApercuTab({
   classes, eleves, ens, notes, absences, avecEns, moy, maxNote,
-  cC, cE, classesUniq, effectifReel, matieresForClasse, couleur, schoolInfo, periodes,
+  cC, cE, classesUniq, effectifReel, matieresForClasse, couleur, schoolInfo, periodes, section,
 }) {
   const { t } = useTranslation();
   const [scanQr, setScanQr] = useState(false);
   // Élèves présents : les partis ne sont plus dans l'effectif ni sur les
   // listes de classe imprimées.
   const presents = eleves.filter((e) => !estSorti(e));
+  // Maternelle par appréciations : la part d'acquis à la place de la moyenne.
+  const parAppreciations = notationParAppreciations(schoolInfo, section);
+  const bilan = useMemo(
+    () => (parAppreciations ? bilanGroupe(eleves.filter((e) => !estSorti(e)), notes, matieresForClasse, { maxNote }) : null),
+    [parAppreciations, eleves, notes, matieresForClasse, maxNote],
+  );
   return (
     <div>
       <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
@@ -26,7 +34,9 @@ export function ApercuTab({
         <Stat label={t("school.classes.title")} value={classes.length}/>
         <Stat label={t("school.students.active")} value={eleves.filter(e=>e.statut==="Actif").length} sub={`/ ${presents.length}`}/>
         {avecEns&&<Stat label={t("school.teachers.title")} value={ens.length}/>}
-        <Stat label={t("school.bulletins.average")} value={`${moy}/${maxNote}`} bg="#eaf4e0"/>
+        {parAppreciations
+          ? <Stat label={t("preschoolGrading.stats.acquired")} value={bilan.evalues ? `${partsBilan(bilan).acquis} %` : "—"} bg="#eaf4e0"/>
+          : <Stat label={t("school.bulletins.average")} value={`${moy}/${maxNote}`} bg="#eaf4e0"/>}
         <Stat label={t("dashboard.absences")} value={absences.length} bg="#fef3e0"/>
       </div>
       {(cC||cE)?<Chargement/>:classes.length===0&&eleves.length===0?<Vide icone={avecEns?"🏫":"🎒"} msg="Module vide"/>
@@ -52,13 +62,16 @@ export function ApercuTab({
 
       <ApercuGraphiques
         classes={classes} eleves={eleves} notes={notes} effectifReel={effectifReel}
-        matieresForClasse={matieresForClasse} couleur={couleur} maxNote={maxNote}
+        matieresForClasse={matieresForClasse} couleur={couleur} maxNote={maxNote} sansMoyenne={parAppreciations}
       />
 
-      <ApercuAnalytics
-        classes={classes} eleves={eleves} notes={notes}
-        matieresForClasse={matieresForClasse} periodes={periodes} maxNote={maxNote} couleur={couleur}
-      />
+      {parAppreciations
+        ? <ApercuNiveaux classes={classes} eleves={eleves} notes={notes}
+            matieresForClasse={matieresForClasse} periodes={periodes} maxNote={maxNote}/>
+        : <ApercuAnalytics
+            classes={classes} eleves={eleves} notes={notes}
+            matieresForClasse={matieresForClasse} periodes={periodes} maxNote={maxNote} couleur={couleur}
+          />}
     </div>
   );
 }

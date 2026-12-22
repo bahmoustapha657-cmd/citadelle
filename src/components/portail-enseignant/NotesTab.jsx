@@ -19,6 +19,7 @@ export function NotesTab({
   isPrimaire,
   matieresDispo,
   maxNote,
+  parAppreciations = false,
   eleves,
   portalData,
   modalNote, setModalNote,
@@ -41,7 +42,7 @@ export function NotesTab({
         c1={c1} matiere={matiere} schoolInfo={schoolInfo} utilisateur={utilisateur}
         periodeN={periodeN} setPeriodeN={setPeriodeN} periodes={periodes} mesClasses={mesClasses}
         classeNotes={classeNotes} setClasseNotes={setClasseNotes}
-        notesPeriode={notesPeriode} maxNote={maxNote} enregistrement={enregistrement}
+        notesPeriode={notesPeriode} maxNote={maxNote} parAppreciations={parAppreciations} enregistrement={enregistrement}
         pendingSync={pendingSync} syncing={syncing} synchroniser={synchroniser}
         ouvrirGrille={ouvrirGrille} ouvrirCreationNote={ouvrirCreationNote}
         ouvrirEditionNote={ouvrirEditionNote} supprimerNote={supprimerNote}
@@ -50,7 +51,7 @@ export function NotesTab({
       {modalNote === "grid" && (
         <GrilleModale
           matiere={matiere} mesClasses={mesClasses} noteForms={noteForms} periodes={periodes}
-          isPrimaire={isPrimaire} matieresDispo={matieresDispo} maxNote={maxNote} section={utilisateur?.section || "secondaire"}
+          isPrimaire={isPrimaire} matieresDispo={matieresDispo} maxNote={maxNote} parAppreciations={parAppreciations} section={utilisateur?.section || "secondaire"}
           gridForm={gridForm} setGridForm={setGridForm} majGrid={majGrid} portalData={portalData} schoolInfo={schoolInfo}
           gridProgress={gridProgress} enregistrement={enregistrement}
           setModalNote={setModalNote} enregistrerGrille={enregistrerGrille}
@@ -61,7 +62,7 @@ export function NotesTab({
         <NoteModale
           modalNote={modalNote} setModalNote={setModalNote} formNote={formNote} setFormNote={setFormNote}
           eleves={eleves} noteForms={noteForms} defaultNoteType={defaultNoteType}
-          periodeN={periodeN} periodes={periodes} maxNote={maxNote}
+          periodeN={periodeN} periodes={periodes} maxNote={maxNote} parAppreciations={parAppreciations}
           isPrimaire={isPrimaire} matieresDispo={matieresDispo} section={utilisateur?.section || "secondaire"}
           enregistrement={enregistrement} enregistrerNote={enregistrerNote}
           triEleves={schoolInfo?.triEleves}

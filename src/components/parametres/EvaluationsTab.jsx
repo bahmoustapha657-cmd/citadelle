@@ -1,7 +1,10 @@
 import React from "react";
-import { C } from "../../constants";
+import { useTranslation } from "react-i18next";
+import { C, isSectionActive } from "../../constants";
 import { getEffetForme } from "../../evaluation-forms";
+import { NOTATION_APPRECIATIONS, NOTATION_CHIFFRES, NIVEAUX_ACQUISITION, lireNotationPrescolaire } from "../../notation-prescolaire";
 import { MODELES_BULLETIN } from "../../reports/bulletins/bulletin-page";
+import { BadgeNiveau } from "../notation/NiveauAcquisition";
 import { Btn } from "../ui";
 
 // Onglet "Évaluations" de ParametresEcole.
@@ -65,6 +68,10 @@ export function EvaluationsTab({
       </div>
     </div>
 
+    {isSectionActive(form, "prescolaire") && (
+      <NotationMaternelle form={form} setForm={setForm} schoolInfo={schoolInfo} sec={sec}/>
+    )}
+
     <div style={sec}>
       <h3 style={{margin:"0 0 10px",fontSize:14,fontWeight:800,color:C.blueDark}}>📝 Formes de notes</h3>
       <p style={{margin:"0 0 16px",fontSize:12,color:"#64748b"}}>
@@ -88,6 +95,48 @@ export function EvaluationsTab({
         setEvaluationLabel={setEvaluationLabel} toggleEvaluationActive={toggleEvaluationActive} inp={inp}/>
     </div>
     </>
+  );
+}
+
+// Maternelle : notes chiffrées ou appréciations (notation-prescolaire.js).
+// Affiché seulement si l'école a une maternelle.
+function NotationMaternelle({ form, setForm, schoolInfo, sec }) {
+  const { t } = useTranslation();
+  const choix = lireNotationPrescolaire(form);
+  // Fenêtre ouverte sur le clic (sinon bloquée), module chargé ensuite.
+  const voirApercu = () => {
+    const win = window.open("", "_blank");
+    import("../../reports/bulletins/bulletin-apercu")
+      .then(({ apercuBulletinMaternelle }) => apercuBulletinMaternelle({ ...schoolInfo, ...form }, win))
+      .catch(() => win?.close());
+  };
+  return (
+    <div style={sec}>
+      <h3 style={{margin:"0 0 10px",fontSize:14,fontWeight:800,color:C.blueDark}}>🧸 {t("preschoolGrading.settings.title")}</h3>
+      <p style={{margin:"0 0 12px",fontSize:12,color:"#64748b"}}>{t("preschoolGrading.settings.intro")}</p>
+      <div role="radiogroup" aria-label={t("preschoolGrading.settings.title")} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:10}}>
+        {[NOTATION_CHIFFRES, NOTATION_APPRECIATIONS].map((id) => {
+          const actif = choix === id;
+          return (
+            <label key={id} style={{display:"flex",gap:10,alignItems:"flex-start",padding:"12px 14px",borderRadius:12,cursor:"pointer",border:`2px solid ${actif?C.green:"#e2e8f0"}`,background:actif?"#f0fdf4":"#fff"}}>
+              <input type="radio" name="notationPrescolaire" value={id} checked={actif} style={{marginTop:2}}
+                onChange={()=>setForm((p)=>({...p,notationPrescolaire:id}))}/>
+              <span>
+                <strong style={{display:"block",fontSize:13,color:C.blueDark}}>{t(`preschoolGrading.settings.${id}`)}</strong>
+                <span style={{display:"block",margin:"3px 0 8px",fontSize:12,color:"#64748b",lineHeight:1.5}}>{t(`preschoolGrading.settings.${id}Desc`)}</span>
+                {id === NOTATION_APPRECIATIONS && <span style={{display:"flex",flexWrap:"wrap",gap:6}}>{NIVEAUX_ACQUISITION.map((n)=><BadgeNiveau key={n.id} niveau={n}/>)}</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {choix === NOTATION_APPRECIATIONS && (
+        <div style={{marginTop:12}}>
+          <p style={{margin:"0 0 10px",fontSize:12,color:"#64748b",lineHeight:1.5}}>{t("preschoolGrading.settings.kept")}</p>
+          <Btn sm v="ghost" onClick={voirApercu}>👁️ {t("preschoolGrading.settings.preview")}</Btn>
+        </div>
+      )}
+    </div>
   );
 }
 

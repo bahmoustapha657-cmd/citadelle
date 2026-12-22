@@ -1498,6 +1498,11 @@
     },
     "bilanC": {
       "balanceTitle": "Solde réel de l'année {{year}}",
+      "staleTitle": "Chiffres de cet appareil, pas à jour depuis {{moment}}",
+      "stalePending": "Des saisies de cet appareil attendent d'être envoyées. Tant qu'elles ne sont pas parties, il ne reçoit rien de ce qui change ailleurs (autres postes, corrections faites par EduGest).",
+      "staleOffline": "Cet appareil est hors ligne : il ne reçoit rien de ce qui change ailleurs (autres postes, corrections faites par EduGest).",
+      "staleStalled": "La synchronisation est interrompue : cet appareil ne reçoit rien de ce qui change ailleurs (autres postes, corrections faites par EduGest).",
+      "staleWhat": "Le solde peut donc changer à la prochaine synchronisation sans que rien n'ait été encaissé. Laissez EduGest ouvert avec Internet : les chiffres se mettront à jour.",
       "equation": "<g>{{in}}</g> entrés − <r>{{out}}</r> sortis = <b>{{result}}</b>",
       "surplus": "excédent",
       "deficit": "déficit",
@@ -2216,6 +2221,62 @@
     "importMissing": "Mois manquant",
     "importOutside": "Mois hors de la période {{period}}",
     "importHint": "Colonne Mois (après la note) : exigée pour les oraux et les écrits du secondaire — un mois de la période (« Oct », « Octobre » ou « 10 »)."
+  },
+  "preschoolGrading": {
+    "levels": {
+      "acquis": "Acquis",
+      "enCours": "En cours d'acquisition",
+      "aRenforcer": "À renforcer"
+    },
+    "short": {
+      "acquis": "A",
+      "enCours": "EC",
+      "aRenforcer": "AR"
+    },
+    "legend": {
+      "acquis": "l'enfant réussit seul",
+      "enCours": "l'enfant réussit avec de l'aide",
+      "aRenforcer": "l'enfant a encore besoin d'être accompagné"
+    },
+    "column": "Appréciation",
+    "choose": "— Appréciation —",
+    "required": "Choisissez l'appréciation.",
+    "notEvaluated": "Non évalué",
+    "levelsColumn": "Niveaux",
+    "summary": "{{acquis}} acquis · {{enCours}} en cours · {{aRenforcer}} à renforcer",
+    "importInvalid": "Appréciation inconnue",
+    "importHint": "Dans la colonne Appréciation, écrivez Acquis, En cours d'acquisition ou À renforcer (A, EC et AR sont aussi acceptés).",
+    "settings": {
+      "title": "Notation de la maternelle",
+      "intro": "Choisissez comment vos enseignants évaluent les enfants de la maternelle. Le primaire et le secondaire gardent leurs notes.",
+      "chiffres": "Notes chiffrées",
+      "chiffresDesc": "Une note sur 10 par matière. Le bulletin donne les moyennes, la mention et le rang.",
+      "appreciations": "Appréciations",
+      "appreciationsDesc": "Acquis, En cours d'acquisition ou À renforcer pour chaque matière. Le bulletin ne montre ni note, ni moyenne, ni rang.",
+      "kept": "Vous pouvez changer d'avis : aucune note n'est effacée. Les notes déjà saisies s'affichent en appréciations (7/10 et plus : Acquis ; de 5 à moins de 7 : En cours d'acquisition ; moins de 5 : À renforcer). Les années déjà clôturées ne changent pas.",
+      "preview": "Voir un bulletin d'exemple"
+    },
+    "bulletin": {
+      "title": "Bulletin de la maternelle",
+      "annualTitle": "Bilan de l'année en maternelle",
+      "subject": "Domaine d'apprentissage",
+      "summaryTitle": "En résumé",
+      "legendTitle": "Lecture du bulletin",
+      "teacherComment": "Appréciation de l'enseignant",
+      "previewTitle": "Aperçu du bulletin de la maternelle",
+      "previewNotice": "Aperçu avec un enfant fictif. Vos bulletins reprendront vos élèves, vos matières et vos appréciations."
+    },
+    "stats": {
+      "acquired": "Acquis",
+      "evaluated": "Évaluations comptées",
+      "byClass": "Niveaux par classe (%)",
+      "bySubject": "Niveaux par matière (%)",
+      "evolution": "Niveaux par période (%)",
+      "girls": "Filles : acquis",
+      "boys": "Garçons : acquis",
+      "none": "Aucune appréciation saisie pour {{period}}.",
+      "hint": "Une évaluation = un enfant dans une matière."
+    }
   },
   "reports": {
     "schoolYear": "Année scolaire",
@@ -4078,11 +4139,11 @@
     }
   },
   "rangementNotes": {
-    "titreEnregistrement": "🗓️ Nouvelle périodicité : ranger les notes déjà saisies",
-    "titreVerification": "🗓️ Notes de {{annee}} à ranger",
+    "titreEnregistrement": "🗓️ Nouvelle périodicité : ranger les notes et appréciations déjà saisies",
+    "titreVerification": "🗓️ Notes et appréciations de {{annee}} à ranger",
     "changement": "{{groupe}} : {{avant}} → {{apres}}",
     "fleche": "→",
-    "intro": "Notes de {{annee}} saisies dans une période que l'école n'utilise plus : {{nombre}}. Voici où elles vont :",
+    "intro": "Notes et appréciations de {{annee}} saisies dans une période que l'école n'utilise plus. Voici où elles vont :",
     "quantite": "{{nombre}} note(s)",
     "question": "{{periode}} · {{quantite}} : dans quelle période les ranger ?",
     "repondre": "Répondez à chaque question marquée ❓ pour continuer.",
@@ -4093,14 +4154,14 @@
     "confirmerEnregistrement": "Enregistrer et ranger les notes",
     "confirmerVerification": "Ranger les notes",
     "enCours": "Rangement en cours…",
-    "avisChangement": "À l'enregistrement, les notes déjà saisies cette année seront rangées dans les nouvelles périodes. Seule une période à cheval (par exemple le 2e trimestre quand on passe au semestre) vous sera demandée. Les années passées gardent leur périodicité.",
+    "avisChangement": "À l'enregistrement, les notes et appréciations déjà saisies cette année seront rangées dans les nouvelles périodes. Seule une période à cheval (par exemple le 2e trimestre quand on passe au semestre) vous sera demandée. Les années passées gardent leur périodicité.",
     "verifier": "🔎 Vérifier les notes de cette année",
     "verificationEnCours": "Vérification…",
-    "verifierAide": "Retrouve les notes de cette année saisies sous une autre périodicité et les range dans les périodes actuelles.",
-    "toutEnOrdre": "Toutes les notes de {{annee}} sont dans une période de l'école : rien à ranger.",
-    "fait": "Notes rangées : {{nombre}}.",
-    "nonTraitees": "Notes rangées : {{nombre}}. Laissées en place : {{reste}} (droits d'écriture insuffisants sur leur section ?).",
-    "incomplet": "Rangement incomplet. Notes rangées : {{nombre}}. Échec : {{erreur}}. Reprenez avec « Vérifier les notes de cette année ».",
+    "verifierAide": "Retrouve les notes et appréciations de cette année saisies sous une autre périodicité et les range dans les périodes actuelles.",
+    "toutEnOrdre": "Toutes les notes et appréciations de {{annee}} sont dans une période de l'école : rien à ranger.",
+    "fait": "Rangement terminé : {{nombre}} note(s) et {{appreciations}} appréciation(s).",
+    "nonTraitees": "Rangées : {{nombre}} note(s) et {{appreciations}} appréciation(s). Laissées en place : {{reste}} (droits d'écriture insuffisants sur leur section ?).",
+    "incomplet": "Rangement incomplet : {{nombre}} note(s) et {{appreciations}} appréciation(s) rangées. Échec : {{erreur}}. Reprenez avec « Vérifier les notes de cette année ».",
     "echec": "Les notes n'ont pas été rangées : {{message}}. Reprenez avec « Vérifier les notes de cette année ».",
     "echecEnregistrement": "Erreur lors de l'enregistrement : {{message}}",
     "echecAnalyse": "Impossible de vérifier les notes déjà saisies ({{message}}) : rien n'a été enregistré. Réessayez.",
@@ -4121,7 +4182,10 @@
       "T3": "3e trimestre",
       "S1": "1er semestre",
       "S2": "2e semestre"
-    }
+    },
+    "quantiteAppreciations": "{{nombre}} appréciation(s)",
+    "appreciationReunie": "{{periode}} : {{texte}}",
+    "appreciationsReunies": "Appréciations : quand plusieurs arrivent dans la même période pour un élève, elles sont réunies en une seule, chaque texte précédé de sa période. Vous pourrez la retoucher dans Bulletins de notes."
   },
   "comptesPostes": {
     "onglets": {

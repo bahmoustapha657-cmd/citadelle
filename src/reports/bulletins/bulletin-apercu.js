@@ -4,8 +4,12 @@
 // Un élève fictif dans une classe fictive, imprimé avec l'en-tête, les
 // couleurs et les signatures de l'école : la Direction voit le rendu du
 // modèle avant de le choisir. Aucune donnée réelle n'est lue ni écrite.
+import { MATIERES_PRESCOLAIRE } from "../../constants.js";
+import { valeurNiveau } from "../../notation-prescolaire.js";
 import { getPeriodesForSection } from "../../period-utils.js";
+import { tr } from "../print-helpers.js";
 import { qrImgHtml } from "../qr.js";
+import { buildBulletinAppreciationsHTML } from "./bulletin-appreciations.js";
 import {
   getEvolutionPeriode, getMoyenneClasseParMatiere, getMoyennesPeriodes, getProfesseursParMatiere,
   getRangEleve, getRangsParMatiere, getStatsClasse,
@@ -42,6 +46,32 @@ function donneesFictives(periodes) {
     });
   })));
   return { eleves, notes };
+}
+
+// Bulletin de la maternelle par appréciations : un enfant fictif, chaque
+// domaine du programme évalué une fois.
+// i18n-ignore
+const ENFANT = { _id: "apercu-m", nom: "BARRY", prenom: "Aminata", sexe: "F", classe: "Moyenne Section", matricule: "0112", dateNaissance: "2021-05-08", lieuNaissance: "Labé" };
+const NIVEAUX_ENFANT = ["acquis", "enCours", "acquis", "acquis", "enCours", "acquis", "aRenforcer", "acquis"];
+// i18n-ignore
+const APPRECIATION_ENFANT = "Aminata participe avec plaisir et s'exprime bien. Elle progresse en graphisme ; encourageons-la dans les jeux de motricité.";
+
+export async function apercuBulletinMaternelle(schoolInfo = {}, win = null) {
+  const niveau = "prescolaire", maxNote = 10;
+  const periodes = getPeriodesForSection(schoolInfo, niveau);
+  const periode = periodes[0];
+  const notes = MATIERES_PRESCOLAIRE.map(({ nom }, i) => ({
+    eleveId: ENFANT._id, matiere: nom, periode, note: valeurNiveau(NIVEAUX_ENFANT[i % NIVEAUX_ENFANT.length], maxNote),
+  }));
+  const page = buildBulletinAppreciationsHTML({
+    eleve: ENFANT, notes, matieres: MATIERES_PRESCOLAIRE, periode, periodes, niveau, maxNote, schoolInfo,
+    appreciation: APPRECIATION_ENFANT, qr: await qrImgHtml("APERCU EDUGEST", { size: 92 }),
+  });
+  const avis = `<div class="no-print" style="max-width:210mm;margin:8px auto;padding:8px 12px;border-radius:8px;background:#fef3c7;border:1px solid #fbbf24;color:#92400e;font:13px Arial,sans-serif">${tr("preschoolGrading.bulletin.previewNotice")}</div>`;
+  ouvrirFenetreBulletin({
+    title: tr("preschoolGrading.bulletin.previewTitle"), body: avis + page,
+    schoolInfo: { ...schoolInfo, modeleBulletin: "classique" }, win, imprimer: false,
+  });
 }
 
 // `win` : fenêtre ouverte sur le clic (avant tout await), sinon bloquée.

@@ -5,13 +5,16 @@
 // gabarit HTML d'une page dans bulletins/bulletin-page.js et la fiche de
 // compositions dans bulletins/fiche-compositions.js (réexportée ci-dessous).
 
-import { getAnnee } from "../constants.js";
+import { comparerClassesParNiveau, getAnnee } from "../constants.js";
 import { getPeriodesForSection } from "../period-utils.js";
 import { getGeneralAverage } from "../note-utils";
 import { notesDeLEleve } from "../note-index.js";
 import { tr } from "./print-helpers.js";
 import { qrSecuriseImgHtml, qrPayload } from "./qr.js";
 import { assiduiteEleve } from "../absences-eleves.js";
+import { notationParAppreciations } from "../notation-prescolaire.js";
+import { trierElevesAlpha } from "../ordre-eleves.js";
+import { buildBulletinAppreciationsHTML } from "./bulletins/bulletin-appreciations.js";
 import {
   getEvolutionPeriode,
   getMoyenneClasseParMatiere,
@@ -69,6 +72,42 @@ const extrasEleve = ({ eleve, notesReelles, matieres, niveau, periodes, absences
   assiduite: Array.isArray(absences) ? assiduiteEleve(absences, eleve._id, getAnnee()) : null,
 });
 
+// Maternelle notée par appréciations : son propre bulletin, sans note, ni
+// moyenne, ni rang (ni dans le QR). Les pages suivent l'ordre alphabétique de
+// chaque classe — pas de classement. `classeEntiere` : élèves dont les notes
+// disent quelles matières ont été évaluées ; null (portail parent) = toutes.
+async function imprimerBulletinsAppreciations({
+  win, titre, eleves, notes, matsFor, periode, periodes, niveau, maxNote, schoolInfo, appreciations = {}, classeEntiere = null,
+}) {
+  const matieresClasse = new Map();
+  const matieresDe = (classe) => {
+    if (!matieresClasse.has(classe)) {
+      const mats = matsFor(classe) || [];
+      matieresClasse.set(classe, classeEntiere
+        ? matieresCompteesClasse(mats, notes, classeEntiere.filter((e) => e.classe === classe), periode === PERIODE_ANNEE ? null : periode)
+        : mats);
+    }
+    return matieresClasse.get(classe);
+  };
+  const ordonnes = trierElevesAlpha(eleves, schoolInfo.triEleves)
+    .sort((a, b) => comparerClassesParNiveau(a.classe, b.classe));
+  const pages = await Promise.all(ordonnes.map(async (eleve) => buildBulletinAppreciationsHTML({
+    eleve, notes, matieres: matieresDe(eleve.classe), periode, periodes, niveau, maxNote, schoolInfo,
+    appreciation: appreciations?.[eleve._id] || "",
+    qr: await qrSecuriseImgHtml(qrPayload({
+      EduGest: "Bulletin",
+      Eleve: `${eleve.nom || ""} ${eleve.prenom || ""}`,
+      IEN: eleve.ien,
+      Classe: eleve.classe,
+      Periode: periode === PERIODE_ANNEE ? "Annee" : periode,
+      Annee: getAnnee(),
+    }), schoolInfo, { size: 92, alt: "QR bulletin" }),
+  })));
+  ouvrirFenetreBulletin({
+    title: titre, body: pages.join(""), schoolInfo: { ...schoolInfo, modeleBulletin: "classique" }, win,
+  });
+}
+
 export const imprimerBulletin = async (eleve, notes, matieres, periode, niveau, maxNote = 20, schoolInfo = {}, options = {}) => {
   // Fenêtre ouverte AVANT l'await QR (geste utilisateur) pour éviter le blocage.
   const win = window.open("", "_blank");
@@ -78,6 +117,16 @@ export const imprimerBulletin = async (eleve, notes, matieres, periode, niveau, 
   const periodesSection = (Array.isArray(options.periodes) && options.periodes.length)
     ? options.periodes
     : getPeriodesForSection(schoolInfo, niveau);
+
+  if (notationParAppreciations(schoolInfo, niveau)) {
+    await imprimerBulletinsAppreciations({
+      win, eleves: [eleve], notes: notesReelles, matsFor: () => matieres, periode, periodes: periodesSection,
+      niveau, maxNote, schoolInfo, classeEntiere: allEleves,
+      appreciations: { [eleve._id]: options.appreciation || "" },
+      titre: `${tr("preschoolGrading.bulletin.title")} — ${eleve.nom || ""} ${eleve.prenom || ""} — ${periode === PERIODE_ANNEE ? tr("reports.annual") : periode}`,
+    });
+    return;
+  }
 
   // Mode « Fin d'année » : on remplace les notes réelles par des notes
   // annuelles synthétiques (comme l'impression groupée), sinon le bulletin
@@ -155,6 +204,15 @@ export const imprimerBulletinsGroupes = async (eleves, notes, matieres, periode,
   const periodesReelles = (Array.isArray(periodesSection) && periodesSection.length)
     ? periodesSection
     : getPeriodesForSection(schoolInfo, niveau);
+
+  if (notationParAppreciations(schoolInfo, niveau)) {
+    await imprimerBulletinsAppreciations({
+      win, eleves, notes, matsFor: getMatCl, periode, periodes: periodesReelles,
+      niveau, maxNote, schoolInfo, classeEntiere: eleves, appreciations: appreciationsParEleve,
+      titre: `${tr("preschoolGrading.bulletin.title")} ${classe || ""} — ${periode === PERIODE_ANNEE ? tr("reports.annual") : periode} — ${tr("reports.schoolYear")} ${getAnnee()}`,
+    });
+    return;
+  }
 
   // Mode « Fin d'année » : on remplace les notes par des notes annuelles
   // synthétiques (moyenne des périodes), puis le pipeline normal calcule
