@@ -58,6 +58,8 @@ function promptSuperadmin(p: Record<string, unknown> = {}): string {
   ].filter(Boolean).join("\n\n");
 }
 
+// Le nom de l'élève n'entre jamais dans la demande, même envoyé par une
+// version de l'application pas encore à jour (cf. src/appreciation-anonyme.js).
 function promptAppreciation(p: Record<string, any> = {}): string {
   const lignes = Array.isArray(p.notesMatieres)
     ? p.notesMatieres.filter((x: any) => x?.matiere && x.moyenne != null)
@@ -67,7 +69,8 @@ function promptAppreciation(p: Record<string, any> = {}): string {
     "Tu es un enseignant expérimenté qui rédige l'appréciation de bulletin d'un élève.",
     "Rédige UNE appréciation en français, de 1 à 3 phrases, au ton bienveillant mais honnête, fondée sur les résultats (progrès, points forts, axes à travailler).",
     "Réponds UNIQUEMENT par le texte de l'appréciation : pas de préambule, pas de guillemets, pas de salutation, et ne mentionne jamais d'IA.",
-    `Élève : ${p.nom || "l'élève"}${p.classe ? ` — Classe ${p.classe}` : ""}${p.periode ? ` — Période ${p.periode}` : ""}.`,
+    "Le nom de l'élève n'est pas communiqué : n'en invente pas, écris « l'élève » si tu dois le désigner.",
+    [p.classe ? `Classe : ${p.classe}.` : "", p.periode ? `Période : ${p.periode}.` : ""].filter(Boolean).join(" "),
     p.moyenne && p.moyenne !== "—" ? `Moyenne générale : ${p.moyenne}/20${p.mention ? ` (mention ${p.mention})` : ""}.` : "",
     lignes ? `Résultats par matière :\n${lignes}` : "",
     p.consigne ? `Consigne du professeur à intégrer : ${p.consigne}` : "",

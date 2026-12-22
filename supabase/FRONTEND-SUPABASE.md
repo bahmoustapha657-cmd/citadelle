@@ -105,17 +105,6 @@ Vérifié en live contre l'école **citadelle** :
 - **Assistant IA** : génération d'appréciation de bulletin (primaire/secondaire) + assistant superadmin, via Edge Function `ia` (Anthropic `claude-opus-4-8`). ⚠️ génération réelle non vérifiée ici (clé Anthropic requise).
 - **Photos / logos** : base64 en champ — aucun stockage externe à migrer. ✅
 
-## Identifiants de test (citadelle)
-
-| Rôle | code / login / mdp |
-|---|---|
-| Direction | `citadelle` / `directeur` / `Test1234!` |
-| Enseignant | `citadelle` / `fatoumatabinta.diallo` / `Test1234!` |
-| Parent | `citadelle` / `parent.haidara` / `Test1234!` |
-| Superadmin | `superadmin` / `superadmin` / `Test1234!` |
-
-> ⚠️ Ce sont de vrais comptes citadelle avec un mot de passe de test connu (posés pour la recette Supabase). À **réinitialiser** avant toute mise en production de la base Supabase.
-
 ## Mode hors ligne (PowerSync) — vague 1, périmètre académique
 
 `eleves`, `classes`, `matieres`, `enseignants`, `emplois`,
