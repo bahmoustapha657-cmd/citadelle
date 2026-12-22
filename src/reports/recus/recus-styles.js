@@ -2,10 +2,14 @@
 // PRINT_RESET est ajouté en amont par l'appelant.
 // Chaque exemplaire occupe exactement une demi-page (flex:1 1 0) : il ne
 // grandit jamais au point de pousser le second sur une deuxième feuille.
+// Le document garde la largeur de l'A4 à l'écran aussi : RECU_AJUSTEMENT mesure
+// dans la fenêtre d'impression, avant la mise en page de la feuille. À la
+// largeur d'un écran de PC, les frais et le versement d'un reçu très chargé
+// tenaient sur moins de lignes, et le bas du reçu était coupé sur papier.
 export const RECU_STYLES = `
     *{box-sizing:border-box}
     body{font-family:Arial,sans-serif;margin:0;padding:6mm;background:#fff;
-         height:282mm;display:flex;flex-direction:column;gap:3mm}
+         width:210mm;height:282mm;display:flex;flex-direction:column;gap:3mm}
     .recu{flex:1 1 0;min-height:0;overflow:hidden;padding:8px 12px;border:1px solid #bbb;border-radius:3px;display:flex;flex-direction:column;position:relative}
     .recu-corps{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
     .watermark{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
