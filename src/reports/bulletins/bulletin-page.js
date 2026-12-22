@@ -14,6 +14,7 @@ import {
   enteteDoc,
   tr,
 } from "../print-helpers.js";
+import { mentionNonSigne } from "../qr.js";
 import { blocsSignatures, imagesHTML, imagesSignataire } from "../signatures.js";
 import { getInitiales, ordinalFr } from "./bulletin-format.js";
 import { computeBulletinModel } from "./bulletin-page-data.js";
@@ -140,7 +141,7 @@ export function buildBulletinPageHTML({
         <div style="font-size:11px;opacity:0.85">${labelPeriode} — ${tr("reports.schoolYear")} ${annee}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
-        <div style="font-size:9.5px;opacity:0.78;font-family:monospace;text-align:end">${tr("reports.bulletinNumber")} ${numero}</div>
+        <div style="font-size:9.5px;opacity:0.78;font-family:monospace;text-align:end">${tr("reports.bulletinNumber")} ${numero}${mentionNonSigne(qr)}</div>
         ${qr ? `<div style="background:#fff;padding:3px;border-radius:5px;line-height:0;flex-shrink:0">${qr}</div>` : ""}
       </div>
     </div>

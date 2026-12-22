@@ -68,6 +68,8 @@ const bandeauNonSigne = (motif) => (AVIS[motif]
 // papier (legendeQr) au lieu d'annoncer une vérification.
 export const estNonSigne = (qrHtml) => String(qrHtml || "").includes("data-non-signe");
 export const legendeQr = (qrHtml) => tr(estNonSigne(qrHtml) ? "reports.qrUnsigned" : "reports.qrVerify");
+// Gabarits sans légende sous le QR : la mention suit le numéro du bulletin.
+export const mentionNonSigne = (qrHtml) => (estNonSigne(qrHtml) ? `<br/>${legendeQr(qrHtml)}` : "");
 
 // QR d'un document, SIGNÉ par le serveur (qr-signature.js). Sans signature
 // possible, l'impression continue avec l'ancien format, que le scanner annonce
