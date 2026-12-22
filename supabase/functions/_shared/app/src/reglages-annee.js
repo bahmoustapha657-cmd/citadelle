@@ -15,11 +15,12 @@
 // jour, comme avant.
 import { matieresEvaluees } from "./matiere-nature.js";
 import { getPeriodesForSection } from "./period-utils.ts";
+import { NOTATION_APPRECIATIONS, NOTATION_CHIFFRES } from "./notation-prescolaire.js";
 
 // Clés de la fiche école qui changent le calcul ou la présentation des notes.
 export const CLES_REGLAGES_ECOLE = [
   "periodicite", "periodicitePrimaire", "periodiciteSecondaire", "periodicitePrescolaire",
-  "evaluationForms", "modeleBulletin",
+  "evaluationForms", "modeleBulletin", "notationPrescolaire",
 ];
 
 export const SECTIONS_MATIERES = ["prescolaire", "primaire", "college", "lycee"];
@@ -56,9 +57,17 @@ export function reglagesDeLAnnee(schoolInfo = {}, annee = "") {
 
 // Fiche école vue depuis `annee` : les réglages figés de l'année par-dessus
 // ceux du jour (nom, logo, signataires… ne changent pas).
+//
+// Notation de la maternelle : une année passée qui n'en dit rien a été notée
+// en chiffres, le choix n'existait pas. Passer aux appréciations aujourd'hui
+// ne réécrit donc pas ses bulletins.
 export function schoolInfoPourAnnee(schoolInfo = {}, annee = "") {
   const reglages = reglagesDeLAnnee(schoolInfo, annee);
-  return reglages?.ecole ? { ...schoolInfo, ...reglages.ecole } : schoolInfo;
+  const passee = !!annee && annee < (schoolInfo.anneeScolaire || "");
+  const enChiffres = passee && schoolInfo.notationPrescolaire === NOTATION_APPRECIATIONS
+    ? { notationPrescolaire: NOTATION_CHIFFRES } : null;
+  if (!reglages?.ecole && !enChiffres) return schoolInfo;
+  return { ...schoolInfo, ...enChiffres, ...reglages?.ecole };
 }
 
 // Matières d'une section pour `annee` : celles figées à la clôture, sinon la
