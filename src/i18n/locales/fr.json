@@ -4224,6 +4224,27 @@
         "parent": "Parents",
         "tous": "Tous"
       }
+    },
+    "enseignants": {
+      "recherche": "🔍 Rechercher : nom, numéro, classe…",
+      "filtreAria": "Filtrer les enseignants par niveau",
+      "niveaux": {
+        "tous": "Tous les niveaux",
+        "prescolaire": "Préscolaire",
+        "primaire": "Primaire",
+        "secondaire": "Secondaire"
+      },
+      "titres": {
+        "prescolaire": "Enseignants du préscolaire",
+        "primaire": "Enseignants du primaire",
+        "secondaire": "Enseignants du secondaire"
+      },
+      "colonneClasse": "Classe",
+      "aucuneClasse": "⚠️ Sans classe",
+      "classeIntrouvable": "⚠️ {{classe}} : classe introuvable",
+      "alerte": "⚠️ Sans classe : {{n}}.",
+      "conseilTitulaire": "Sans classe, l'enseignant ne voit aucun élève. Pour la lui donner : module École → « Enseignants » → « ✏️ Modifier » → « Classe titulaire ».",
+      "conseilSecondaire": "Sans classe, l'enseignant ne voit aucun élève. Au secondaire, ses classes viennent de l'emploi du temps : ajoutez-y ses cours."
     }
   },
   "appareilsSynchro": {

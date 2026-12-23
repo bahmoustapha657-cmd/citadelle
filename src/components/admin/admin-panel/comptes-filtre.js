@@ -15,10 +15,11 @@ const normaliser = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u03
 
 // Nom, identifiant, e-mail ou intitulé du poste ; sans accents ni casse, et
 // sans espaces pour un numéro tapé « 622 55 50 01 » ou « 622555001 ».
-function correspond(compte, recherche) {
+// `complement` : autres textes où chercher (les classes d'un enseignant).
+function correspond(compte, recherche, complement) {
   const q = normaliser(recherche).trim();
   if (!q) return true;
-  const texte = [compte.nom, compte.login, compte.email, compte.label].map(normaliser).join(" | ");
+  const texte = [compte.nom, compte.login, compte.email, compte.label, ...(complement?.(compte) || [])].map(normaliser).join(" | ");
   return texte.includes(q) || texte.replace(/\s+/g, "").includes(q.replace(/\s+/g, ""));
 }
 
@@ -28,6 +29,6 @@ export function compterParType(comptes = []) {
   return n;
 }
 
-export function filtrerComptes(comptes = [], { type = "tous", recherche = "" } = {}) {
-  return comptes.filter((c) => (type === "tous" || typeCompte(c) === type) && correspond(c, recherche));
+export function filtrerComptes(comptes = [], { type = "tous", recherche = "", complement } = {}) {
+  return comptes.filter((c) => (type === "tous" || typeCompte(c) === type) && correspond(c, recherche, complement));
 }
