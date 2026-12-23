@@ -4224,6 +4224,27 @@
         "parent": "Parents",
         "tous": "All"
       }
+    },
+    "enseignants": {
+      "recherche": "🔍 Search: name, number, class…",
+      "filtreAria": "Filter teachers by level",
+      "niveaux": {
+        "tous": "All levels",
+        "prescolaire": "Preschool",
+        "primaire": "Primary",
+        "secondaire": "Secondary"
+      },
+      "titres": {
+        "prescolaire": "Preschool teachers",
+        "primaire": "Primary teachers",
+        "secondaire": "Secondary teachers"
+      },
+      "colonneClasse": "Class",
+      "aucuneClasse": "⚠️ No class",
+      "classeIntrouvable": "⚠️ {{classe}}: class not found",
+      "alerte": "⚠️ No class: {{n}}.",
+      "conseilTitulaire": "Without a class, the teacher sees no pupils. To assign one: School module → “Teachers” → “✏️ Modifier” → “Classe titulaire”.",
+      "conseilSecondaire": "Without a class, the teacher sees no students. In secondary school, classes come from the timetable: add their lessons there."
     }
   },
   "appareilsSynchro": {

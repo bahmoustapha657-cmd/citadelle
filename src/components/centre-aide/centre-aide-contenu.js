@@ -221,7 +221,7 @@ export const ARTICLES = [
     roles: ["admin", "direction", "superadmin"],
     titre: "Comptes & Postes : comprendre le principe",
     etapes: [
-      "Ouvrez le module « Comptes & Postes » (ancien « Gestion des Accès »). Il se lit par onglets : 👥 Comptes (mots de passe), 🧩 Postes & droits, 🖋️ Qui signe quoi, 🔒 Autorisations de modification, 🔗 Doublons & espaces, 📅 Année scolaire.",
+      "Ouvrez le module « Comptes & Postes » (ancien « Gestion des Accès »). Il se lit par onglets : 👥 Comptes (mots de passe ; enseignants du préscolaire, du primaire et du secondaire, avec leur classe), 🧩 Postes & droits, 🖋️ Qui signe quoi, 🔒 Autorisations de modification, 🔗 Doublons & espaces, 📅 Année scolaire.",
       "Un POSTE définit un métier (Direction, Comptabilité, Censeur…) et ses droits, module par module : invisible, 👁 lecture ou ✏️ écriture.",
       "Un COMPTE est une personne rattachée à un poste. Modifier les droits d'un poste s'applique à tous ses comptes.",
       "Le poste Direction garde toujours tous les droits (impossible de s'enfermer dehors).",
@@ -432,7 +432,7 @@ export const ARTICLES = [
     cat: "securite",
     titre: "Réinitialiser un mot de passe",
     etapes: [
-      "Comptes & Postes → onglet « 👥 Comptes » : retrouvez le compte (recherche par nom, identifiant ou e-mail ; filtres Personnel, Enseignants, Parents) puis « 🔑 Réinitialiser ».",
+      "Comptes & Postes → onglet « 👥 Comptes » : retrouvez le compte (recherche par nom, identifiant ou e-mail ; filtres Personnel, Enseignants par niveau, Parents) puis « 🔑 Réinitialiser ».",
       "L'utilisateur devra le changer à sa prochaine connexion.",
     ],
   },

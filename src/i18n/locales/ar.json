@@ -4224,6 +4224,27 @@
         "parent": "أولياء الأمور",
         "tous": "الكل"
       }
+    },
+    "enseignants": {
+      "recherche": "🔍 بحث: الاسم، الرقم، القسم…",
+      "filtreAria": "تصفية المعلمين حسب المستوى",
+      "niveaux": {
+        "tous": "كل المستويات",
+        "prescolaire": "ما قبل المدرسة",
+        "primaire": "الابتدائي",
+        "secondaire": "الثانوي (الإعدادي + الثانوي)"
+      },
+      "titres": {
+        "prescolaire": "معلمو ما قبل المدرسة",
+        "primaire": "معلمو الابتدائي",
+        "secondaire": "أساتذة الإعدادي والثانوي"
+      },
+      "colonneClasse": "القسم",
+      "aucuneClasse": "⚠️ بدون قسم",
+      "classeIntrouvable": "⚠️ {{classe}}: القسم غير موجود",
+      "alerte": "⚠️ بدون قسم: {{n}}.",
+      "conseilTitulaire": "بدون قسم، لا يرى المعلم أي تلميذ. لإسناد قسم إليه: وحدة المدرسة ← «المعلمون» ← «✏️ Modifier» ← «Classe titulaire».",
+      "conseilSecondaire": "بدون قسم، لا يرى المعلم أي تلميذ. في الإعدادي والثانوي، تأتي أقسامه من الجدول الزمني: أضف حصصه فيه."
     }
   },
   "appareilsSynchro": {
