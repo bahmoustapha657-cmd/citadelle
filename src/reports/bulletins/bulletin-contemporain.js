@@ -8,6 +8,7 @@ import {
   compteur, dateDuJour, dateFr, echapper, imagesSignature, libelleDistinction, libellePeriode, logoHTML,
   mentionFr, mentionsPied, nb, ordinal, periodeCourte, photoHTML, signaturesBulletin, titreBulletin,
 } from "./bulletin-pro-commun.js";
+import { estNonSigne, legendeQr } from "../qr.js";
 
 // Petite courbe des moyennes générales de la période (mm). Les périodes pas
 // encore notées gardent leur étiquette, sans point.
@@ -78,7 +79,7 @@ export function buildBulletinContemporainHTML(ctx) {
 
     <div class="titre">
       <div><div class="surt">${titreBulletin(periode)}</div><h1>${libellePeriode(periode)} · ${echapper(annee)}</h1></div>
-      ${qr ? `<div class="ref"><div>N° ${echapper(m.numero)}<br/>Scannez pour vérifier<br/>l'authenticité</div>${qr}</div>` : ""}
+      ${qr ? `<div class="ref"><div>N° ${echapper(m.numero)}<br/>${estNonSigne(qr) ? legendeQr(qr) : "Scannez pour vérifier<br/>l'authenticité"}</div>${qr}</div>` : ""}
     </div>
 
     <div class="eleve">
@@ -119,7 +120,7 @@ export function buildBulletinContemporainHTML(ctx) {
     <div class="fait">Fait à ${ecole.ville || "……………………"}, le ${dateDuJour()}</div>
     <div class="sigs">${sigs}</div>
 
-    <div class="pied">${si.devise ? `<div class="devise">${echapper(si.devise)}</div>` : ""}${mentionsPied(si, niveau, m.numero, !!qr)}</div>
+    <div class="pied">${si.devise ? `<div class="devise">${echapper(si.devise)}</div>` : ""}${mentionsPied(si, niveau, m.numero, !!qr && !estNonSigne(qr))}</div>
   </div>`;
 }
 

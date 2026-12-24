@@ -7,6 +7,7 @@ import { getOfficialLegalFooterHTML, legalProfileVide, mapNiveauToCycle } from "
 import {
   PRINT_RESET, PRINT_TRIGGER, WATERMARK_CSS, edugestBrandHTML, enteteDoc, printDir, printLang, tr, watermarkHtml,
 } from "../print-helpers.js";
+import { legendeQr } from "../qr.js";
 import { cachetOuEspace, identiteHTML, imagesHTML, imagesSignataire } from "../signatures.js";
 import { DEVISE_DEFAUT, libellePeriode, partiesMoyenne, periodesNombreuses } from "./commun.js";
 
@@ -161,7 +162,7 @@ export function gabaritSobre(ctx) {
   <p class="formule issued">${tr("reports.attestation.issued")}.</p>
   <p class="lieu-date">${tr("reports.ordreMutation.issuedAt")} ${schoolInfo.ville || "—"}, ${tr("reports.ordreMutation.on")} ${today()}</p>
   <div class="pied">
-    <div class="qr">${qr}<div class="legende">${tr("reports.qrVerify")}</div></div>
+    <div class="qr">${qr}<div class="legende">${legendeQr(qr)}</div></div>
     ${visa ? `<div class="sig visa">${identiteHTML(visa)}${cachetOuEspace(visa)}${tr("reports.signature")}</div>` : ""}
     <div class="sig">${identiteHTML(signataire)}${imagesSignataire(signataire).length
       // Cachet et/ou signature déposés par le signataire : ils remplacent le tampon dessiné.

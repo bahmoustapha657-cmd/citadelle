@@ -2,6 +2,7 @@
 import { fmt, getSectionForClasse, today } from "../../constants.js";
 import { getNationalDeviseHTML } from "../../national-symbols.js";
 import { MINISTERE_DEFAUT, tr } from "../print-helpers.js";
+import { legendeQr } from "../qr.js";
 import { blocsSignatures, cachetOuEspace, imagesSignataire } from "../signatures.js";
 
 const echapper = (v) => String(v ?? "")
@@ -67,7 +68,7 @@ export const blocRecu = (titre, ctx) => {
         <div class="badge">${tr("reports.receipt.title").toUpperCase()}</div>
         <div class="exemplaire">${titre}</div>
       </div>
-      ${qr ? `<div style="flex-shrink:0;text-align:center"><div style="line-height:0">${qr}</div><div style="font-size:6px;color:#94a3b8;margin-top:1px">${tr("reports.qrVerify")}</div></div>` : ""}
+      ${qr ? `<div style="flex-shrink:0;text-align:center"><div style="line-height:0">${qr}</div><div style="font-size:6px;color:#94a3b8;margin-top:1px">${legendeQr(qr)}</div></div>` : ""}
     </div>
     <div class="grid">
       <div class="row"><span class="lbl">${tr("reports.studentName")} : </span>${eleve.nom} ${eleve.prenom}</div>

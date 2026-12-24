@@ -21,7 +21,8 @@
     "build:supabase": "vite build --mode supabase",
     "deploy:pages": "node scripts/deployer-pages.mjs",
     "migration:nouvelle": "node scripts/nouvelle-migration.mjs",
-    "partager:edge": "node scripts/partager-edge.mjs"
+    "partager:edge": "node scripts/partager-edge.mjs",
+    "qr:cle": "node scripts/cle-qr.mjs"
   },
   "dependencies": {
     "@journeyapps/wa-sqlite": "^1.7.0",

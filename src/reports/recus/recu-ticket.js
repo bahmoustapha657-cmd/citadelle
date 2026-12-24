@@ -18,6 +18,7 @@
 import { fmt, fmtN, today } from "../../constants.js";
 import { montantMoisPaye } from "../../mensualite-utils.js";
 import { EDUGEST_SITE, printResetFor, tr } from "../print-helpers.js";
+import { legendeQr } from "../qr.js";
 import { contactComptable } from "./recu-blocs.js";
 
 // Largeurs de rouleau proposées à l'utilisateur (mm).
@@ -124,7 +125,7 @@ export const blocTicket = (ctx) => {
       ? `<div class="t-total"><span>${tr("reports.receipt.balanceDue")}</span><b>${fmt(resteAPayer)}</b></div>` : ""}
     <div class="t-reste">${tr("accounting.paid")} : ${moisPayes.length}/${moisAnnee.length} ${tr("accounting.month").toLowerCase()}${
       nbImpayes > 0 ? ` — ${tr("reports.receipt.remaining")} : ${nbImpayes}` : ""}</div>
-    ${qr ? `<div class="t-qr">${qr}<div class="t-legende">${tr("reports.qrVerify")}</div></div>` : ""}
+    ${qr ? `<div class="t-qr">${qr}<div class="t-legende">${legendeQr(qr)}</div></div>` : ""}
     <div class="t-merci">${tr("reports.receipt.thanks")}</div>
     <div class="t-marque">EduGest · ${EDUGEST_SITE}</div>
   </div>`;

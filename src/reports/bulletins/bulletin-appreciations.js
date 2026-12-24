@@ -11,6 +11,7 @@ import { libelleNiveau, libelleNiveauCourt } from "../../i18n/libelles.js";
 import { getOfficialLegalFooterHTML, legalProfileVide, mapNiveauToCycle } from "../../legal-utils.js";
 import { NIVEAUX_ACQUISITION, bilanEleve, niveauMatiere } from "../../notation-prescolaire.js";
 import { edugestBrandHTML, enteteDoc, tr } from "../print-helpers.js";
+import { mentionNonSigne } from "../qr.js";
 import { blocsSignatures, imagesHTML, imagesSignataire } from "../signatures.js";
 import { PERIODE_ANNEE } from "./annual-notes.js";
 import { getInitiales, getNumeroBulletin } from "./bulletin-format.js";
@@ -87,7 +88,7 @@ export function buildBulletinAppreciationsHTML({
         <div style="font-size:11px;opacity:0.9">${sousTitre}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
-        <div style="font-size:9.5px;opacity:0.85;font-family:monospace;text-align:end">${tr("reports.bulletinNumber")} ${echapper(getNumeroBulletin(eleve, periode, schoolInfo, annee))}</div>
+        <div style="font-size:9.5px;opacity:0.85;font-family:monospace;text-align:end">${tr("reports.bulletinNumber")} ${echapper(getNumeroBulletin(eleve, periode, schoolInfo, annee))}${mentionNonSigne(qr)}</div>
         ${qr ? `<div style="background:#fff;padding:3px;border-radius:5px;line-height:0;flex-shrink:0">${qr}</div>` : ""}
       </div>
     </div>

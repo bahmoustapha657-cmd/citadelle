@@ -30,6 +30,8 @@ export const TABLES = [
   // Tableau de bord de l'État (2026-12-19) ; etat_chiffres garde les années
   // closes, qui ne se recalculent plus.
   "etat_territoires", "etat_agents", "etat_ecoles", "etat_chiffres",
+  // Registre des documents signés (2026-12-21).
+  "documents_signes",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.

@@ -9,7 +9,7 @@ import { comparerClassesParNiveau, getAnnee } from "../constants.js";
 import { getPeriodesForSection } from "../period-utils.js";
 import { getGeneralAverage } from "../note-utils";
 import { notesDeLEleve } from "../note-index.js";
-import { tr } from "./print-helpers.js";
+import { annoncerPreparation, tr } from "./print-helpers.js";
 import { qrSecuriseImgHtml, qrPayload } from "./qr.js";
 import { assiduiteEleve } from "../absences-eleves.js";
 import { notationParAppreciations } from "../notation-prescolaire.js";
@@ -111,6 +111,7 @@ async function imprimerBulletinsAppreciations({
 export const imprimerBulletin = async (eleve, notes, matieres, periode, niveau, maxNote = 20, schoolInfo = {}, options = {}) => {
   // Fenêtre ouverte AVANT l'await QR (geste utilisateur) pour éviter le blocage.
   const win = window.open("", "_blank");
+  annoncerPreparation(win);
   const allEleves = Array.isArray(options.allEleves) ? options.allEleves : null;
   let allNotes = Array.isArray(options.allNotes) ? options.allNotes : notes;
   const notesReelles = allNotes;
@@ -197,6 +198,7 @@ export const imprimerBulletinsGroupes = async (eleves, notes, matieres, periode,
   if (!eleves.length) { alert("Aucun élève pour cette sélection."); return; }
   // Fenêtre ouverte AVANT tout await QR (geste utilisateur).
   const win = window.open("", "_blank");
+  annoncerPreparation(win);
   const getMatCl = (cl) => (matieresParClasseFn ? matieresParClasseFn(cl) : matieres);
   const getMat = (eleve) => getMatCl(eleve.classe);
   const complet = estModeleComplet(schoolInfo);

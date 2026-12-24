@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import jsQR from "jsqr";
 import { Modale, Btn } from "../ui";
 import { getCameraErrorMessage } from "../camera-capture/camera-errors";
-import { decryptQrPayload, lireChampsQr, schoolSecretCandidates } from "../../reports/qr-crypto";
+import { verifierQr } from "../../reports/qr-verification";
+import { signataireDuDocument } from "../../backend/signature-documents-supabase";
 import { aLampe, etapesMiseAuPoint, plageZoom, zoomInitial } from "./reglages-camera-qr";
 
 // Détecteur NATIF du navigateur (BarcodeDetector), ou null. Il s'appuie sur le
@@ -50,10 +52,16 @@ async function lireQrImage(source, largeur, hauteur, detecteur) {
   return null;
 }
 
-// Scanner de vérification des QR codes EduGest (réservé à la direction). Les QR
-// des documents (bulletins, reçus, fiches de paie) sont chiffrés avec le secret
-// de l'école : un lecteur grand public n'y voit que du charabia ; ce scanner les
-// déchiffre et affiche les champs authentiques.
+// Présentation des trois réponses de verifierQr.
+const COULEURS = {
+  signe: { bord: "#bbf7d0", fond: "#f0fdf4", titre: "#166534", icone: "✅" },
+  "non-garanti": { bord: "#fcd34d", fond: "#fffbeb", titre: "#92400e", icone: "⚠️" },
+};
+const dateFr = (iso) => iso.split("-").reverse().join("/");
+
+// Scanner de vérification des QR codes EduGest (réservé à la direction). Un
+// lecteur grand public n'y voit que du charabia ; ce scanner relit le contenu
+// et vérifie la signature du serveur, sans réseau (cf. qr-verification.js).
 //
 // Décodage en pur JS (jsQR, via canvas) plutôt que l'API native BarcodeDetector :
 // celle-ci n'existe pas du tout sur Safari/iOS, et sur Android elle dépend d'un
@@ -66,8 +74,10 @@ export function QrScannerModal({ schoolInfo = {}, fermer }) {
   const streamRef = useRef(null);
   const rafRef = useRef(null);
   const detecteurRef = useRef(null);
+  const { t } = useTranslation();
   const [etat, setEtat] = useState("init"); // init | scan | resultat | erreur
-  const [resultat, setResultat] = useState(null); // { ok, champs }
+  const [resultat, setResultat] = useState(null); // réponse de verifierQr
+  const [signataire, setSignataire] = useState(""); // lu au registre, si le compte y a accès
   const [message, setMessage] = useState("");
   const [resolution, setResolution] = useState(null); // { w, h } réellement obtenus
   const [analyse, setAnalyse] = useState(false); // photo importée en cours de lecture
@@ -77,10 +87,6 @@ export function QrScannerModal({ schoolInfo = {}, fermer }) {
   const [zoom, setZoom] = useState(null); // { min, max, step, valeur } | null
   const [lampe, setLampe] = useState(null); // null : pas de lampe ; sinon allumée ?
   const [miseAuPoint, setMiseAuPoint] = useState(false); // relance en cours
-  // Plusieurs secrets candidats plutôt qu'un seul : les documents déjà imprimés
-  // l'ont été avec le secret en vigueur à l'époque (longtemps le NOM de
-  // l'école). On reste ainsi lisible après un renommage. Cf. qr-crypto.js.
-  const secrets = schoolSecretCandidates(schoolInfo);
 
   const stop = () => {
     if (rafRef.current) { clearTimeout(rafRef.current); rafRef.current = null; }
@@ -94,19 +100,17 @@ export function QrScannerModal({ schoolInfo = {}, fermer }) {
 
   const traiter = async (raw) => {
     stop();
-    const clair = await decryptQrPayload(raw, secrets);
-    if (!clair) {
-      setResultat({ ok: false });
-    } else {
-      const { type, champs } = lireChampsQr(clair);
-      // Les QR récents ne portent plus le nom de l'école (octets économisés) :
-      // le déchiffrement par SON secret suffit à l'établir.
-      const avecEcole = champs.some(([libelle]) => libelle === "École") || !schoolInfo.nom
-        ? champs
-        : [["École", schoolInfo.nom], ...champs];
-      setResultat({ ok: true, type, champs: avecEcole });
+    const lu = await verifierQr(raw, schoolInfo);
+    // Les QR récents ne portent plus le nom de l'école (octets économisés) :
+    // seuls les siens se lisent ici.
+    if (lu.champs && schoolInfo.nom && !lu.champs.some(([libelle]) => libelle === "École")) {
+      lu.champs = [["École", schoolInfo.nom], ...lu.champs];
     }
+    setSignataire("");
+    setResultat(lu);
     setEtat("resultat");
+    // En ligne seulement, et sans faire attendre le résultat.
+    if (lu.etat === "signe") signataireDuDocument(lu.empreinte).then((ligne) => setSignataire(ligne?.signataire || ""));
   };
 
   // Ouvre la caméra en dégradant les contraintes : caméra arrière SOUHAITÉE
@@ -370,12 +374,18 @@ export function QrScannerModal({ schoolInfo = {}, fermer }) {
 
   return (
     <Modale titre="🔍 Vérifier un QR code" fermer={fermerTout}>
-      {etat === "resultat" && resultat?.ok && (
-        <div style={{ border: "1px solid #bbf7d0", background: "#f0fdf4", borderRadius: 10, padding: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-            <span style={{ fontSize: 22 }}>✅</span>
-            <strong style={{ fontSize: 15, color: "#166534" }}>QR authentique — {resultat.type}</strong>
+      {etat === "resultat" && COULEURS[resultat?.etat] && (
+        <div style={{ border: `1px solid ${COULEURS[resultat.etat].bord}`, background: COULEURS[resultat.etat].fond, borderRadius: 10, padding: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <span style={{ fontSize: 22 }}>{COULEURS[resultat.etat].icone}</span>
+            <strong style={{ fontSize: 15, color: COULEURS[resultat.etat].titre }}>
+              {t(resultat.etat === "signe" ? "qrScan.signedTitle" : "qrScan.unsignedTitle", { type: resultat.type })}
+            </strong>
           </div>
+          <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.5, color: COULEURS[resultat.etat].titre }}>
+            {resultat.etat === "signe" ? t("qrScan.signedOn", { date: dateFr(resultat.emisLe) }) : t("qrScan.unsignedText")}
+            {signataire && <> {t("qrScan.signedBy", { name: signataire })}</>}
+          </p>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <tbody>
               {resultat.champs.map(([k, v]) => (
@@ -386,6 +396,9 @@ export function QrScannerModal({ schoolInfo = {}, fermer }) {
               ))}
             </tbody>
           </table>
+          {resultat.etat === "signe" && (
+            <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.5, color: "#334155" }}>{t("qrScan.compare")}</p>
+          )}
           <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
             <Btn v="vert" onClick={rejouer}>Scanner un autre</Btn>
             <Btn v="ghost" onClick={fermerTout}>Fermer</Btn>
@@ -393,14 +406,14 @@ export function QrScannerModal({ schoolInfo = {}, fermer }) {
         </div>
       )}
 
-      {etat === "resultat" && !resultat?.ok && (
+      {etat === "resultat" && resultat?.etat === "inconnu" && (
         <div style={{ border: "1px solid #fecaca", background: "#fef2f2", borderRadius: 10, padding: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
             <span style={{ fontSize: 22 }}>⛔</span>
-            <strong style={{ fontSize: 15, color: "#991b1b" }}>QR non reconnu</strong>
+            <strong style={{ fontSize: 15, color: "#991b1b" }}>{t("qrScan.unknownTitle")}</strong>
           </div>
           <p style={{ margin: "0 0 12px", fontSize: 13, color: "#7f1d1d" }}>
-            Ce QR n'est pas un document EduGest de votre école, ou il a été falsifié.
+            {t("qrScan.unknownText")}
           </p>
           <div style={{ display: "flex", gap: 8 }}>
             <Btn v="vert" onClick={rejouer}>Réessayer</Btn>

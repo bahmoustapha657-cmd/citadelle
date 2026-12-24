@@ -9,6 +9,7 @@ import {
   libellePeriode, logoHTML, mentionFr, mentionsPied, nb, ordinal, periodeCourte, photoHTML,
   signaturesBulletin, titreBulletin,
 } from "./bulletin-pro-commun.js";
+import { estNonSigne, mentionNonSigne } from "../qr.js";
 
 const caseCochee = (label, cochee) =>
   `<span class="case"><i>${cochee ? "✕" : ""}</i>${cochee ? `<b>${label}</b>` : label}</span>`;
@@ -71,7 +72,7 @@ export function buildBulletinOfficielHTML(ctx) {
 
     <div class="titre">
       <div class="cadre"><h1>${titreBulletin(periode).toUpperCase()}</h1><div class="sous">${libellePeriode(periode)} — Année scolaire ${echapper(annee)}</div></div>
-      ${qr ? `<div class="qr">${qr}<div>N° ${echapper(m.numero)}</div></div>` : ""}
+      ${qr ? `<div class="qr">${qr}<div>N° ${echapper(m.numero)}${mentionNonSigne(qr)}</div></div>` : ""}
     </div>
 
     <table class="ident">
@@ -116,7 +117,7 @@ export function buildBulletinOfficielHTML(ctx) {
 
     <div class="pied">
       ${si.devise ? `<div class="devise">${echapper(si.devise)}</div>` : ""}
-      ${mentionsPied(si, niveau, m.numero, !!qr)}
+      ${mentionsPied(si, niveau, m.numero, !!qr && !estNonSigne(qr))}
     </div>
   </div>`;
 }

@@ -12,6 +12,7 @@ import {
   dateDuJour, dateFr, echapper, imagesSignature, libelleDistinction, libellePeriode,
   mentionFr, mentionsPied, nb, ordinal, periodeCourte, photoHTML, signaturesBulletin, titreBulletin,
 } from "./bulletin-pro-commun.js";
+import { estNonSigne, legendeQr } from "../qr.js";
 import { OR, OR_FONCE, SERIF, cadreGuilloche, laurier, medaillon, monogramme, rosace } from "../ornements.js";
 
 // Sceau en rosette : la distinction proposée par le conseil.
@@ -79,7 +80,7 @@ export function buildBulletinPrestigeHTML(ctx) {
           ${ecole.tutelle ? `<div class="tut">${ecole.tutelle}</div>` : ""}
         </div>
         <div class="embleme">${laurier(30)}${ecole.logo ? `<img crossOrigin="anonymous" src="${echapper(ecole.logo)}" alt=""/>` : monogramme(si.nom)}</div>
-        <div class="verif">${qr ? `${qr}<div>Authenticité vérifiable<br/>par le code QR</div>` : ""}</div>
+        <div class="verif">${qr ? `${qr}<div>${estNonSigne(qr) ? legendeQr(qr) : "Authenticité vérifiable<br/>par le code QR"}</div>` : ""}</div>
       </div>
       <div class="ecole">
         <div class="nom">${ecole.nom}</div>
@@ -127,7 +128,7 @@ export function buildBulletinPrestigeHTML(ctx) {
 
       <div class="pied">
         ${si.devise ? `<div class="devise">${echapper(si.devise)}</div>` : ""}
-        ${mentionsPied(si, niveau, m.numero, !!qr)}
+        ${mentionsPied(si, niveau, m.numero, !!qr && !estNonSigne(qr))}
       </div>
     </div></div>
   </div>`;

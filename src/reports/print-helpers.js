@@ -20,6 +20,13 @@ export const tr = (k, opts) => i18n.t(k, opts);
 export const printDir = () => (["ar", "ar-SA", "ar-EG"].includes(i18n.resolvedLanguage || i18n.language) ? "rtl" : "ltr");
 export const printLang = () => i18n.resolvedLanguage || i18n.language || "fr";
 
+// La fenêtre s'ouvre au clic, avant la signature des QR par le serveur : sur un
+// réseau lent, elle resterait blanche quelques secondes. Le document remplace
+// ce message en s'écrivant.
+export const annoncerPreparation = (w) => {
+  try { w.document.body.textContent = tr("reports.preparing"); } catch { /* fenêtre bloquée ou fermée */ }
+};
+
 // Les blocs de signature (qui signe quel document, sous quel titre) vivent
 // dans ./signatures.js — la matrice des signatures réglée dans Comptes & Postes.
 

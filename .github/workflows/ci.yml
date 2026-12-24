@@ -510,6 +510,8 @@ jobs:
             insert into etat_agents (user_id, login, nom, niveau, territoire_id) values (c.agent, 'ci.dpe', 'CI DPE', 'dpe', boffa);
             insert into etat_ecoles (ecole_id, territoire_id, partage) values (c.ecole, boffa, true), (c.voisine, gaoual, true);
             insert into etat_chiffres (ecole_id, annee, donnees) values (c.ecole, '2026-2027', '{}'), (c.voisine, '2026-2027', '{}');
+            insert into documents_signes (ecole_id, signataire, type, contenu, empreinte)
+              values (c.ecole, 'CI', 'B', 'T:B', repeat('0', 32));
           end $$;
 
           set local row_security = on;
@@ -530,6 +532,8 @@ jobs:
               end;
               if n > 0 then raise exception 'Un agent de l''État lit % ligne(s) de %', n, r.tablename; end if;
             end loop;
+            select count(*) into n from droits_signature();
+            if n > 0 then raise exception 'Un agent de l''État peut faire signer un document'; end if;
             select string_agg(e ->> 'nom', ', ') into noms from jsonb_array_elements(etat_tableau() -> 'ecoles') e;
             if noms is distinct from 'CI Boffa' then raise exception 'Écoles de la DPE de Boffa : %', noms; end if;
 
@@ -539,6 +543,8 @@ jobs:
             -- ligne ci-dessus ne prouveraient rien.
             select count(*) into n from eleves;
             if n <> 1 then raise exception 'La direction lit % élève(s) (attendu 1)', n; end if;
+            select count(*) into n from documents_signes;
+            if n <> 1 then raise exception 'La direction lit % document(s) signé(s) (attendu 1)', n; end if;
             begin
               perform etat_tableau();
               raise exception 'Une direction d''école lit le tableau de l''État' using errcode = 'P0002';
