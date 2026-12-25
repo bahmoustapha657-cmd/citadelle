@@ -2,7 +2,7 @@
 
 import type { Teacher, Person, SalaryRecord, SalaryTotals } from "./types";
 import { normalizeText, stripLegacyTeacherSuffix, normalizeSalaryName } from "./names";
-import { getSalaryMontantBrut, getSalaryNet, getForfaitNet, getRetenueAbsences, getRevisionManuelle, hasFifthWeekApplied } from "./records";
+import { estPayee, getSalaryMontantBrut, getSalaryNet, getForfaitNet, getRetenueAbsences, getRevisionManuelle, hasFifthWeekApplied } from "./records";
 
 export type MissingSalaryProfilesOptions = {
   ensCollege?: Teacher[];
@@ -63,9 +63,12 @@ export function mergeSalaryWithManualFields(existingSalary: SalaryRecord = {}, c
 
 // Le mois a-t-il la 5ᵉ semaine ? Oui dès qu'une fiche du secondaire de ce
 // mois l'a : les fiches générées ensuite (nouvel enseignant, 🔄 Actualiser)
-// suivent ce choix. Un mois jamais généré ne l'a pas.
+// suivent ce choix. Un mois jamais généré ne l'a pas. Les fiches déjà payées ne
+// bougent plus : elles ne comptent que s'il ne reste qu'elles.
 export function monthHasFifthWeek(salaries: SalaryRecord[] = [], mois: string = ""): boolean {
-  return salaries.some((s) => s.mois === mois && s.section === "Secondaire" && hasFifthWeekApplied(s));
+  const duMois = salaries.filter((s) => s.mois === mois && s.section === "Secondaire");
+  const ouvertes = duMois.filter((s) => !estPayee(s));
+  return (ouvertes.length ? ouvertes : duMois).some(hasFifthWeekApplied);
 }
 
 // Cherche un doublon nom+mois+section dans la liste des salaires.
@@ -98,6 +101,7 @@ export type BonRecord = {
   section?: string;
   montant?: number | string;
   motif?: string;
+  date?: string;
 };
 
 // Récupère les bons qui s'appliquent à une fiche de paie donnée :
@@ -154,6 +158,7 @@ export function findExistingSalaryDuplicates(salaries: SalaryRecord[] = []): Map
 }
 
 // Choisit la fiche à conserver dans un groupe de doublons. Priorité :
+//   0. Une fiche payée : l'acte signé s'y rapporte.
 //   1. Une fiche avec saisie manuelle (bon, révision ajoutée à la main ou
 //      retenue) — ne pas perdre le travail du comptable. La révision
 //      venue des créneaux de l'EDT n'est pas une saisie.
@@ -162,6 +167,8 @@ export function findExistingSalaryDuplicates(salaries: SalaryRecord[] = []): Map
 export function pickBestSalaryFromGroup(group: SalaryRecord[] = []): SalaryRecord | null {
   if (group.length === 0) return null;
   if (group.length === 1) return group[0];
+  const payee = group.find(estPayee);
+  if (payee) return payee;
   const withManual = group.filter(
     (s) => Number(s.bon || 0) > 0 || getRevisionManuelle(s) > 0 || Number(s.retenueAbsences || 0) > 0,
   );

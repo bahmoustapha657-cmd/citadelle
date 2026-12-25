@@ -10,12 +10,16 @@ import { appliquerBons as appliquerBonsAction } from "./payment-actions";
 import { appliquerAbsences as appliquerAbsencesAction } from "./presences/appliquer-absences";
 import { recalculerFicheSecondaire } from "./presences/presences-secondaire";
 import { reglagesPresences } from "./presences/presences-utils";
+import { annulerPaiementAction, deduireBonsAction, payerSalaireAction } from "./paiement-salaire";
 import {
+  estPayee,
+  fichesDuPaiement,
   getForfaitNet,
   getSalaryExecutionHours,
   getSalaryMontantBrut,
   getSalaryNet,
   monthHasFifthWeek,
+  preparerPaiement,
   summarizeSalaryTotals,
 } from "../../salary-utils";
 
@@ -46,6 +50,11 @@ export function useComptaSalaires({
   readOnly,
   toast,
   logAction,
+  modChampS,
+  canCreate,
+  canEdit,
+  auteur,
+  lireFiche,
 }) {
   // Libellé affiché seulement (en-têtes, bilan) : la donnée reste moisSel.
   const moisLabel = moisSel === "__TOUS__" ? i18n.t("accounting.sal.allMonths") : libelleMois(moisSel);
@@ -56,8 +65,16 @@ export function useComptaSalaires({
   const salairesPers = salairesMois.filter((s) => s.section === "Personnel");
   const bonsMois = bons.filter((b) => b.mois === moisSel);
 
+  // Salaires déjà payés : verrouillés. Les actions groupées (bons, absences,
+  // 5ᵉ semaine, actualisation) ne travaillent que sur les autres, et le disent.
+  const ouvertes = salairesMois.filter((s) => !estPayee(s));
+  const toastVerrou = (nb) => (message, type) => toast(
+    nb ? `${message} ${i18n.t("accounting.sal.payment.lockedNote", { count: nb })}` : message, type,
+  );
+  const toastMois = toastVerrou(salairesMois.length - ouvertes.length);
+
   const appliquerBons = () => appliquerBonsAction({
-    moisSel, bonsMois, salairesMois, readOnly, toast, modS,
+    moisSel, bonsMois, salairesMois: ouvertes, readOnly, toast: toastMois, modS,
   });
 
   // Retenues pour absences/retards injustifiés (registre des présences).
@@ -65,12 +82,13 @@ export function useComptaSalaires({
   const anneeScolaire = anneeConsultee || annee;
   const secondaire = { ensCollege, ensLycee, emploisCollege, emploisLycee, engCollege, engLycee, primeDefaut };
   const appliquerAbsences = () => appliquerAbsencesAction({
-    moisSel, salairesMois, presences, anneeScolaire, schoolInfo, secondaire, readOnly, toast, modS,
+    moisSel, salairesMois: ouvertes, presences, anneeScolaire, schoolInfo, secondaire, readOnly, toast: toastMois, modS,
   });
   // 5ème semaine : choix du comptable, mois par mois (bouton du bandeau 📅).
   const avec5eme = monthHasFifthWeek(salairesMois, moisSel);
   const basculerCinquiemeSemaine = () => appliquerCinquiemeSemaine({
-    appliquer: !avec5eme, moisSel, salairesSec, secondaire, presences, anneeScolaire, readOnly, toast, modS, logAction,
+    appliquer: !avec5eme, moisSel, salairesSec: salairesSec.filter((s) => !estPayee(s)), secondaire, presences, anneeScolaire,
+    readOnly, toast: toastMois, modS, logAction,
   });
   // Retenue « Abs. » qu'aurait une fiche du secondaire (onglet Présences).
   const retenueSecondaire = (fiche) => recalculerFicheSecondaire(fiche, {
@@ -116,11 +134,14 @@ export function useComptaSalaires({
   // parent : il reçoit toast/confirm/logAction par injection).
   const autoGenererSalaires = (opts = {}) => {
     if (readOnly) return;
+    const verrouillees = opts.resync
+      ? salaires.filter((s) => estPayee(s) && (moisSel === "__TOUS__" || s.mois === moisSel)).length
+      : 0;
     return autoGenererSalairesAction({
       ...opts,
       moisSel, moisSalaire, salaires, genererPourMois,
       ensCollege, ensLycee, ensPrimaire, personnel, primeDefaut,
-      toast, confirm, logAction,
+      toast: toastVerrou(verrouillees), confirm, logAction,
     });
   };
 
@@ -157,6 +178,16 @@ export function useComptaSalaires({
     return ok;
   };
 
+  // Paiement d'un salaire : tout ce que la personne touche ce mois-là, ses deux
+  // fonctions comprises. null si la fiche n'existe plus.
+  const salaireAPayer = (id) => {
+    const fiche = salairesMois.find((s) => s._id === id);
+    return fiche ? preparerPaiement(fichesDuPaiement(fiche, salairesMois), bonsMois) : null;
+  };
+  const payerSalaire = (opts) => payerSalaireAction(opts, { canCreate, lireFiche, modChampS, toast, logAction, auteur });
+  const annulerPaiement = (opts) => annulerPaiementAction(opts, { canEdit, modChampS, toast, logAction, auteur });
+  const deduireBons = (opts) => deduireBonsAction(opts, { canCreate, modChampS, toast });
+
   return {
     moisLabel,
     moisModale,
@@ -181,5 +212,9 @@ export function useComptaSalaires({
     imprimerSalaires,
     fichesBulletinsAnnuels,
     imprimerBulletinsAnnuels,
+    salaireAPayer,
+    payerSalaire,
+    annulerPaiement,
+    deduireBons,
   };
 }

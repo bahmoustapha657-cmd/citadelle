@@ -22,11 +22,11 @@ import {
 
 // Noms, motifs et libellés sont saisis à la main : un « < » ou un « & » ne
 // doit ni casser la page ni y injecter de balise.
-const echapper = (valeur) => String(valeur ?? "")
+export const echapper = (valeur) => String(valeur ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // « 2026-10-14 » → « 14/10/2026 » ; une date déjà lisible passe telle quelle.
-const dateFr = (valeur) => {
+export const dateFr = (valeur) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valeur || ""));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(valeur || "");
 };
@@ -202,12 +202,14 @@ export function etatDepensesHTML({ depenses = [], schoolInfo = {}, annee = "", m
   </body></html>`;
 }
 
-// À appeler dans le geste de l'utilisateur (ouverture de fenêtre).
-const imprimerHTML = (html) => {
+// À appeler dans le geste de l'utilisateur (ouverture de fenêtre). Rend false
+// si le navigateur a bloqué la fenêtre.
+export const imprimerHTML = (html) => {
   const w = window.open("", "_blank");
-  if (!w) return;
+  if (!w) return false;
   w.document.write(html);
   w.document.close();
+  return true;
 };
 
 export const imprimerFicheBon = (options) => imprimerHTML(ficheBonHTML(options));

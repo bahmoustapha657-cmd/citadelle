@@ -61,6 +61,34 @@ export type ParamSnapshot = {
   jours5eme: string[];
 };
 
+// Bon retenu sur un salaire payé, figé au paiement. Sans date ni motif : montant
+// saisi à la main dans la colonne « Bon ».
+export type BonPaye = {
+  id?: string;
+  date?: string;
+  motif?: string;
+  montant: number;
+};
+
+// Paiement d'un salaire (cf. salary/paiement.ts). Une personne à deux fonctions
+// a deux fiches et UN paiement : même `id` et même `montantRemis` sur les deux.
+export type PaiementSalaire = {
+  id: string;
+  date: string; // AAAA-MM-JJ
+  par: string; // qui a payé
+  le: number; // horodatage de la saisie
+  netTotal: number; // net à payer, toutes fonctions
+  montantRemis: number; // somme réellement remise, toutes fonctions
+  motif?: string; // pourquoi le montant remis ne suit pas la fiche
+  bons: BonPaye[]; // bons retenus sur CETTE fiche
+};
+
+export type PaiementAnnule = PaiementSalaire & {
+  annuleLe: number;
+  annulePar: string;
+  motifAnnulation: string;
+};
+
 export type SalaryRecord = {
   _id?: string;
   algoVersion?: number;
@@ -88,6 +116,9 @@ export type SalaryRecord = {
   revisionEdt?: number;
   retenueAbsences?: number | string;
   detailAbsences?: string;
+  // Salaire payé : la fiche est verrouillée. null après une annulation.
+  paiement?: PaiementSalaire | null;
+  paiementsAnnules?: PaiementAnnule[];
   createdAt?: number;
   updatedAt?: number;
 };

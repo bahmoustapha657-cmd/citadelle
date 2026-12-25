@@ -80,7 +80,7 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
   const { items: depenses, chargement: cD, ajouter: ajD, modifier: modD, supprimer: supD } = useFirestore("depenses", { annee: anneeConsultee });
   // Même raison que les bons : les fiches de paie sont regroupées par MOIS,
   // deux exercices se seraient superposés sur le même mois.
-  const { items: salaires, chargement: cS, ajouter: ajS, modifier: modS, supprimer: supS } = useFirestore("salaires", { annee: anneeConsultee });
+  const { items: salaires, chargement: cS, ajouter: ajS, modifier: modS, modifierChamp: modChampS, supprimer: supS } = useFirestore("salaires", { annee: anneeConsultee });
   // Bons filtrés en permanence eux aussi : ils sont appariés par MOIS sur les
   // fiches de paie, donc un bon de « Nov » de l'an dernier se serait cumulé au
   // « Nov » de la nouvelle année pour la même personne.
@@ -388,6 +388,10 @@ export function useComptabilite({ readOnly, annee, userRole, permissions = null,
     emploisCollege, emploisLycee, engCollege, engLycee,
     primeDefaut, annee: anneeEcriture, anneeConsultee, schoolInfo,
     modS, ajS, supS, readOnly, toast, logAction,
+    // Paiement d'un salaire : payer = même droit que créer une fiche ; annuler
+    // un paiement = modifier, donc autorisation de la Direction.
+    modChampS, canCreate, canEdit, auteur: signature,
+    lireFiche: (id) => lireVersionsDoc(schoolId, "salaires", id),
   });
   const {
     moisLabel, totNetSec, totNetPrim, totNetPers, salairesMois,

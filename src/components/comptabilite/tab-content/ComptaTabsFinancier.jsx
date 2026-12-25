@@ -138,7 +138,6 @@ export function ComptaTabsFinancier({ c, readOnly, annee }) {
         setModal={c.setModal}
         canCreate={c.canCreate}
         canEdit={c.canEdit}
-        readOnly={readOnly}
         salaires={c.salaires}
         cS={c.cS}
         ajS={c.ajS}
@@ -176,6 +175,11 @@ export function ComptaTabsFinancier({ c, readOnly, annee }) {
         imprimerSalaires={sd.imprimerSalaires}
         fichesBulletinsAnnuels={sd.fichesBulletinsAnnuels}
         imprimerBulletinsAnnuels={sd.imprimerBulletinsAnnuels}
+        salaireAPayer={sd.salaireAPayer}
+        payerSalaire={sd.payerSalaire}
+        annulerPaiement={sd.annulerPaiement}
+        deduireBons={sd.deduireBons}
+        toast={c.toast}
         enreg={c.enreg}
         saveSalaire={c.saveSalaire}
       />}
