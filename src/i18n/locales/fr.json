@@ -1405,7 +1405,17 @@
         "changed": "La fiche de {{name}} vient d'être modifiée. Vérifiez le nouveau net, puis recommencez.",
         "failed": "L'enregistrement a échoué. Réessayez.",
         "locked": "Ce salaire est déjà payé : la fiche est verrouillée. Annulez d'abord le paiement.",
-        "lockedNote": "{{count}} fiche(s) déjà payée(s) non modifiée(s)."
+        "lockedNote": "{{count}} fiche(s) déjà payée(s) non modifiée(s).",
+        "complementTitle": "Remettre le reste : {{amount}}",
+        "complementHanded": "Complément remis (GNF)",
+        "complementTooMuch": "C'est plus que le reste dû ({{amount}}).",
+        "complementLeft": "Il restera encore {{amount}} à remettre.",
+        "complementSettles": "Ce complément solde le salaire du mois.",
+        "complementPrint": "Imprimer l'acte du complément",
+        "complementConfirm": "Enregistrer le complément",
+        "complementDone": "Complément de {{name}} enregistré : {{amount}}.",
+        "complementLine": "Complément du {{date}} : {{amount}}",
+        "complementChanged": "Le paiement de {{name}} vient d'être modifié depuis un autre appareil. Vérifiez-le, puis recommencez."
       }
     },
     "bon": {
@@ -1712,7 +1722,14 @@
     "journalPendingRemaining": "{{n}} ligne(s) du journal de caisse en attente sur cet appareil : elles seront inscrites dès que possible.",
     "payBook": {
       "button": "Bulletins annuels",
-      "buttonHint": "Bulletins de paie de toute l'année, à remplir à la main et à faire signer chaque mois",
+      "buttonHint": "Bulletins de paie de toute l'année : remplis avec les salaires payés, ou à remplir à la main",
+      "model": "Modèle",
+      "modelFilled": "Rempli avec les salaires payés",
+      "modelBlank": "À remplir à la main",
+      "introFilled": "Le bulletin de l'année de chaque personne, rempli avec les mois déjà payés : heures, brut, bons, absences, révision, net, date et numéro de l'acte signé. Il s'imprime à tout moment, avec les totaux à jour.",
+      "filledSource": "Seuls les mois marqués « Payé » sont remplis. Les personnes parties gardent leur bulletin ; celles qui n'ont encore aucun mois payé n'en ont pas.",
+      "filledNone": "Aucun salaire de l'année n'est encore marqué « Payé ».",
+      "filledWaiting": "Personnes pas encore marquées « Payé » : {{liste}}. Pour remplir un mois déjà réglé, choisissez-le dans l'état des salaires, cliquez sur « 💵 Payer » et mettez la vraie date du paiement.",
       "title": "Bulletins de paie annuels",
       "intro": "Un feuillet pour toute l'année scolaire par personne inscrite à l'état de salaire (enseignants et personnel) : imprimez-les une fois, reliez-les en brochure, remplissez-les à la main et faites-les signer à chaque paie.",
       "fixed": "Déjà imprimé sur chaque feuillet : identité, classes, heures prévues (emploi du temps), taux horaire, salaire mensuel ou poste. Si l'un d'eux change en cours d'année, réimprimez seulement le feuillet de cette personne.",
@@ -2691,7 +2708,21 @@
       "colSignatureStaff": "Signature de l'agent(e)",
       "noteStaff": "La signature de l'agent(e) sur la ligne du mois vaut reçu du net payé. Toute rature ou surcharge est paraphée par le comptable.",
       "coverAllStaff": "Personnel enseignant et non enseignant",
-      "coverOtherStaff": "Personnel administratif et de service"
+      "coverOtherStaff": "Personnel administratif et de service",
+      "payGroup": "Paiement",
+      "colActe": "Acte signé n°",
+      "colBalance": "Solde",
+      "settledMonth": "Soldé",
+      "stillDue": "reste dû",
+      "extraGiven": "remis en plus",
+      "withBalance": "+ {{n}} complément(s)",
+      "notPaidYet": "Non payé à ce jour",
+      "monthsPaid": "Mois payés : {{n}} sur {{total}}",
+      "situation": "Situation au {{date}}",
+      "settledFilled": "Arrêté le présent bulletin, au {{date}}, à la somme nette de",
+      "includingDue": "dont {{montant}} restant dus",
+      "noteFilled": "Chaque mois payé renvoie à l'acte de paiement signé par l'intéressé(e) et conservé par l'école.",
+      "noteShared": "* Somme remise en une fois pour plusieurs fonctions : ce solde porte sur l'ensemble."
     },
     "listeMois": {
       "titrePayes": "✅ ÉLÈVES AYANT PAYÉ — {{mois}}",

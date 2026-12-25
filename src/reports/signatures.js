@@ -41,16 +41,15 @@ export const DOCUMENTS_SIGNES = [
   { id: "versements", label: "Situation des versements", groupe: "Comptabilité", section: false,
     defaut: { principal: "comptable", visa: "direction" },
     titres: { principal: () => "Le Comptable", visa: () => "Le Directeur" } },
-  // Bon (avance sur salaire) remis à un agent : le comptable qui paie, la
-  // Direction qui vise ; le bénéficiaire signe en plus sur la fiche.
+  // Bon (avance) ou salaire remis à un agent : le comptable qui paie et le
+  // bénéficiaire (son bloc est sur la pièce) signent, personne d'autre. Une
+  // école qui veut un visa — Direction, Fondation… — l'ajoute dans la matrice.
   { id: "bon", label: "Fiche de bon", groupe: "Comptabilité", section: false,
-    defaut: { principal: "comptable", visa: "direction" },
-    titres: { principal: () => "Le Comptable", visa: () => "Le Directeur" } },
-  // Salaire remis à un agent : mêmes signataires que son bon, et l'agent signe
-  // en plus sur l'acte.
+    defaut: { principal: "comptable", visa: null },
+    titres: { principal: () => "Le Comptable" } },
   { id: "acteSalaire", label: "Acte de paiement de salaire", groupe: "Comptabilité", section: false,
-    defaut: { principal: "comptable", visa: "direction" },
-    titres: { principal: () => "Le Comptable", visa: () => "Le Directeur" } },
+    defaut: { principal: "comptable", visa: null },
+    titres: { principal: () => "Le Comptable" } },
   // Préavis de renvoi pour impayés remis à la famille : le comptable qui
   // constate la dette, la Direction qui décide du renvoi.
   { id: "preavis", label: "Préavis de renvoi", groupe: "Comptabilité", section: true,

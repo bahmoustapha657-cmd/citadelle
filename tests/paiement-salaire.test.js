@@ -9,7 +9,7 @@ import { annulerPaiementAction, deduireBonsAction, payerSalaireAction } from "..
 import { genererSalairesPourMois } from "../src/components/comptabilite/salary-actions/salary-generation.js";
 import { saveSalaireAction } from "../src/components/comptabilite/compta-saves.js";
 import { acteSalaireHTML } from "../src/reports/acte-salaire.js";
-import { signatairesDocument } from "../src/reports/signatures.js";
+import { compacterMatrice, normaliserMatrice, signatairesDocument } from "../src/reports/signatures.js";
 import { categorieDe } from "../src/components/historique/historique-categories.js";
 
 const ecole = { nom: "École Exemple", ville: "Conakry", monnaie: "GNF" };
@@ -221,8 +221,9 @@ test("l'acte sort en deux exemplaires, détaillé, avec le net en chiffres et en
   for (const attendu of [
     /Exemplaire de l'école/, /Exemplaire du bénéficiaire/, /ACTE DE PAIEMENT DE SALAIRE N° 11BB22/,
     /Prévues : 64 h/, /66 h × 15 000/, /Bon du 05\/12\/2026/, /Santé/, /− 150 000/, /Absences retenues/, /2 absences/,
-    /NET À PAYER<\/td><td class="m">770 000/, /Sept cent soixante-dix mille francs guinéens/, /Lu et approuvé/, /Le Comptable/, /Le Directeur/,
+    /NET À PAYER<\/td><td class="m">770 000/, /Sept cent soixante-dix mille francs guinéens/, /Lu et approuvé/, /Le Comptable/,
   ]) assert.match(html, attendu);
+  assert.doesNotMatch(html, /Le Directeur/);
   assert.doesNotMatch(html, /Reste dû/);
 });
 
@@ -247,6 +248,15 @@ test("un acte réimprimé reprend le paiement figé, pas la saisie ni les bons d
   assert.match(html, /Sept cent soixante-dix mille/);
 });
 
-test("l'acte est réglable dans « Qui signe quoi »", () => {
-  assert.deepEqual(signatairesDocument(ecole, "acteSalaire", { signataire: null }).map((s) => s.cle), ["comptable", "direction"]);
+test("l'acte est signé par le bénéficiaire et le comptable, sauf si l'école ajoute un visa", () => {
+  const postes = (signatures) => signatairesDocument({ ...ecole, signatures }, "acteSalaire", { signataire: null }).map((s) => s.cle);
+  const blocs = (signatures) => (acteSalaireHTML({ salaire: preparerPaiement([prof()], bons), date: "2026-12-25", schoolInfo: { ...ecole, signatures } })
+    .match(/<div class="sig">/g) || []).length;
+  assert.deepEqual(postes(undefined), ["comptable"]);
+  assert.equal(blocs(undefined), 4); // deux signatures sur chacun des deux exemplaires
+  const visa = { acteSalaire: { principal: "comptable", visa: "direction" } };
+  assert.deepEqual(postes(visa), ["comptable", "direction"]);
+  assert.equal(blocs(visa), 6);
+  // Le choix de l'école est bien enregistré : il s'écarte de la règle d'origine.
+  assert.deepEqual(compacterMatrice(normaliserMatrice(visa)), visa);
 });

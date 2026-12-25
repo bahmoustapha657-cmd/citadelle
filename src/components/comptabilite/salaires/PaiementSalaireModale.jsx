@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { C, fmt, fmtN } from "../../../constants";
-import { ecartPaiement, motifObligatoire } from "../../../salary-utils";
+import { complementsDe, ecartPaiement, motifObligatoire, premierVersement, resteDu } from "../../../salary-utils";
 import { libelleMois, libelleSectionPaie } from "../../../i18n/libelles";
-import { imprimerActeSalaire } from "../../../reports/acte-salaire";
+import { imprimerActeComplement, imprimerActeSalaire } from "../../../reports/acte-salaire";
 import { dateDuJour } from "../paiements-journal";
 import { motifSuffisant } from "../paiement-salaire";
 import { Btn, Input, Modale, Textarea } from "../../ui";
@@ -120,8 +120,53 @@ function FormulairePaiement({ salaire, bons, fermer, payer, deduireBons, imprime
   </>;
 }
 
-// ── Salaire payé : réimprimer, ou annuler avec un motif ──────────
-function SalairePaye({ salaire, canEdit, fermer, annuler, imprimer }) {
+// ── Salaire payé en partie : remettre le reste ───────────────────
+// Même geste que « Payer » : l'acte d'abord, puis la somme comptée. Imprimé sans
+// montant tapé, l'acte porte tout le reste dû.
+function FormulaireComplement({ salaire, completer, imprimerComplement }) {
+  const { t } = useTranslation();
+  const p = (cle, options) => t(`accounting.sal.payment.${cle}`, options);
+  const [montant, setMontant] = useState("");
+  const [date, setDate] = useState(dateDuJour());
+  const [imprime, setImprime] = useState(null);
+  const [occupe, setOccupe] = useState(false);
+  const reste = resteDu(salaire);
+  const saisi = montant !== "";
+  const remis = saisi ? Number(montant) : reste;
+  const valide = remis > 0 && remis <= reste && !!date;
+  const contenu = JSON.stringify([remis, date]);
+
+  return (
+    <div style={{ border: "1px solid var(--lc-border)", borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
+      <strong style={{ display: "block", fontSize: 13, marginBottom: 10 }}>{p("complementTitle", { amount: fmt(reste) })}</strong>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
+        <Input label={p("complementHanded")} type="number" min="0" inputMode="numeric" value={montant}
+          placeholder={p("handedPh")} onChange={(e) => setMontant(e.target.value)} />
+        <Input label={p("date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </div>
+      <div style={{ height: 10 }} />
+      {saisi && remis > reste && <Encart ton="rouge">⚠️ {p("complementTooMuch", { amount: fmt(reste) })}</Encart>}
+      {saisi && valide && <Encart ton={remis === reste ? "vert" : "orange"}>
+        {remis === reste ? `✓ ${p("complementSettles")}` : p("complementLeft", { amount: fmt(reste - remis) })}
+      </Encart>}
+      {imprime && imprime !== contenu && <Encart ton="orange">🖨️ {p("reprint")}</Encart>}
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+        <Btn sm v="ghost" disabled={!valide || occupe} onClick={() => {
+          if (imprimerComplement({ montant: remis, date }, complementsDe(salaire.paiement).length + 1)) setImprime(contenu);
+        }}>🖨️ {p("complementPrint")}</Btn>
+        <Btn sm v="success" disabled={!saisi || !valide || occupe} onClick={async () => {
+          setOccupe(true);
+          const ok = await completer({ salaire, montant: remis, date });
+          setOccupe(false);
+          if (ok) { setMontant(""); setImprime(null); }
+        }}>✓ {p("complementConfirm")}</Btn>
+      </div>
+    </div>
+  );
+}
+
+// ── Salaire payé : compléter, réimprimer, ou annuler avec un motif ──
+function SalairePaye({ salaire, canCreate, canEdit, fermer, annuler, completer, imprimer, imprimerComplement }) {
   const { t } = useTranslation();
   const p = (cle, options) => t(`accounting.sal.payment.${cle}`, options);
   const [annulation, setAnnulation] = useState(false);
@@ -129,14 +174,23 @@ function SalairePaye({ salaire, canEdit, fermer, annuler, imprimer }) {
   const [occupe, setOccupe] = useState(false);
   const { date, par, montantRemis, motif: motifPaiement } = salaire.paiement;
   const ecart = ecartPaiement(salaire.attendu, montantRemis);
+  const complements = complementsDe(salaire.paiement);
 
   return <>
     <Encart ton={ecart ? "orange" : "vert"}>
-      <strong>✓ {p("paidDetail", { date: jour(date), amount: fmt(montantRemis) })}</strong>
+      <strong>✓ {p("paidDetail", { date: jour(date), amount: fmt(premierVersement(salaire.paiement)) })}</strong>
       {par && <div>{p("by", { name: par })}</div>}
+      {complements.map((c, i) => (
+        <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <strong>+ {p("complementLine", { date: jour(c.date), amount: fmt(c.montant) })}</strong>
+          <button type="button" title={p("complementPrint")} aria-label={p("complementPrint")} onClick={() => imprimerComplement(c, i + 1)}
+            style={{ background: "none", border: "none", padding: 2, cursor: "pointer" }}>🖨️</button>
+        </div>
+      ))}
       {ecart !== 0 && <div>{p(ecart < 0 ? "short" : "over", { amount: fmt(Math.abs(ecart)) })}</div>}
       {motifPaiement && <div>{p("reason")} : {motifPaiement}</div>}
     </Encart>
+    {!annulation && canCreate && ecart < 0 && <FormulaireComplement salaire={salaire} completer={completer} imprimerComplement={imprimerComplement} />}
     {annulation && <>
       <Textarea label={p("cancelReason")} value={motif} rows={2} autoFocus placeholder={p("cancelReasonPh")} onChange={(e) => setMotif(e.target.value)} />
       <p style={{ fontSize: 12, color: "var(--lc-text-muted)", margin: "8px 0 0" }}>{p("cancelHint")}</p>
@@ -160,13 +214,14 @@ function SalairePaye({ salaire, canEdit, fermer, annuler, imprimer }) {
 
 // `salaire` : preparerPaiement(...) des fiches de la personne, relu à chaque
 // changement des données — « Déduire maintenant » met donc le net à jour ici.
-export function PaiementSalaireModale({ salaire, bons, canEdit, schoolInfo, annee, fermer, payer, annuler, deduireBons, toast }) {
+export function PaiementSalaireModale({ salaire, bons, canCreate, canEdit, schoolInfo, annee, fermer, payer, annuler, completer, deduireBons, toast }) {
   const { t } = useTranslation();
-  const imprimer = (saisie) => {
-    const ok = imprimerActeSalaire({ salaire, schoolInfo, annee, ...saisie });
+  const ouvert = (ok) => {
     if (!ok) toast(t("accounting.payBook.popupBlocked"), "error");
     return ok;
   };
+  const imprimer = (saisie) => ouvert(imprimerActeSalaire({ salaire, schoolInfo, annee, ...saisie }));
+  const imprimerComplement = (complement, rang) => ouvert(imprimerActeComplement({ salaire, complement, rang, schoolInfo, annee }));
   const Corps = salaire.paiement ? SalairePaye : FormulairePaiement;
   return (
     <Modale fermer={fermer} titre={t("accounting.sal.payment.title", { name: salaire.nom, month: libelleMois(salaire.mois) })}>
@@ -174,7 +229,8 @@ export function PaiementSalaireModale({ salaire, bons, canEdit, schoolInfo, anne
       <div style={{ textAlign: "start" }}>
         {salaire.parts.map((part) => <DetailPart key={part.fiche._id} part={part} plusieurs={salaire.parts.length > 1} />)}
         <NetAPayer montant={salaire.net} />
-        <Corps salaire={salaire} bons={bons} canEdit={canEdit} fermer={fermer} payer={payer} annuler={annuler} deduireBons={deduireBons} imprimer={imprimer} />
+        <Corps salaire={salaire} bons={bons} canCreate={canCreate} canEdit={canEdit} fermer={fermer} payer={payer} annuler={annuler}
+          completer={completer} deduireBons={deduireBons} imprimer={imprimer} imprimerComplement={imprimerComplement} />
       </div>
     </Modale>
   );

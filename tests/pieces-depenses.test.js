@@ -80,8 +80,17 @@ test("l'état des dépenses porte le logo en filigrane", () => {
   assert.match(html, /class="lc-watermark"/);
 });
 
-test("fiche de bon et état des dépenses sont réglables dans « Qui signe quoi »", () => {
-  for (const doc of ["bon", "depenses"]) {
-    assert.deepEqual(signatairesDocument(ecole, doc, { signataire: null }).map((s) => s.cle), ["comptable", "direction"]);
-  }
+test("état des dépenses : comptable et Direction, réglable dans « Qui signe quoi »", () => {
+  assert.deepEqual(signatairesDocument(ecole, "depenses", { signataire: null }).map((s) => s.cle), ["comptable", "direction"]);
+});
+
+test("bon : le bénéficiaire et le comptable signent, sauf si l'école ajoute un visa", () => {
+  const blocs = (schoolInfo) => (ficheBonHTML({ bon: { _id: "x1", nom: "A", montant: 1000 }, schoolInfo }).match(/<div class="sig">/g) || []).length;
+  assert.deepEqual(signatairesDocument(ecole, "bon", { signataire: null }).map((s) => s.cle), ["comptable"]);
+  assert.equal(blocs(ecole), 4); // deux signatures sur chacun des deux exemplaires
+  assert.match(ficheBonHTML({ schoolInfo: ecole }), /\.bon \.sig\{min-height:30mm\}/); // le cachet n'est plus coupé
+  // Poste créé par l'école (Fondation) choisi comme visa dans Comptes & Postes.
+  const avecVisa = { ...ecole, libellesPostes: { fondation: "La Fondation" }, signatures: { bon: { principal: "comptable", visa: "fondation" } } };
+  assert.deepEqual(signatairesDocument(avecVisa, "bon", { signataire: null }).map((s) => s.titre), ["Le Comptable", "La Fondation"]);
+  assert.equal(blocs(avecVisa), 6);
 });

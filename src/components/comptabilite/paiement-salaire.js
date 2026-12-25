@@ -10,7 +10,9 @@
 
 import i18n from "../../i18n";
 import { fmt } from "../../constants";
-import { conflitPaiement, motifObligatoire, sumBonsForSalary } from "../../salary-utils";
+import {
+  complementPerime, complementsDe, conflitPaiement, motifObligatoire, numeroActe, resteDu, sumBonsForSalary,
+} from "../../salary-utils";
 
 const texte = (cle, options) => i18n.t(`accounting.sal.payment.${cle}`, options);
 
@@ -39,7 +41,7 @@ export async function payerSalaireAction({ salaire, montantRemis, date, motif = 
 
   const commun = {
     id: crypto.randomUUID(), date, par: auteur, le: Date.now(),
-    netTotal: salaire.net, montantRemis: remis,
+    netTotal: salaire.net, montantRemis: remis, acte: numeroActe(salaire.parts[0].fiche),
     ...(motif.trim() ? { motif: motif.trim() } : {}),
   };
   const ecrites = [];
@@ -60,6 +62,43 @@ export async function payerSalaireAction({ salaire, montantRemis, date, motif = 
   // Journal des actions : toujours en français.
   // i18n-ignore
   logAction("Salaire payé", [salaire.nom, salaire.mois, `remis ${fmt(remis)}`, remis !== salaire.net && `net ${fmt(salaire.net)}`, commun.motif].filter(Boolean).join(" · "));
+  return true;
+}
+
+// Remet le reste d'un salaire payé en partie. Le paiement garde son n° et son
+// montant total suit : la fiche passe à « soldé » quand il atteint le net.
+export async function completerPaiementAction({ salaire, montant, date }, {
+  canCreate, lireFiche, modChampS, toast, logAction, auteur,
+}) {
+  const somme = Number(montant);
+  if (!canCreate || !salaire.paiement || !date) return false;
+  if (!Number.isFinite(somme) || somme <= 0 || somme > resteDu(salaire)) return false;
+  for (const { fiche } of salaire.parts) {
+    if (complementPerime(fiche, await lireFiche(fiche._id))) {
+      toast(texte("complementChanged", { name: salaire.nom }), "error");
+      return false;
+    }
+  }
+  const complement = { id: crypto.randomUUID(), date, par: auteur, le: Date.now(), montant: somme };
+  const ecrites = [];
+  try {
+    for (const { fiche } of salaire.parts) {
+      const p = fiche.paiement;
+      await modChampS(fiche._id, {
+        paiement: { ...p, montantRemis: Number(p.montantRemis) + somme, complements: [...complementsDe(p), complement] },
+      });
+      ecrites.push(fiche);
+    }
+  } catch (e) {
+    console.error("completerPaiement:", e);
+    for (const f of ecrites) await modChampS(f._id, { paiement: f.paiement }).catch(() => {});
+    toast(texte("failed"), "error");
+    return false;
+  }
+  toast(texte("complementDone", { name: salaire.nom, amount: fmt(somme) }), "success");
+  const reste = resteDu(salaire) - somme;
+  // i18n-ignore
+  logAction("Complément de salaire payé", [salaire.nom, salaire.mois, `remis ${fmt(somme)}`, reste > 0 ? `reste dû ${fmt(reste)}` : "salaire soldé"].join(" · "));
   return true;
 }
 

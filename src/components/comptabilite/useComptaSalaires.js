@@ -2,7 +2,7 @@
 // Regroupe l'état dérivé (filtrage par mois/section, totaux) et les actions
 // (génération auto, application des bons, impression) du domaine paie.
 
-import { fichesBulletinsPaie, imprimerBulletinsPaie, imprimerEtatsSalaires } from "../../reports";
+import { fichesBulletinsPaie, fichesBulletinsRemplis, imprimerBulletinsPaie, imprimerEtatsSalaires } from "../../reports";
 import i18n from "../../i18n";
 import { libelleMois } from "../../i18n/libelles";
 import { appliquerCinquiemeSemaine, autoGenererSalairesAction, genererSalairesPourMois } from "./salary-actions";
@@ -10,7 +10,8 @@ import { appliquerBons as appliquerBonsAction } from "./payment-actions";
 import { appliquerAbsences as appliquerAbsencesAction } from "./presences/appliquer-absences";
 import { recalculerFicheSecondaire } from "./presences/presences-secondaire";
 import { reglagesPresences } from "./presences/presences-utils";
-import { annulerPaiementAction, deduireBonsAction, payerSalaireAction } from "./paiement-salaire";
+import { dateDuJour } from "./paiements-journal";
+import { annulerPaiementAction, completerPaiementAction, deduireBonsAction, payerSalaireAction } from "./paiement-salaire";
 import {
   estPayee,
   fichesDuPaiement,
@@ -20,6 +21,7 @@ import {
   getSalaryNet,
   monthHasFifthWeek,
   preparerPaiement,
+  suiviPaiements,
   summarizeSalaryTotals,
 } from "../../salary-utils";
 
@@ -163,16 +165,24 @@ export function useComptaSalaires({
     });
   };
 
-  // Bulletins de paie annuels : un feuillet pour l'année par personne de l'état de salaire,
-  // imprimé une fois et rempli à la main (src/reports/bulletins-paie-annuels.js).
-  // Seuls les éléments fixes viennent d'ici : fiches du personnel et emplois du temps.
-  const fichesBulletinsAnnuels = () => fichesBulletinsPaie({
-    ensCollege, ensLycee, ensPrimaire, ensPrescolaire, personnel, emploisCollege, emploisLycee, primeDefaut,
-    ordreNoms: schoolInfo?.triEleves,
-  });
-  const imprimerBulletinsAnnuels = (fiches, { couverture = true, totalFeuillets = 0 } = {}) => {
+  // Bulletins de paie annuels : un feuillet pour l'année par personne de l'état de salaire
+  // (src/reports/bulletins-paie-annuels.js). À la main : seuls les éléments fixes viennent d'ici,
+  // fiches du personnel et emplois du temps. `rempli` : les mois payés s'y ajoutent, et seuls
+  // ceux qui en ont un ont un feuillet, partis compris.
+  const fichesBulletinsAnnuels = ({ rempli = false } = {}) => {
+    const feuillets = fichesBulletinsPaie({
+      ensCollege, ensLycee, ensPrimaire, ensPrescolaire, personnel, emploisCollege, emploisLycee, primeDefaut,
+      ordreNoms: schoolInfo?.triEleves, avecPartis: rempli,
+    });
+    return rempli ? fichesBulletinsRemplis(feuillets, salaires) : feuillets;
+  };
+  // Mois dont l'état de salaire existe mais où il reste des gens à marquer « Payé ».
+  const moisAPayer = () => moisSalaire
+    .map((mois) => ({ mois, nb: suiviPaiements(salaires.filter((s) => s.mois === mois)).aPayer }))
+    .filter((m) => m.nb > 0);
+  const imprimerBulletinsAnnuels = (fiches, { couverture = true, totalFeuillets = 0, rempli = false } = {}) => {
     const ok = imprimerBulletinsPaie({
-      fiches, schoolInfo, annee: anneeConsultee || annee, mois: moisSalaire, couverture, totalFeuillets,
+      fiches, schoolInfo, annee: anneeConsultee || annee, mois: moisSalaire, couverture, totalFeuillets, rempli, date: dateDuJour(),
     });
     if (!ok) toast(i18n.t("accounting.payBook.popupBlocked"), "error");
     return ok;
@@ -186,6 +196,7 @@ export function useComptaSalaires({
   };
   const payerSalaire = (opts) => payerSalaireAction(opts, { canCreate, lireFiche, modChampS, toast, logAction, auteur });
   const annulerPaiement = (opts) => annulerPaiementAction(opts, { canEdit, modChampS, toast, logAction, auteur });
+  const completerPaiement = (opts) => completerPaiementAction(opts, { canCreate, lireFiche, modChampS, toast, logAction, auteur });
   const deduireBons = (opts) => deduireBonsAction(opts, { canCreate, modChampS, toast });
 
   return {
@@ -212,9 +223,11 @@ export function useComptaSalaires({
     imprimerSalaires,
     fichesBulletinsAnnuels,
     imprimerBulletinsAnnuels,
+    moisAPayer,
     salaireAPayer,
     payerSalaire,
     annulerPaiement,
+    completerPaiement,
     deduireBons,
   };
 }

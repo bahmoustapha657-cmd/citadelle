@@ -11,7 +11,7 @@
 // qu'il est là, la fiche est verrouillée (cf. estPayee et ses appelants) ; une
 // annulation le retire et l'archive avec son motif (`paiementsAnnules`).
 
-import type { BonPaye, PaiementSalaire, SalaryRecord } from "./types";
+import type { BonPaye, ComplementSalaire, PaiementSalaire, SalaryRecord } from "./types";
 import { normalizeSalaryName } from "./names";
 import {
   estPayee, getNetFiche, getRetenueAbsences, getRevisionManuelle,
@@ -124,6 +124,29 @@ export function preparerPaiement(fiches: SalaryRecord[] = [], bons: BonRecord[] 
 // Écart entre la somme remise et le net : positif = trop remis.
 export const ecartPaiement = (attendu: number, montantRemis: unknown): number => nombre(montantRemis) - attendu;
 
+// ── Paiement en plusieurs fois ──────────────────────────────────
+export const complementsDe = (p: PaiementSalaire | null | undefined): ComplementSalaire[] => p?.complements || [];
+
+// Somme remise le jour du paiement : celle de l'acte signé ce jour-là, qui se
+// réimprime à l'identique même après un complément.
+export const premierVersement = (p: PaiementSalaire): number =>
+  nombre(p.montantRemis) - somme(complementsDe(p).map((c) => nombre(c.montant)));
+
+export const resteDu = (salaire: SalaireAPayer): number =>
+  (salaire.paiement ? Math.max(0, salaire.attendu - nombre(salaire.paiement.montantRemis)) : 0);
+
+// Le paiement affiché est-il encore celui à compléter ? Faux si un autre poste
+// l'a annulé, refait ou complété depuis. Une version qui ne le connaît pas
+// encore (serveur en retard sur cet appareil) ne compte pas.
+export function complementPerime(affichee: SalaryRecord, versions: SalaryRecord[] = []): boolean {
+  const id = affichee.paiement?.id;
+  const connus = new Set(complementsDe(affichee.paiement).map((c) => c.id));
+  return versions.some((v) =>
+    (v.paiementsAnnules || []).some((p) => p.id === id)
+    || (estPayee(v) && v.paiement?.id !== id)
+    || complementsDe(v.paiement).some((c) => !connus.has(c.id)));
+}
+
 // Un paiement qui ne suit pas la fiche s'explique : montant différent du net,
 // ou bon laissé de côté.
 export const motifObligatoire = (salaire: SalaireAPayer, montantRemis: unknown): boolean =>
@@ -197,3 +220,8 @@ export function numeroActe(fiche: SalaryRecord = {}): string {
   const rang = (fiche.paiementsAnnules?.length || 0) + 1;
   return rang > 1 ? `${base}-${rang}` : base;
 }
+
+// N° de l'acte d'un salaire (une ou deux fiches). Écrit sur le paiement : il ne
+// dépend plus de l'ordre dans lequel les fiches sont lues.
+export const numeroActeSalaire = (salaire: SalaireAPayer): string =>
+  salaire.paiement?.acte || numeroActe(salaire.parts[0]?.fiche);

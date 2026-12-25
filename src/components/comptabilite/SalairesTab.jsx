@@ -82,9 +82,11 @@ export function SalairesTab({
   imprimerSalaires,
   fichesBulletinsAnnuels,
   imprimerBulletinsAnnuels,
+  moisAPayer,
   salaireAPayer,
   payerSalaire,
   annulerPaiement,
+  completerPaiement,
   deduireBons,
   toast,
   enreg,
@@ -119,7 +121,7 @@ export function SalairesTab({
         ouvrirBulletinsAnnuels={fichesBulletinsAnnuels ? () => setModal("bulletins_annuels") : null}
       />
       {modal==="bulletins_annuels"&&fichesBulletinsAnnuels&&
-        <BulletinsAnnuelsModale calculerFiches={fichesBulletinsAnnuels} imprimer={imprimerBulletinsAnnuels} fermer={()=>setModal(null)}/>}
+        <BulletinsAnnuelsModale calculerFiches={fichesBulletinsAnnuels} imprimer={imprimerBulletinsAnnuels} moisAPayer={moisAPayer} fermer={()=>setModal(null)}/>}
 
       {/* ── SOUS-ONGLET BONS ── */}
       {sousTabSal==="bons"&&
@@ -182,9 +184,9 @@ export function SalairesTab({
       />
 
       {paiementOuvert&&<PaiementSalaireModale
-        key={idPaiement} salaire={paiementOuvert} bons={bonsMois} canEdit={canEdit}
+        key={idPaiement} salaire={paiementOuvert} bons={bonsMois} canCreate={canCreate} canEdit={canEdit}
         schoolInfo={schoolInfo} annee={anneeConsultee || annee} fermer={()=>setIdPaiement(null)}
-        payer={payerSalaire} annuler={annulerPaiement} deduireBons={deduireBons} toast={toast}
+        payer={payerSalaire} annuler={annulerPaiement} completer={completerPaiement} deduireBons={deduireBons} toast={toast}
       />}
 
       <BonModale
