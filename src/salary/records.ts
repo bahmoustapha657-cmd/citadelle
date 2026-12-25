@@ -49,6 +49,18 @@ export function getForfaitNet(salary: SalaryRecord = {}): number {
   return Number(salary.montantForfait || 0) - Number(salary.bon || 0) - getRetenueAbsences(salary) + Number(salary.revision || 0);
 }
 
+// Payée au forfait (primaire, personnel) ou à l'heure (secondaire).
+export const isForfaitSalary = (salary: SalaryRecord = {}): boolean =>
+  salary.section === "Primaire" || salary.section === "Personnel";
+
+// Net d'une fiche, quelle que soit sa section.
+export const getNetFiche = (salary: SalaryRecord = {}): number =>
+  (isForfaitSalary(salary) ? getForfaitNet(salary) : getSalaryNet(salary));
+
+// Salaire payé : la fiche ne se modifie plus et ne se supprime plus, il faut
+// d'abord annuler le paiement (cf. salary/paiement.ts).
+export const estPayee = (salary: SalaryRecord = {}): boolean => Boolean(salary?.paiement?.id);
+
 // Part de la colonne « Révision » saisie à la main (le reste vient des
 // créneaux de révision de l'emploi du temps, `revisionEdt`).
 export function getRevisionManuelle(salary: SalaryRecord = {}): number {

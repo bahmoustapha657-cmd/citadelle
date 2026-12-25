@@ -6,6 +6,7 @@
 
 import { getTeacherMonthlyForfait } from "../../../teacher-utils";
 import {
+  estPayee,
   buildPersonnelSalaryRecord,
   buildPrimarySalaryRecord,
   buildSecondarySalaryRecord,
@@ -23,7 +24,8 @@ import { enseignementsPourPaie } from "../presences/presences-secondaire";
 async function upsertSalaire(salaireCalcule, { resync, annee, trouverExistant, noterCree, modS, ajS }) {
   if (!salaireCalcule) return { cree: 0, resync: 0 };
   const existant = trouverExistant(salaireCalcule);
-  if (existant && !resync) return { cree: 0, resync: 0 };
+  // Salaire déjà payé : la fiche est celle de l'acte signé, on n'y touche plus.
+  if (existant && (!resync || estPayee(existant))) return { cree: 0, resync: 0 };
   if (existant) {
     await modS(mergeSalaryWithManualFields(existant, salaireCalcule));
     return { cree: 0, resync: 1 };
@@ -87,7 +89,7 @@ export async function genererSalairesPourMois(mois, {
     for (const group of dupGroups.values()) {
       const best = pickBestSalaryFromGroup(group);
       for (const fiche of group) {
-        if (fiche._id && fiche._id !== best?._id) toDeleteIds.add(fiche._id);
+        if (fiche._id && fiche._id !== best?._id && !estPayee(fiche)) toDeleteIds.add(fiche._id);
       }
     }
     for (const id of toDeleteIds) {

@@ -4,8 +4,9 @@ import { Btn, Input, Modale, Selec } from "../../ui";
 import { libelleMois, libelleSectionPaie } from "../../../i18n/libelles";
 import { agentsPourBon, sectionDuBon, sectionsBonProposees } from "./bon-agents";
 import { dateDuJour } from "../paiements-journal";
+import { fichePayeeDuBon } from "../../../salary-utils";
 
-export function BonModale({ modal, canCreate, canEdit, form, setForm, setModal, moisModale, moisSalaire, ensCollege = [], ensLycee = [], ensPrimaire = [], ensPrescolaire = [], personnel = [], ajBon, modBon, enreg, groupesPaie }) {
+export function BonModale({ modal, canCreate, canEdit, form, setForm, setModal, moisModale, moisSalaire, ensCollege = [], ensLycee = [], ensPrimaire = [], ensPrescolaire = [], personnel = [], salaires = [], ajBon, modBon, enreg, groupesPaie }) {
   const { t } = useTranslation();
   if (!((modal==="add_b"&&canCreate)||(modal==="edit_b"&&canEdit))) return null;
   const chg = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -22,6 +23,8 @@ export function BonModale({ modal, canCreate, canEdit, form, setForm, setModal, 
   // Agents en fiche pour la section — sans attendre que la paie du mois soit
   // générée : un bon est une avance consentie en cours de mois.
   const agents = agentsPourBon(secBon, listes, form.nom);
+  // Salaire du mois déjà payé : ce bon n'en serait jamais déduit.
+  const moisPaye = !!form.nom&&!!fichePayeeDuBon({nom:form.nom,section:secBon,mois:moisBon},salaires);
   const libelle = secBon==="Personnel" ? t("accounting.bon.staffMember") : t("accounting.bon.teacher");
   return (
     <Modale titre={modal==="add_b"?t("accounting.bon.new"):t("accounting.bon.editTitle")} fermer={()=>setModal(null)}>
@@ -53,9 +56,12 @@ export function BonModale({ modal, canCreate, canEdit, form, setForm, setModal, 
         {/* i18n-ignore */}
         {secBon==="Préscolaire"&&` ${t("accounting.bon.preschoolInfo")}`}
       </div>
+      {moisPaye&&<div role="alert" style={{marginTop:10,padding:"10px 14px",background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:8,fontSize:12.5,color:"#92400e"}}>
+        🔒 {t("accounting.bon.monthPaid",{month:libelleMois(moisBon),name:form.nom})}
+      </div>}
       <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:16}}>
         <Btn v="ghost" onClick={()=>setModal(null)}>{t("common.cancel")}</Btn>
-        <Btn onClick={()=>enreg(ajBon,modBon,{montant:Number(form.montant||0),section:secBon,mois:moisBon,date:dateBon})}>{t("common.save")}</Btn>
+        <Btn disabled={moisPaye} onClick={()=>enreg(ajBon,modBon,{montant:Number(form.montant||0),section:secBon,mois:moisBon,date:dateBon})}>{t("common.save")}</Btn>
       </div>
     </Modale>
   );

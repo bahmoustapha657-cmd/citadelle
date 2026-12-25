@@ -4,8 +4,9 @@ import { fmtN } from "../../../constants";
 import { libelleMois, libelleSectionPaie } from "../../../i18n/libelles";
 import { Badge, Btn, Card, TD, THead, TR, Vide } from "../../ui";
 import { imprimerFicheBon } from "../../../reports/pieces-depenses";
+import { bonRetenu, fichePayeeDuBon } from "../../../salary-utils";
 
-export function BonsSousOnglet({ bonsMois, moisLabel, canEdit, supBon, setForm, setModal, schoolInfo, annee }) {
+export function BonsSousOnglet({ bonsMois, salaires = [], moisLabel, canEdit, supBon, setForm, setModal, schoolInfo, annee }) {
   const { t } = useTranslation();
   return (
     <>
@@ -22,7 +23,9 @@ export function BonsSousOnglet({ bonsMois, moisLabel, canEdit, supBon, setForm, 
             <TD>{b.motif||"—"}</TD>
             <TD center>
               <Btn sm v="ghost" title={t("accounting.bon.printHint")} onClick={()=>imprimerFicheBon({bon:b,schoolInfo,annee})}>🖨️</Btn>
-              {canEdit&&<>
+              {/* Bon porté sur un acte de salaire signé : il ne change plus. */}
+              {bonRetenu(b,salaires)?<span title={t("accounting.bon.kept")}>🔒</span>:fichePayeeDuBon(b,salaires)&&<span title={t("accounting.bon.notKept")}>⚠️</span>}
+              {canEdit&&!bonRetenu(b,salaires)&&<>
                 <Btn sm v="ghost" onClick={()=>{setForm({...b});setModal("edit_b");}}>✏️</Btn>
                 <Btn sm v="red" onClick={()=>confirm(t("accounting.bon.deleteConfirm"))&&supBon(b._id)}>🗑</Btn>
               </>}

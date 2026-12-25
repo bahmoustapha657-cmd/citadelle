@@ -15,6 +15,9 @@ export type {
   TeachingEntry,
   Person,
   ParamSnapshot,
+  BonPaye,
+  PaiementSalaire,
+  PaiementAnnule,
   SalaryRecord,
   SalaryTotals,
 } from "./salary/types";
@@ -47,6 +50,9 @@ export {
   getSalaryMontantBrut,
   getSalaryNet,
   getForfaitNet,
+  getNetFiche,
+  isForfaitSalary,
+  estPayee,
   getRetenueAbsences,
   getRevisionManuelle,
   hasFifthWeekApplied,
@@ -72,6 +78,26 @@ export {
   groupSalariesByPersonMonth,
   summarizeSalaryTotals,
 } from "./salary/aggregation";
+
+export {
+  bonRetenu,
+  bonsNonDeduits,
+  conflitPaiement,
+  detailBons,
+  ecartPaiement,
+  fichePayeeDuBon,
+  fichesDuPaiement,
+  motifObligatoire,
+  numeroActe,
+  preparerPaiement,
+  suiviPaiements,
+} from "./salary/paiement";
+export type {
+  PartSalaire,
+  SalaireAPayer,
+  SuiviPaiements,
+} from "./salary/paiement";
+
 export type {
   MissingSalaryProfilesOptions,
   MissingSalaryProfiles,
