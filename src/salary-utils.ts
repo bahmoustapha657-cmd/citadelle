@@ -16,6 +16,7 @@ export type {
   Person,
   ParamSnapshot,
   BonPaye,
+  ComplementSalaire,
   PaiementSalaire,
   PaiementAnnule,
   SalaryRecord,
@@ -82,6 +83,8 @@ export {
 export {
   bonRetenu,
   bonsNonDeduits,
+  complementPerime,
+  complementsDe,
   conflitPaiement,
   detailBons,
   ecartPaiement,
@@ -89,7 +92,10 @@ export {
   fichesDuPaiement,
   motifObligatoire,
   numeroActe,
+  numeroActeSalaire,
+  premierVersement,
   preparerPaiement,
+  resteDu,
   suiviPaiements,
 } from "./salary/paiement";
 export type {

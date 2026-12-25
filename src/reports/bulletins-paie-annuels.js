@@ -13,6 +13,10 @@
 // non faites, avances, retenues, net, dates, signatures) reste en blanc. Si
 // un élément fixe change en cours d'année, on réimprime ce seul feuillet.
 //
+// Le même feuillet s'imprime aussi REMPLI avec les mois déjà payés (`rempli`,
+// données de ./bulletins-paie-remplis.js) : bulletin de l'année à remettre à
+// l'intéressé, sans rien recopier.
+//
 // Style d'apparat partagé avec l'attestation « Diplôme » (./ornements.js) :
 // cadre guilloché à la couleur de l'école avec micro-texte de sécurité,
 // filets dorés, typographie à empattements ; rien n'est chargé d'Internet et
@@ -32,7 +36,9 @@ import { getTeacherMonthlyForfait } from "../teacher-utils.js";
 import { echapper, identiteEcole } from "./bulletins/bulletin-pro-commun.js";
 import { OR, OR_FONCE, SERIF, ajusterPagesScript, cadreGuilloche, laurier, monogramme, rosace } from "./ornements.js";
 import { PRINT_TRIGGER, edugestBrandHTML, printDir, printLang, printResetFor, tr } from "./print-helpers.js";
-import { signatairesDocument } from "./signatures.js";
+import { imagesHTML, imagesSignataire, signatairesDocument } from "./signatures.js";
+import { montantEnLettres } from "./montant-lettres.js";
+import { moisDuBulletin, totalAnnuel } from "./bulletins-paie-remplis.js";
 
 const k = (cle, opts) => tr(`reports.payBook.${cle}`, opts);
 // Cadre A4 paysage, bandes en tracés continus : une brochure de 40 feuillets
@@ -46,12 +52,13 @@ const naturel = (a, b) => a.localeCompare(b, "fr", { numeric: true, sensitivity:
 // `ensPrimaire` peut contenir la maternelle (groupe de paie « Primaire ») :
 // `ensPrescolaire` sert alors seulement à reconnaître ses enseignants.
 // `personnel` : seuls les agents « Actif » ont une ligne sur l'état de
-// salaire, donc un feuillet.
+// salaire, donc un feuillet. `avecPartis` les garde tous : un agent parti a
+// droit au bulletin des mois qu'on lui a payés.
 // `ordreNoms` : réglage Paramètres → Affichage (« NOM Prénom » par défaut),
 // qui fixe l'écriture des noms et l'ordre du registre.
 export function fichesBulletinsPaie({
   ensCollege = [], ensLycee = [], ensPrimaire = [], ensPrescolaire = [], personnel = [],
-  emploisCollege = [], emploisLycee = [], primeDefaut = 0, ordreNoms,
+  emploisCollege = [], emploisLycee = [], primeDefaut = 0, ordreNoms, avecPartis = false,
 } = {}) {
   // Le nom complet « Prénom NOM » sert aux rapprochements (emploi du temps,
   // doublons) ; le feuillet écrit le nom dans l'ordre choisi par l'école.
@@ -83,6 +90,7 @@ export function fichesBulletinsPaie({
       .sort((a, b) => naturel(a.classe, b.classe));
     return {
       id: teacher._id || cle,
+      cle,
       type: "heures",
       nom,
       sections: [...sections],
@@ -111,6 +119,7 @@ export function fichesBulletinsPaie({
     vus.add(cle);
     return [{
       id: teacher._id || cle,
+      cle,
       type: "forfait",
       nom: ecrit(teacher, nom),
       sections: [section],
@@ -131,13 +140,17 @@ export function fichesBulletinsPaie({
   // Personnel administratif et de service : salaire mensuel fixe, comme à
   // la génération de l'état de salaire (salaire de base de la fiche).
   const vusPersonnel = new Set();
-  const agents = personnel.filter((p) => (p.statut || "Actif") === "Actif").flatMap((p) => {
+  const actif = (p) => (p.statut || "Actif") === "Actif";
+  // Deux fiches au même nom : l'active passe d'abord.
+  const retenus = avecPartis ? [...personnel].sort((a, b) => actif(b) - actif(a)) : personnel.filter(actif);
+  const agents = retenus.flatMap((p) => {
     const nom = `${p.prenom || ""} ${p.nom || ""}`.trim();
     const cle = normalizeSalaryName(nom);
     if (!cle || vusPersonnel.has(cle)) return [];
     vusPersonnel.add(cle);
     return [{
       id: p._id || `personnel-${cle}`,
+      cle,
       type: "personnel",
       nom: ecrit(p, nom),
       sections: ["personnel"],
@@ -181,46 +194,49 @@ function tauxTexte(f) {
   return `${parClasse.join(" · ")} ${k("currency")}`;
 }
 
-function cartes(f, nbMois) {
+function cartes(f, nbMois, rempli) {
+  // Bulletin rempli : une rubrique sans valeur ne laisse pas de pointillés, il
+  // n'y a plus rien à écrire à la main.
+  const rubrique = (label, valeur, classe) => (rempli && !String(valeur ?? "").trim() ? "" : ligne(label, valeur, classe));
   const statut = [libelleStatutEnseignant(f.statut), f.grade].filter(Boolean).join(" · ");
   const personne = estAgent(f)
     ? `<div class="carte"><div class="carte-t">${k("staffCard")}</div><div class="champs">
-      ${ligne(k("name"), f.nom, "large nomel")}
-      ${ligne(k("section"), libelleSections(f.sections))}
-      ${ligne(k("category"), libelleCategoriePersonnel(f.categorie))}
+      ${rubrique(k("name"), f.nom, "large nomel")}
+      ${rubrique(k("section"), libelleSections(f.sections))}
+      ${rubrique(k("category"), libelleCategoriePersonnel(f.categorie))}
     </div></div>`
     : `<div class="carte"><div class="carte-t">${k("teacherCard")}</div><div class="champs">
-      ${ligne(k("name"), f.nom, "large nomel")}
-      ${ligne(k("section"), libelleSections(f.sections))}
-      ${ligne(k("phone"), f.telephone)}
-      ${ligne(k("status"), statut, "large")}
+      ${rubrique(k("name"), f.nom, "large nomel")}
+      ${rubrique(k("section"), libelleSections(f.sections))}
+      ${rubrique(k("phone"), f.telephone)}
+      ${rubrique(k("status"), statut, "large")}
     </div></div>`;
   // Grille de trois colonnes : les longues rubriques (classes, taux par
   // classe) prennent la largeur et passent à la ligne au lieu d'être coupées.
   // Taux par classe : sa propre ligne, le taux moyen à côté du brut.
   const parClasse = f.tauxParClasse?.length > 0;
-  const annuel = `${ligne(k("monthlySalary"), gnf(f.salaireMois))}
-       ${ligne(k("yearPlanned", { n: nbMois }), gnf(f.salaireMois * nbMois))}`;
+  const annuel = `${rubrique(k("monthlySalary"), gnf(f.salaireMois))}
+       ${rempli ? "" : rubrique(k("yearPlanned", { n: nbMois }), gnf(f.salaireMois * nbMois))}`;
   const fixes = estAgent(f)
     // Personnel : le poste tenu et le salaire du mois.
-    ? `${ligne(k("post"), f.poste)}
+    ? `${rubrique(k("post"), f.poste)}
        ${annuel}`
     : f.type === "heures"
-    ? `${ligne(k("subject"), f.matiere)}
-       ${ligne(k("weeklyHours"), heuresTxt(f.vhHebdo))}
-       ${ligne(k("monthlyHours"), heuresTxt(f.vhMois))}
-       ${ligne(k("classes"), f.classes.join(", "), "large longue")}
+    ? `${rubrique(k("subject"), f.matiere)}
+       ${rubrique(k("weeklyHours"), heuresTxt(f.vhHebdo))}
+       ${rubrique(k("monthlyHours"), heuresTxt(f.vhMois))}
+       ${rubrique(k("classes"), f.classes.join(", "), "large longue")}
        ${parClasse
-    ? `${ligne(k("ratesByClass"), tauxTexte(f), "large longue")}
-       ${ligne(k("averageRate"), gnf(f.tauxMoyen))}
-       ${ligne(k("monthlyPlanned"), gnf(f.montantMois), "c2")}`
-    : `${ligne(k("hourlyRate"), tauxTexte(f))}
-       ${ligne(k("monthlyPlanned"), gnf(f.montantMois), "c2")}`}`
+    ? `${rubrique(k("ratesByClass"), tauxTexte(f), "large longue")}
+       ${rubrique(k("averageRate"), gnf(f.tauxMoyen))}
+       ${rubrique(k("monthlyPlanned"), gnf(f.montantMois), "c2")}`
+    : `${rubrique(k("hourlyRate"), tauxTexte(f))}
+       ${rubrique(k("monthlyPlanned"), gnf(f.montantMois), "c2")}`}`
     // Primaire : l'instituteur fait toute sa classe, la matière n'apparaît
     // que si la fiche en porte une.
-      : `${ligne(k("homeClass"), f.classe)}
+      : `${rubrique(k("homeClass"), f.classe)}
        ${annuel}
-       ${f.matiere ? ligne(k("subject"), f.matiere, "large") : ""}`;
+       ${f.matiere ? rubrique(k("subject"), f.matiere, "large") : ""}`;
   return `<div class="cartes">${personne}
     <div class="carte fixe"><div class="carte-t">${k("fixedCard")}</div><div class="champs">${fixes}</div></div></div>`;
 }
@@ -275,14 +291,78 @@ function tableau(f, mois, annee) {
   </table>`;
 }
 
-function signaturesHTML(f, schoolInfo) {
+// ── Bulletin rempli ─────────────────────────────────────────────
+// Mêmes colonnes d'heures et d'argent ; l'émargement laisse la place au
+// paiement : date, n° de l'acte signé, solde.
+const colonnesRemplies = (type) => ({
+  groupes: [...COLONNES[type].groupes.slice(0, -1), ["payGroup", 3]],
+  colonnes: [...COLONNES[type].colonnes.slice(0, -3), ["colDate", "", 24], ["colActe", "", 24], ["colBalance", "", 28]],
+});
+const jour = (iso = "") => String(iso).split("-").reverse().join("/");
+const heuresNb = (v) => (v ? String(arrondi1(v)).replace(".", ",") : "—");
+const argent = (v) => (v ? fmtN(v) : "—");
+const solde = (l) => (l.ecart
+  ? `<b class="reste">${fmtN(Math.abs(l.ecart))}${l.partage ? " *" : ""}</b><small>${k(l.ecart < 0 ? "stillDue" : "extraGiven")}</small>`
+  : k("settledMonth"));
+const VALEURS = {
+  colPlanned: (l) => heuresNb(l.prevues),
+  colFifth: (l) => heuresNb(l.cinquieme),
+  colNotDone: (l) => heuresNb(l.nonFaites),
+  colDone: (l) => heuresNb(l.faites),
+  colGross: (l) => argent(l.brut),
+  colMonthSalary: (l) => argent(l.brut),
+  colAdvance: (l) => argent(l.bon),
+  colAbsence: (l) => argent(l.retenue),
+  colRecall: (l) => argent(l.revision),
+  colNet: (l) => fmtN(l.net),
+  colDate: (l) => l.dates.map(jour).map((d, i) => (i ? `<small>+ ${d}</small>` : d)).join(""),
+  colActe: (l) => l.actes.map(echapper).join(", ") + (l.complements ? `<small>${k("withBalance", { n: l.complements })}</small>` : ""),
+  colBalance: solde,
+};
+
+function tableauRempli(f, mois, annee) {
+  const { groupes, colonnes } = colonnesRemplies(f.type);
+  const total = LARGEUR_MOIS + colonnes.reduce((s, c) => s + c[2], 0);
+  const pct = (l) => `${((l * 100) / total).toFixed(2)}%`;
+  const cellules = (l, sauf = []) => colonnes.map(([cle, , , cls]) => (sauf.includes(cle)
+    ? '<td class="neutre"></td>' : `<td${cls ? ` class="${cls}"` : ""}>${VALEURS[cle](l)}</td>`)).join("");
+  const lignes = mois.map((m) => {
+    const l = f.paies[m];
+    const vide = f.enAttente.includes(m) ? `<td class="attente" colspan="${colonnes.length}">${k("notPaidYet")}</td>`
+      : `<td class="neutre" colspan="${colonnes.length}"></td>`;
+    return `<tr><th class="mois" scope="row">${libelleMois(m)}<small>${anneeDuMois(m, annee)}</small></th>${l ? cellules(l) : vide}</tr>`;
+  }).join("");
+  return `<table class="paie rempli${mois.length > 10 ? " serre" : ""}">
+    <colgroup><col style="width:${pct(LARGEUR_MOIS)}"/>${colonnes.map((c) => `<col style="width:${pct(c[2])}"/>`).join("")}</colgroup>
+    <thead>
+      <tr class="groupes"><th rowspan="2" class="coin">${k("colMonth")}</th>${groupes.map(([cle, n]) => `<th colspan="${n}">${k(cle)}</th>`).join("")}</tr>
+      <tr class="cols">${colonnes.map(([cle, signe, , cls]) => `<th${cls ? ` class="${cls}"` : ""}>${k(cle)}${signe ? `<i>(${signe})</i>` : ""}</th>`).join("")}</tr>
+    </thead>
+    <tbody>${lignes}<tr class="total"><th scope="row">${k("total")}</th>${cellules(totalAnnuel(f.paies), ["colDate", "colActe"])}</tr></tbody>
+  </table>`;
+}
+
+// Montant arrêté : en lettres et en chiffres (en chiffres seuls hors français).
+function arreteRempli(f, date) {
+  const total = totalAnnuel(f.paies);
+  const chiffres = k("amount", { montant: fmtN(total.net) });
+  const somme = printLang().startsWith("fr") && total.net > 0 ? `${montantEnLettres(total.net)} (${chiffres})` : chiffres;
+  // Une somme encore due se dit ici aussi : le net n'a pas été entièrement remis.
+  const du = total.ecart < 0 ? `<span>${k("includingDue", { montant: k("amount", { montant: fmtN(-total.ecart) }) })}${total.partage ? " *" : ""}</span>` : "";
+  return `<div class="arrete plein"><span>${k("settledFilled", { date: jour(date) })}</span><strong>${somme}</strong>${du}</div>
+        <div class="note">${k("noteFilled")}${total.partage ? ` ${k("noteShared")}` : ""}</div>`;
+}
+
+function signaturesHTML(f, schoolInfo, rempli) {
   // Titres et noms seulement : un feuillet rempli à la main toute l'année ne
-  // porte pas d'avance le cachet ni la signature de la direction.
+  // porte pas d'avance le cachet ni la signature de la direction. Rempli, il
+  // est terminé : le compte qui l'imprime y pose les siens.
   const blocs = signatairesDocument(schoolInfo, "etatSalaires")
-    .map((s) => ({ titre: s.titre, nom: s.nom, bas: k(s.role === "visa" ? "stampSignature" : "nameSignature") }));
-  const interesse = { titre: k(estAgent(f) ? "staffCard" : "teacherCard"), nom: f.nom, bas: k("endOfYear") };
+    .map((s) => ({ titre: s.titre, nom: s.nom, bas: k(s.role === "visa" ? "stampSignature" : "nameSignature"),
+      trace: rempli ? imagesHTML(imagesSignataire(s), { hauteur: "14mm", lignes: 4.4 }) : "" }));
+  const interesse = { titre: k(estAgent(f) ? "staffCard" : "teacherCard"), nom: f.nom, bas: k(rempli ? "nameSignature" : "endOfYear") };
   return [interesse, ...blocs].map((s) => `<div class="sig"><b>${echapper(s.titre)}</b>`
-    + `<span class="nom">${echapper(s.nom || "")}</span><div class="trace"></div><small>${s.bas}</small></div>`).join("");
+    + `<span class="nom">${echapper(s.nom || "")}</span><div class="trace">${s.trace || ""}</div><small>${s.bas}</small></div>`).join("");
 }
 
 // Inspection régionale puis direction préfectorale (ou communale), chacune
@@ -311,28 +391,30 @@ const filigrane = (ecole) => `<div class="fili" aria-hidden="true">
     ${ecole.logo ? `<img crossOrigin="anonymous" src="${echapper(ecole.logo)}" alt=""/>` : ""}
   </div>`;
 
-function feuillet(f, { ecole, schoolInfo, annee, mois, total }) {
+function feuillet(f, { ecole, schoolInfo, annee, mois, total, rempli, date }) {
   const microTexte = echapper(`${schoolInfo.nom || ""} · ${k("title")} · ${annee} · ${f.nom}`.toUpperCase());
-  return `<section class="page bp">
+  const situation = rempli
+    ? ` · ${k("situation", { date: jour(date) })} · ${k("monthsPaid", { n: Object.keys(f.paies).length, total: mois.length })}` : "";
+  return `<section class="page bp${rempli ? " plein" : ""}">
     ${cadreGuilloche({ ...CADRE, microTexte })}
     ${filigrane(ecole)}
     ${total > 1 ? `<div class="folio">${k("sheetNo")}<b>${f.numero}</b></div>` : ""}
     <div class="corps"><div class="ajustable">
       ${enTete(ecole, schoolInfo)}
       <div class="titre"><i></i><h1>${k("title")}</h1><i></i></div>
-      <div class="numero">${k("yearLine", { annee: echapper(annee) })}${total > 1 ? ` · ${k("sheet", { n: f.numero, total })}` : ""}</div>
-      ${cartes(f, mois.length)}
-      ${tableau(f, mois, annee)}
+      <div class="numero">${k("yearLine", { annee: echapper(annee) })}${situation}${total > 1 ? ` · ${k("sheet", { n: f.numero, total })}` : ""}</div>
+      ${cartes(f, mois.length, rempli)}
+      ${rempli ? tableauRempli(f, mois, annee) : tableau(f, mois, annee)}
       <div class="cloture">
-        <div class="arrete"><span>${k("settled")}</span><em></em><span>${k("currency")}</span></div>
-        <div class="note">${k(estAgent(f) ? "noteStaff" : "note")}</div>
-        <div class="sigs">${signaturesHTML(f, schoolInfo)}</div>
+        ${rempli ? arreteRempli(f, date) : `<div class="arrete"><span>${k("settled")}</span><em></em><span>${k("currency")}</span></div>
+        <div class="note">${k(estAgent(f) ? "noteStaff" : "note")}</div>`}
+        <div class="sigs">${signaturesHTML(f, schoolInfo, rempli)}</div>
       </div>
     </div></div>
   </section>`;
 }
 
-function pageCouverture(fiches, { ecole, schoolInfo, annee, mois }) {
+function pageCouverture(fiches, { ecole, schoolInfo, annee, mois, rempli, date }) {
   const compte = (s) => fiches.filter((f) => f.sections.includes(s)).length;
   const repartition = ["college", "lycee", "primaire", "prescolaire", "personnel"]
     .filter((s) => compte(s) > 0)
@@ -358,7 +440,7 @@ function pageCouverture(fiches, { ecole, schoolInfo, annee, mois }) {
         <div class="titre"><i></i><h1>${k("coverTitle")}</h1><i></i></div>
         <div class="couv-sous">${k(sousTitre)}</div>
         <div class="couv-annee">${k("yearLine", { annee: echapper(annee) })}</div>
-        ${debut ? `<div class="couv-periode">${k("period", { debut, fin })}</div>` : ""}
+        ${debut ? `<div class="couv-periode">${k("period", { debut, fin })}${rempli ? ` · ${k("situation", { date: jour(date) })}` : ""}</div>` : ""}
         <div class="couv-compte">${k("sheetsCount", { n: fiches.length })}${repartition ? ` — ${repartition}` : ""}</div>
       </div>
       <div class="couv-pied">${edugestBrandHTML(schoolInfo)}</div>
@@ -465,8 +547,20 @@ const css = (c1) => `${printResetFor("size:A4 landscape;margin:0")}
   .bp .paie tr.total td.net{background:${OR}38}
   .bp .paie tr.total td.neutre{background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#eef0f3 1.2mm 1.6mm)}
 
+  .bp .paie.rempli td{text-align:center;font-size:9.6px;font-variant-numeric:lining-nums tabular-nums;padding:0 .6mm}
+  .bp .paie.rempli td small{display:block;font:400 6.6px Arial,Helvetica,sans-serif;color:#555;margin-top:.2mm}
+  .bp .paie.rempli td.fort,.bp .paie.rempli td.net{font-weight:700}
+  .bp .paie.rempli td.net{font-size:10.6px}
+  .bp .paie.rempli td .reste{color:#92400e}
+  .bp .paie.rempli td.attente{font-style:italic;color:#8a8a8a}
+  .bp .paie.rempli td.neutre{background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#eef0f3 1.2mm 1.6mm)}
+  .bp .paie.rempli tr.total td{font-weight:700}
+  .bp .paie.serre th.mois small{display:inline;margin-inline-start:1.2mm}
+
   .bp .cloture{margin-top:auto;padding-top:2mm}
   .bp .arrete{display:flex;align-items:baseline;gap:2mm;font-size:9.6px;font-style:italic;color:#333}
+  .bp .arrete.plein{flex-wrap:wrap}
+  .bp .arrete.plein strong{font-style:normal;color:#1d1d1f}
   .bp .arrete em{flex:1;border-bottom:.25mm dotted #8f8f8f}
   .bp .note{font:6.8px/1.35 Arial,Helvetica,sans-serif;color:#6b6b6b;margin-top:.8mm}
   .bp .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:9mm;margin-top:1.4mm}
@@ -474,6 +568,7 @@ const css = (c1) => `${printResetFor("size:A4 landscape;margin:0")}
   .bp .sig b{display:block;font-size:7.4px;letter-spacing:.14em;text-transform:uppercase;color:var(--c1)}
   .bp .sig .nom{display:block;font-size:9.4px;font-weight:700;margin-top:.3mm;min-height:3.4mm}
   .bp .sig .trace{height:8.5mm}
+  .bp.plein .sig .trace{height:14mm;font-size:10px}
   .bp .sig small{display:block;border-top:.25mm solid #8f8f8f;padding-top:.6mm;font-size:6.9px;font-style:italic;color:#777}
 
   .bp.couv .corps{padding:14mm 20mm 11mm;align-items:center}
@@ -513,13 +608,16 @@ const css = (c1) => `${printResetFor("size:A4 landscape;margin:0")}
 // par enseignant. `mois` : les mois payés de l'année scolaire, dans l'ordre.
 // `totalFeuillets` : taille du registre complet, quand on n'en imprime qu'une
 // partie (un feuillet réimprimé garde « n° 7 / 24 »).
-export function htmlBulletinsPaie({ fiches = [], schoolInfo = {}, annee = "", mois = [], couverture = true, totalFeuillets = 0 } = {}) {
+// `rempli` : fiches de fichesBulletinsRemplis, situation au `date` (AAAA-MM-JJ).
+export function htmlBulletinsPaie({ fiches = [], schoolInfo = {}, annee = "", mois: moisEcole = [], couverture = true, totalFeuillets = 0, rempli = false, date = "" } = {}) {
   const c1 = schoolInfo.couleur1 || "#0A1628";
   const ecole = identiteEcole(schoolInfo);
-  const ctx = { ecole, schoolInfo, annee, mois, total: Math.max(totalFeuillets, fiches.length) };
+  const mois = rempli ? moisDuBulletin(moisEcole, fiches) : moisEcole;
+  const ctx = { ecole, schoolInfo, annee, mois, rempli, date, total: Math.max(totalFeuillets, fiches.length) };
   // Hauteur d'une ligne de mois : 9 mois tiennent à l'aise, une année plus
-  // longue resserre les lignes plutôt que de déborder.
-  const rang = `${Math.min(9.6, Math.max(6, Math.floor(830 / Math.max(1, mois.length)) / 10))}mm`;
+  // longue resserre les lignes plutôt que de déborder. Rempli, on n'écrit plus
+  // dedans : des lignes plus basses laissent la place des cachets.
+  const rang = `${Math.min(rempli ? 7.4 : 9.6, Math.max(rempli ? 5.2 : 6, Math.floor((rempli ? 670 : 830) / Math.max(1, mois.length)) / 10))}mm`;
   const pages = [
     couverture && fiches.length > 1 ? pageCouverture(fiches, ctx) + pagesSommaire(fiches, ctx) : "",
     ...fiches.map((f) => feuillet(f, ctx)),

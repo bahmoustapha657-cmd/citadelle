@@ -48,4 +48,5 @@ export { imprimerSituationDispenses } from "./reports/situation-dispenses.js";
 export { imprimerEtatsSalaires } from "./reports/etats-salaires.js";
 export { imprimerEdtEnseignant, imprimerPaiesEnseignant } from "./reports/teacher-prints.js";
 export { fichesBulletinsPaie, imprimerBulletinsPaie } from "./reports/bulletins-paie-annuels.js";
+export { fichesBulletinsRemplis } from "./reports/bulletins-paie-remplis.js";
 export { imprimerEdtPortail } from "./reports/edt-portail-print.js";

@@ -78,9 +78,21 @@ export type PaiementSalaire = {
   par: string; // qui a payé
   le: number; // horodatage de la saisie
   netTotal: number; // net à payer, toutes fonctions
-  montantRemis: number; // somme réellement remise, toutes fonctions
+  // Somme réellement remise à ce jour, toutes fonctions, compléments compris.
+  montantRemis: number;
   motif?: string; // pourquoi le montant remis ne suit pas la fiche
   bons: BonPaye[]; // bons retenus sur CETTE fiche
+  acte?: string; // n° de l'acte signé (absent des tout premiers paiements)
+  complements?: ComplementSalaire[]; // sommes remises plus tard, dans l'ordre
+};
+
+// Reste d'un salaire payé en partie, remis plus tard contre un acte signé.
+export type ComplementSalaire = {
+  id: string;
+  date: string; // AAAA-MM-JJ
+  par: string;
+  le: number;
+  montant: number;
 };
 
 export type PaiementAnnule = PaiementSalaire & {

@@ -215,6 +215,8 @@ export const ARTICLES = [
       "Avant de payer : « ✔ Appliquer les bons » et « ✔ Appliquer les absences » pour que le net à payer soit juste.",
       "Sur la ligne de l'employé, cliquez sur « 💵 Payer » : le détail et le net s'affichent. Imprimez l'acte (un exemplaire pour l'école, un pour l'employé), comptez l'argent avec la feuille sous les yeux, faites signer, puis tapez la somme remise et enregistrez.",
       "La ligne passe à « Payé le… » et la fiche se verrouille. Pour corriger, ouvrez le paiement et annulez-le avec un motif (autorisation de la Direction). Le bandeau du mois indique combien d'employés restent à payer.",
+      "Salaire remis en deux fois : tapez la première somme avec son motif. Plus tard, rouvrez « Payé le… » : « Remettre le reste » imprime l'acte du complément et l'enregistre.",
+      "« 📘 Bulletins annuels » imprime le bulletin de l'année de chaque personne, rempli avec les mois marqués « Payé », à tout moment. Pour un mois déjà réglé avant, enregistrez-le une fois avec « 💵 Payer » en mettant la vraie date.",
       "Le paiement ne crée pas de dépense : saisissez toujours les salaires versés dans l'onglet Dépenses (catégorie « Salaires »).",
       "Imprimez les fiches de paie ; elles portent un QR de vérification.",
     ],

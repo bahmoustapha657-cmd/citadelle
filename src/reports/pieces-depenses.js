@@ -78,6 +78,7 @@ const exemplaireBon = ({ bon, schoolInfo, annee, monnaie, mention }) => {
 };
 
 // Contenu HTML complet — séparé de l'ouverture de fenêtre pour être testable.
+// `.bon .sig` : place du cachet, même agrandi (.bon coupe ce qui dépasse).
 export function ficheBonHTML({ bon = {}, schoolInfo = {}, annee = "" }) {
   const c1 = schoolInfo.couleur1 || "#0A1628";
   const monnaie = schoolInfo.monnaie || getMonnaie();
@@ -103,6 +104,7 @@ export function ficheBonHTML({ bon = {}, schoolInfo = {}, annee = "" }) {
     .bon-texte{font-family:Georgia,"Times New Roman",serif;font-size:11.5px;line-height:1.6;margin:4px 0 0}
     .bon-lieu{text-align:end;font-size:11px;margin:6px 0 0}
     .bon .signatures{margin-top:auto;padding-top:8px}
+    .bon .sig{min-height:30mm}
     .coupe{border:0;border-top:1.5px dashed #94a3b8;margin:4mm 0;position:relative}
     .coupe::after{content:"✂";position:absolute;left:-2px;top:-10px;font-size:13px;color:#94a3b8;background:#fff}
     .brand{margin-top:2mm}

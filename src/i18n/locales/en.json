@@ -1405,7 +1405,17 @@
         "changed": "The record of {{name}} has just been changed. Check the new net pay, then try again.",
         "failed": "Saving failed. Please try again.",
         "locked": "This salary has already been paid: the record is locked. Cancel the payment first.",
-        "lockedNote": "{{count}} record(s) already paid, left unchanged."
+        "lockedNote": "{{count}} record(s) already paid, left unchanged.",
+        "complementTitle": "Pay the balance: {{amount}}",
+        "complementHanded": "Balance handed over (GNF)",
+        "complementTooMuch": "This is more than what is still owed ({{amount}}).",
+        "complementLeft": "{{amount}} will still be owed.",
+        "complementSettles": "This payment settles the month's salary.",
+        "complementPrint": "Print the balance slip",
+        "complementConfirm": "Record the balance",
+        "complementDone": "Balance for {{name}} recorded: {{amount}}.",
+        "complementLine": "Balance of {{date}}: {{amount}}",
+        "complementChanged": "The payment of {{name}} has just been changed from another device. Check it, then try again."
       }
     },
     "bon": {
@@ -1712,7 +1722,14 @@
     "journalPendingRemaining": "{{n}} cash journal entry(ies) waiting on this device: they will be recorded as soon as possible.",
     "payBook": {
       "button": "Annual payslips",
-      "buttonHint": "Payslips for the whole year, filled in by hand and signed every month",
+      "buttonHint": "Payslips for the whole year: filled in with salaries paid, or to be filled in by hand",
+      "model": "Template",
+      "modelFilled": "Filled in with salaries paid",
+      "modelBlank": "To be filled in by hand",
+      "introFilled": "Each person's payslip for the year, filled in with the months already paid: hours, gross, advances, absences, adjustment, net, date and signed slip number. It can be printed at any time, with up-to-date totals.",
+      "filledSource": "Only months marked “Paid” are filled in. People who have left keep their payslip; those with no month paid yet do not have one.",
+      "filledNone": "No salary of the year is marked “Paid” yet.",
+      "filledWaiting": "People not yet marked “Paid”: {{liste}}. To fill in a month already settled, select it in the salary statement, click “💵 Pay” and enter the actual payment date.",
       "title": "Annual payslips",
       "intro": "One sheet for the whole school year per person on the payroll (teachers and staff): print them once, bind them into a booklet, fill them in by hand and have them signed at each payday.",
       "fixed": "Already printed on each sheet: identity, classes, planned hours (timetable), hourly rate, monthly salary or position. If one of them changes during the year, reprint only that person's sheet.",
@@ -2691,7 +2708,21 @@
       "colSignatureStaff": "Staff member's signature",
       "noteStaff": "The staff member's signature on a month's line is a receipt for the net amount paid. Any crossing-out or overwriting must be initialled by the accountant.",
       "coverAllStaff": "Teaching and non-teaching staff",
-      "coverOtherStaff": "Administrative and support staff"
+      "coverOtherStaff": "Administrative and support staff",
+      "payGroup": "Payment",
+      "colActe": "Signed slip no.",
+      "colBalance": "Balance",
+      "settledMonth": "Settled",
+      "stillDue": "still owed",
+      "extraGiven": "overpaid",
+      "withBalance": "+ {{n}} balance payment(s)",
+      "notPaidYet": "Not paid to date",
+      "monthsPaid": "Months paid: {{n}} of {{total}}",
+      "situation": "As at {{date}}",
+      "settledFilled": "This payslip is closed, as at {{date}}, at the net sum of",
+      "includingDue": "of which {{montant}} still owed",
+      "noteFilled": "Each month paid refers to the payment slip signed by the person concerned and kept by the school.",
+      "noteShared": "* Amount handed over once for several roles: this balance covers all of them."
     },
     "listeMois": {
       "titrePayes": "✅ STUDENTS WHO PAID — {{mois}}",

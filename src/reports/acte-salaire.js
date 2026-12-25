@@ -11,7 +11,7 @@
 // lit avant de compter l'argent, et se réimprime à l'identique une fois payé.
 
 import { fmtN, getMonnaie } from "../constants.js";
-import { numeroActe } from "../salary-utils.js";
+import { complementsDe, numeroActeSalaire, premierVersement } from "../salary-utils.js";
 import { PRINT_TRIGGER, edugestBrandHTML, printResetFor } from "./print-helpers.js";
 import { blocsSignatures, cachetOuEspace } from "./signatures.js";
 import { montantEnLettres } from "./montant-lettres.js";
@@ -67,11 +67,11 @@ const lignesPart = (part, plusieurs) => {
   ].join("");
 };
 
-const exemplaire = ({ salaire, montantRemis, date, motif, schoolInfo, annee, monnaie, mention }) => {
+// Gabarit commun à l'acte et au complément : en-tête, bénéficiaire, tableau du
+// calcul (`lignes`), reçu signé (`objet` : à quel titre) et signatures.
+const exemplaire = ({ salaire, titre, fonction, lignes, observation = "", objet, montantRemis, date, schoolInfo, annee, monnaie, mention }) => {
   const nom = echapper(salaire.nom) || "………………………………";
   const mois = echapper(salaire.mois) || "………………";
-  const plusieurs = salaire.parts.length > 1;
-  const ecart = montantRemis - salaire.attendu;
   const somme = `${fmtN(montantRemis)} ${echapper(monnaie)}`;
   const filigrane = schoolInfo.logo
     ? `<div class="filigrane" aria-hidden="true"><img crossOrigin="anonymous" src="${schoolInfo.logo}" alt=""/></div>`
@@ -87,23 +87,20 @@ const exemplaire = ({ salaire, montantRemis, date, motif, schoolInfo, annee, mon
         </div>
         <div class="mention">${mention}</div>
       </div>
-      <div class="titre">ACTE DE PAIEMENT DE SALAIRE N° ${numeroActe(salaire.parts[0]?.fiche)}</div>
+      <div class="titre">${titre}</div>
       <table class="infos">
         <tr><th>Bénéficiaire</th><td><strong>${nom}</strong></td><th>Salaire du mois</th><td><strong>${mois}</strong></td></tr>
-        <tr><th>Fonction</th><td>${plusieurs ? `${salaire.parts.length} fonctions (détail ci-dessous)` : echapper(fonctionDe(salaire.parts[0]))}</td><th>Payé le</th><td>${dateFr(date)}</td></tr>
+        <tr><th>Fonction</th><td>${echapper(fonction)}</td><th>Payé le</th><td>${dateFr(date)}</td></tr>
       </table>
       <table class="calcul">
         <thead><tr><th>Désignation</th><th>Détail</th><th class="m">Montant (${echapper(monnaie)})</th></tr></thead>
         <tbody>
-          ${salaire.parts.map((p) => lignesPart(p, plusieurs)).join("")}
-          <tr class="net"><td colspan="2">NET À PAYER</td><td class="m">${fmtN(salaire.net)}</td></tr>
-          ${ecart ? `${ligne("Montant remis", echapper(motif), fmtN(montantRemis), "remis")}
-          ${ligne(ecart < 0 ? "Reste dû à l'agent" : "Remis en plus du net", "", fmtN(Math.abs(ecart)), "ecart")}` : ""}
+          ${lignes}
         </tbody>
       </table>
-      ${!ecart && motif ? `<p class="motif"><strong>Observation :</strong> ${echapper(motif)}</p>` : ""}
+      ${observation ? `<p class="motif"><strong>Observation :</strong> ${echapper(observation)}</p>` : ""}
       <p class="texte">Je soussigné(e) <strong>${nom}</strong> reconnais avoir vérifié le détail ci-dessus et reçu la somme de
-        <strong>${montantEnLettres(montantRemis, monnaie)}</strong> (<span class="somme">${somme}</span>) au titre de mon salaire du mois de <strong>${mois}</strong>.</p>
+        <strong>${montantEnLettres(montantRemis, monnaie)}</strong> (<span class="somme">${somme}</span>) ${objet} du mois de <strong>${mois}</strong>.</p>
       <p class="lieu">Fait à ${echapper(schoolInfo.ville || "……………………")}, le ${dateFr(date)}</p>
       <div class="signatures">
         <div class="sig">Le Bénéficiaire<br/><span style="font-weight:400">« Lu et approuvé »</span><br/><br/><br/></div>
@@ -111,6 +108,18 @@ const exemplaire = ({ salaire, montantRemis, date, motif, schoolInfo, annee, mon
       </div>
     </div>
   </section>`;
+};
+
+const net = (libelle, montant) => `<tr class="net"><td colspan="2">${libelle}</td><td class="m">${fmtN(montant)}</td></tr>`;
+const ecartLigne = (ecart) => ligne(ecart < 0 ? "Reste dû à l'agent" : "Remis en plus du net", "", fmtN(Math.abs(ecart)), "ecart");
+
+const lignesActe = ({ salaire, montantRemis, motif }) => {
+  const ecart = montantRemis - salaire.attendu;
+  return [
+    ...salaire.parts.map((p) => lignesPart(p, salaire.parts.length > 1)),
+    net("NET À PAYER", salaire.net),
+    ecart ? ligne("Montant remis", echapper(motif), fmtN(montantRemis), "remis") + ecartLigne(ecart) : "",
+  ].join("");
 };
 
 // Le corps garde la largeur de l'A4 à l'écran aussi : RECU_AJUSTEMENT mesure
@@ -160,28 +169,63 @@ const styles = (c1) => `
   .coupe::after{content:"✂";position:absolute;left:-2px;top:-10px;font-size:13px;color:#94a3b8;background:#fff}
   .marque{flex:none}`;
 
+// Feuille A4 : les deux exemplaires, la ligne de coupe et la marque.
+const feuilleA4 = ({ titre, entete, schoolInfo, ...commun }) => `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/>
+  <title>${echapper(titre)}</title>
+  <style>${styles(schoolInfo.couleur1 || "#0A1628")}</style></head><body>
+    ${exemplaire({ ...commun, schoolInfo, titre: entete, mention: "Exemplaire de l'école" })}
+    <hr class="coupe"/>
+    ${exemplaire({ ...commun, schoolInfo, titre: entete, mention: "Exemplaire du bénéficiaire" })}
+    <div class="marque">${edugestBrandHTML(schoolInfo)}</div>
+    <script>${RECU_AJUSTEMENT}${PRINT_TRIGGER}</script>
+  </body></html>`;
+
 // `salaire` : preparerPaiement(fiches, bons). Avant l'enregistrement, le montant,
 // la date et le motif viennent de la fenêtre « Payer » ; une fois payé, du
 // paiement figé sur la fiche.
 export function acteSalaireHTML({ salaire, montantRemis, date, motif = "", schoolInfo = {}, annee = "" }) {
-  const monnaie = schoolInfo.monnaie || getMonnaie();
   const p = salaire.paiement;
-  const commun = {
-    salaire, schoolInfo, annee, monnaie,
-    montantRemis: Number(p ? p.montantRemis : montantRemis ?? salaire.attendu) || 0,
+  // Payé en plusieurs fois : cet acte-ci reste celui du premier versement.
+  const remis = Number(p ? premierVersement(p) : montantRemis ?? salaire.attendu) || 0;
+  const raison = (p ? p.motif : motif) || "";
+  return feuilleA4({
+    titre: `Salaire ${salaire.mois} — ${salaire.nom}`,
+    entete: `ACTE DE PAIEMENT DE SALAIRE N° ${numeroActeSalaire(salaire)}`,
+    salaire, schoolInfo, annee, monnaie: schoolInfo.monnaie || getMonnaie(),
+    montantRemis: remis,
     date: p ? p.date : date,
-    motif: p ? p.motif : motif,
-  };
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/>
-  <title>Salaire ${echapper(salaire.mois)} — ${echapper(salaire.nom)}</title>
-  <style>${styles(schoolInfo.couleur1 || "#0A1628")}</style></head><body>
-    ${exemplaire({ ...commun, mention: "Exemplaire de l'école" })}
-    <hr class="coupe"/>
-    ${exemplaire({ ...commun, mention: "Exemplaire du bénéficiaire" })}
-    <div class="marque">${edugestBrandHTML(schoolInfo)}</div>
-    <script>${RECU_AJUSTEMENT}${PRINT_TRIGGER}</script>
-  </body></html>`;
+    lignes: lignesActe({ salaire, montantRemis: remis, motif: raison }),
+    fonction: salaire.parts.length > 1 ? `${salaire.parts.length} fonctions (détail ci-dessous)` : fonctionDe(salaire.parts[0]),
+    observation: remis === salaire.attendu ? raison : "",
+    objet: "au titre de mon salaire",
+  });
 }
 
-// À appeler dans le geste de l'utilisateur. Rend false si la fenêtre est bloquée.
+// Acte du complément d'un salaire payé en partie. `complement` : { montant,
+// date }, déjà enregistré (`rang` 1, 2…) ou en cours de saisie (rang suivant).
+export function acteComplementHTML({ salaire, complement, rang, schoolInfo = {}, annee = "" }) {
+  const numero = numeroActeSalaire(salaire);
+  const p = salaire.paiement;
+  const avant = [{ date: p.date, montant: premierVersement(p) }, ...complementsDe(p).slice(0, rang - 1)];
+  const montant = Number(complement.montant) || 0;
+  const reste = salaire.attendu - avant.reduce((s, v) => s + Number(v.montant), 0) - montant;
+  return feuilleA4({
+    titre: `Complément de salaire ${salaire.mois} — ${salaire.nom}`,
+    entete: `COMPLÉMENT DE SALAIRE N° ${numero} / C${rang}`,
+    salaire, schoolInfo, annee, monnaie: schoolInfo.monnaie || getMonnaie(),
+    montantRemis: montant,
+    date: complement.date,
+    lignes: [
+      ligne("Net à payer du mois", `Acte de paiement N° ${numero}`, fmtN(salaire.attendu)),
+      ...avant.map((v) => ligne("Déjà remis", `Le ${dateFr(v.date)}`, signe(-Number(v.montant)), "moins")),
+      net("COMPLÉMENT REMIS", montant),
+      reste > 0 ? ecartLigne(-reste) : ligne("Situation", "Salaire du mois soldé", "", "sous-total"),
+    ].join(""),
+    fonction: salaire.parts.map(fonctionDe).join(" · "),
+    objet: "en complément de mon salaire",
+  });
+}
+
+// À appeler dans le geste de l'utilisateur. Rendent false si la fenêtre est bloquée.
 export const imprimerActeSalaire = (options) => imprimerHTML(acteSalaireHTML(options));
+export const imprimerActeComplement = (options) => imprimerHTML(acteComplementHTML(options));
