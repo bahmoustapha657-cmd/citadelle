@@ -32,6 +32,8 @@ export const TABLES = [
   "etat_territoires", "etat_agents", "etat_ecoles", "etat_chiffres",
   // Registre des documents signés (2026-12-21).
   "documents_signes",
+  // Emplois du temps proposés par les titulaires (2026-12-26).
+  "emplois_propositions",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.

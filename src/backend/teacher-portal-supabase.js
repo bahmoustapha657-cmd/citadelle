@@ -18,6 +18,7 @@ import { classesBrutes, predicatClasse } from "./perimetre-enseignant";
 import { rafraichirPerimetre } from "./perimetre-supabase";
 import { matieresEvaluees, matieresNotablesPar, sansNumero } from "../matiere-nature";
 import { enrichirAbsences } from "../absences-eleves";
+import { classesAPreparer } from "../propositions-edt";
 
 let ctx = null; // contexte enseignant courant (rempli au fetch, utilisé aux écritures)
 
@@ -142,7 +143,13 @@ export async function fetchTeacherPortal(utilisateur, { annee = "" } = {}) {
   // Échec de lecture (hors ligne, délai) ≠ aucune fiche : l'onglet le dit.
   const salairesIndisponibles = Boolean(lecturePaie.erreur);
 
-  return { section, matieres, emplois, eleves, notes, enseignements, salaires, salairesIndisponibles, incidents };
+  // Maternelle et primaire : les classes dont il est titulaire, avec de quoi
+  // préparer leur emploi du temps (heures des intervenants comprises).
+  const edtClasses = classesAPreparer({
+    compte: utilisateur, section, classes: classesAll, ens: rosterAll, emplois: emploisAll, matieres: matieresAll,
+  });
+
+  return { section, matieres, emplois, edtClasses, eleves, notes, enseignements, salaires, salairesIndisponibles, incidents };
 }
 
 // ── Écriture des notes (réutilise les écritures de l'adaptateur) ───────────

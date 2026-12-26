@@ -4,11 +4,12 @@ import { AbsencesTab } from "./AbsencesTab";
 import { SalaireTab } from "./SalaireTab";
 import { DashboardTab } from "./DashboardTab";
 import { EdtTab } from "./EdtTab";
+import { InviteEdt, PreparerEdt } from "../edt-proposition/PreparerEdt";
 import { ElevesTab } from "./ElevesTab";
 import { MessageriePage } from "../messagerie/MessageriePage";
 
 // Aiguillage du contenu des onglets du portail enseignant.
-export function PortailTabContent({ p, schoolInfo, utilisateur, t }) {
+export function PortailTabContent({ p, schoolInfo, utilisateur, t, ouvrirLecons }) {
   if (p.chargement) return <Chargement rows={6} />;
   return (
     <>
@@ -19,11 +20,23 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, t }) {
           mesClasses={p.mesClasses} eleves={p.eleves} mesNotes={p.mesNotes} maxNote={p.maxNote} parAppreciations={p.parAppreciations}
           emplois={p.emplois} mesEvenements={p.mesEvenements}
           onVoirEdt={() => p.setTab("edt")}
+          inviteEdt={p.lectureSeule ? null : (
+            <InviteEdt discret classesEdt={p.edtClasses} suivi={p.suiviEdt} annee={p.anneeNotes} uid={utilisateur.uid} ouvrir={p.ouvrirPreparationEdt} />
+          )}
         />
       )}
 
       {p.tab === "edt" && (
-        <EdtTab c1={p.c1} matiere={p.matiere} emplois={p.emplois} joursOuvrables={p.joursOuvrables} imprimerEdt={p.imprimerEdt} />
+        p.preparerEdt && p.edtClasses.length > 0
+          ? (
+            <PreparerEdt classesEdt={p.edtClasses} section={p.section} jours={p.joursOuvrables} uid={utilisateur.uid} c1={p.c1}
+              suivi={p.suiviEdt} fermer={() => p.setPreparerEdt(false)} lectureSeule={p.lectureSeule} />
+          )
+          : (
+            <EdtTab c1={p.c1} matiere={p.matiere} emplois={p.emplois} joursOuvrables={p.joursOuvrables} imprimerEdt={p.imprimerEdt}
+              classesEdt={p.edtClasses} ouvrirLecons={ouvrirLecons}
+              invite={<InviteEdt classesEdt={p.edtClasses} suivi={p.suiviEdt} annee={p.anneeNotes} uid={utilisateur.uid} ouvrir={p.ouvrirPreparationEdt} />} />
+          )
       )}
 
       {p.tab === "notes" && (

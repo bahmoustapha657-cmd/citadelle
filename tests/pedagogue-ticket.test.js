@@ -254,7 +254,7 @@ describe("lien du portail", { skip: ignore }, () => {
     await lienMesFiches("u1");
     etat.enLigne = false;
     etat.appels = 0;
-    assert.equal(await lienMesFiches("u1"), "https://guinee-education.pages.dev/fiches");
+    assert.equal(await lienMesFiches("u1"), "https://guinee-education.pages.dev/");
     assert.equal(etat.appels, 0);
   });
 
@@ -272,7 +272,7 @@ describe("lien du portail", { skip: ignore }, () => {
   test("réseau faible : même repli que hors ligne", async () => {
     await lienMesFiches("u1");
     etat.reponse = { data: null, error: Object.assign(new Error("x"), { name: "FunctionsFetchError" }) };
-    assert.equal(await lienMesFiches("u1"), "https://guinee-education.pages.dev/fiches");
+    assert.equal(await lienMesFiches("u1"), "https://guinee-education.pages.dev/");
     await assert.rejects(lienMesFiches("u2"), /connexion internet/);
   });
 

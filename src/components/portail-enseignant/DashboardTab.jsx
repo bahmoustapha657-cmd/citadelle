@@ -7,11 +7,12 @@ import { BadgeNiveau } from "../notation/NiveauAcquisition";
 
 export function DashboardTab({
   c1, nomEns, matiere, schoolInfo, utilisateur, t,
-  mesClasses, eleves, mesNotes, maxNote = 20, parAppreciations = false, emplois, mesEvenements, onVoirEdt,
+  mesClasses, eleves, mesNotes, maxNote = 20, parAppreciations = false, emplois, mesEvenements, onVoirEdt, inviteEdt = null,
 }) {
   return (
     <>
       <h2 style={{ margin: "0 0 20px", fontSize: 18, fontWeight: 900, color: c1 }}>{t("teacher.welcome")}, {nomEns.split(" ")[0] || nomEns}</h2>
+      {inviteEdt}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 24 }}>
         <Stat label={t("teacher.myClasses")} value={mesClasses.length} sub={mesClasses.join(", ") || "-"} bg="#f0f7ff" />
         <Stat label={t("teacher.dash.myStudents")} value={eleves.length} sub={t("teacher.dash.assignedClasses")} bg="#f0fdf4" />

@@ -7,11 +7,11 @@ import { getSupabase } from "../supabaseClient";
 const PEDAGOGUE = "https://guinee-education.pages.dev";
 
 // Dernier compte passé par ici sur cet appareil. Sans réseau, Pédagogue ouvre
-// ses fiches déjà enregistrées, mais seulement celles de ce compte-là.
+// ses leçons et ses fiches déjà enregistrées, mais seulement celles de ce compte-là.
 const CLE_DERNIER_COMPTE = "LC_pedagogueCompte";
 
 function lienSansReseau(uid) {
-  if (localStorage.getItem(CLE_DERNIER_COMPTE) === uid) return `${PEDAGOGUE}/fiches`;
+  if (localStorage.getItem(CLE_DERNIER_COMPTE) === uid) return `${PEDAGOGUE}/`;
   throw new Error("La première ouverture de vos fiches sur cet appareil demande une connexion internet.");
 }
 
