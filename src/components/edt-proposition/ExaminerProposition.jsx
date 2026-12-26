@@ -73,7 +73,7 @@ export function ExaminerProposition({ proposition, section, classes, ens, emploi
         {vues.map(([id, icone]) => <Btn key={id} sm v={vue === id ? "primary" : "ghost"} onClick={() => setVue(id)}>{icone} {t(`edtProposition.vues.${id}`)}</Btn>)}
       </div>
       <EditeurSemaine key={vue} creneaux={vue === "actuel" ? actuels : creneaux} changer={setCreneaux} lecture={vue !== "corrige"}
-        bloques={bloques} jours={jours} matieres={matieresDeLaClasse(matieres, classe)} debutJournee={debutDeJournee(emplois)}
+        bloques={bloques} jours={jours} matieres={matieresDeLaClasse(matieres, classe)} debutJournee={debutDeJournee(emplois, ens, classes)}
         dureeDepart={section === "prescolaire" ? 30 : 60} c1={C.blue} />
 
       <div style={{ marginTop: 14, textAlign: "start" }}>

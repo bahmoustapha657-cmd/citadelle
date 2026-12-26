@@ -137,10 +137,18 @@ export function prochainCreneau(creneaux = [], bloques = [], jour = "", { debutJ
   return { heureDebut: enHeure(debut), heureFin: enHeure(fin) };
 }
 
-// Heure de début de journée : la plus tôt des créneaux de la section.
-export function debutDeJournee(emplois = [], defaut = "08:00") {
-  const debuts = emplois.map((c) => hm(c.heureDebut)).filter((h) => /^\d{2}:\d{2}$/.test(h)).sort();
-  return debuts[0] || defaut;
+// Heure de début de journée de la section : la plus tôt tenue par un titulaire.
+// Les heures des intervenants, souvent placées avant tout le reste, ne
+// retardent pas la journée ; elles peuvent seulement l'avancer.
+export function debutDeJournee(emplois = [], ens = [], classes = [], defaut = "08:00") {
+  const premiere = (liste) => liste.map((c) => hm(c.heureDebut)).filter((h) => /^\d{2}:\d{2}$/.test(h)).sort()[0];
+  const parClasse = new Map();
+  for (const c of emplois) parClasse.set(cle(c.classe), [...(parClasse.get(cle(c.classe)) || []), c]);
+  const desTitulaires = [...parClasse.values()]
+    .flatMap((liste) => separerCreneaux(liste, titulaireDeClasse(liste[0].classe, ens, classes), ens).remplacables);
+  const debut = premiere(desTitulaires) || defaut;
+  const toutes = premiere(emplois) || debut;
+  return toutes < debut ? toutes : debut;
 }
 
 // Recopie un jour sur d'autres : leurs créneaux du titulaire sont remplacés ;
@@ -192,6 +200,7 @@ export const matieresDeLaClasse = (matieres = [], classe = "") => [...new Set(ma
 export function classesAPreparer({ compte = {}, section = "", classes = [], ens = [], emplois = [], matieres = [] } = {}) {
   if (!sectionATitulaire(section)) return [];
   const officiels = (nom) => emplois.filter((e) => cle(e.classe) === cle(nom));
+  const debutJournee = debutDeJournee(emplois, ens, classes);
   return classes.filter((c) => tientLaClasse(compte, c.nom, ens, classes)).map(({ nom }) => {
     const titulaire = titulaireDeClasse(nom, ens, classes) || compte.enseignantNom || compte.nom || "";
     const { bloques, remplacables } = separerCreneaux(officiels(nom), titulaire, ens);
@@ -205,7 +214,7 @@ export function classesAPreparer({ compte = {}, section = "", classes = [], ens 
       .sort((a, b) => Math.abs(niveauRank(a.classe) - rang) - Math.abs(niveauRank(b.classe) - rang) || a.classe.localeCompare(b.classe));
     return {
       classe: nom, titulaire, bloques, actuels: remplacables.map(creneauSimple), modeles,
-      matieres: matieresDeLaClasse(matieres, nom), debutJournee: debutDeJournee(emplois),
+      matieres: matieresDeLaClasse(matieres, nom), debutJournee,
     };
   });
 }

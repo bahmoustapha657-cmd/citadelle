@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  bilanSemaine, classesAPreparer, copierJour, creneauxEnConflit, dureeLisible, erreurCreneau, etatsDesClasses, garderBrouillonEdt,
+  bilanSemaine, classesAPreparer, copierJour, creneauxEnConflit, debutDeJournee, dureeLisible, erreurCreneau, etatsDesClasses, garderBrouillonEdt,
   intervenantsPrisAilleurs, lireBrouillonEdt, memesCreneaux, modifierCreneau, prochainCreneau, propositionCourante, propositionDeLigne,
   repriseCreneaux, separerCreneaux, tientLaClasse,
 } from "../src/propositions-edt.js";
@@ -140,6 +140,19 @@ test("classes à préparer : seulement les siennes, jamais au collège", () => {
   assert.deepEqual(a.modeles.map((m) => [m.classe, m.creneaux.length]), [["4ème Année A", 3]]);
   assert.deepEqual(classesAPreparer({ ...args, section: "college" }), []);
   assert.deepEqual(classesAPreparer({ ...args, compte: { enseignantId: "i1" }, section: "primaire" }), []);
+});
+
+test("début de journée : les heures des intervenants, placées en premier, ne le retardent pas", () => {
+  const anglais = c("Lundi", "10:00", "11:00", "Anglais", { classe: "3ème Année A", enseignant: "John Anglais" });
+  const lecture = (h, classe) => c("Lundi", h, "11:30", "Lecture", { classe, enseignant: "Ibrahima Modèle" });
+  assert.equal(debutDeJournee([], ENS, CLASSES), "08:00");
+  assert.equal(debutDeJournee([anglais], ENS, CLASSES), "08:00");
+  // L'école commence à 8 h 30 : un titulaire le montre, dans une autre classe.
+  assert.equal(debutDeJournee([anglais, lecture("08:30", "4ème Année A")], ENS, CLASSES), "08:30");
+  // Un intervenant qui passe avant tout le monde ouvre la journée.
+  assert.equal(debutDeJournee([{ ...anglais, heureDebut: "07:30", heureFin: "08:15" }], ENS, CLASSES), "07:30");
+  const [a] = classesAPreparer({ compte: { enseignantId: "t1" }, section: "primaire", classes: CLASSES, ens: ENS, emplois: [anglais], matieres: [{ nom: "Lecture" }] });
+  assert.deepEqual(prochainCreneau([], a.bloques, "Lundi", { debutJournee: a.debutJournee, duree: 60 }), { heureDebut: "08:00", heureFin: "09:00" });
 });
 
 test("états des classes pour le directeur, ce qui attend en tête", () => {
