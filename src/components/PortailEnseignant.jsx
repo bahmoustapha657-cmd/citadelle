@@ -67,7 +67,7 @@ function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premie
             de contenu ne défile pas pour elle. */}
         <div style={{ flex: 1, minHeight: 0, overflowY: ongletMessages ? "hidden" : "auto" }}>
           <div style={{ padding: estMobile ? 12 : 24, maxWidth: 1100, margin: "0 auto", boxSizing: "border-box", height: ongletMessages ? "100%" : undefined }}>
-            <PortailTabContent p={p} schoolInfo={schoolInfo} utilisateur={utilisateur} t={t} />
+            <PortailTabContent p={p} schoolInfo={schoolInfo} utilisateur={utilisateur} t={t} ouvrirLecons={fiches.ouvrir} />
 
             {p.modalIncident && (
               <IncidentModal

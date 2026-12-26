@@ -14,7 +14,7 @@ import { getAnnee } from "../../../constants";
 
 // Onglets de gestion : enseignements, discipline, bulletins, tableau
 // d'honneur, livrets, matières, emploi du temps, attestations.
-export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, matieresPredefinies, cleNotes, cleEleves, readOnly = false }) {
+export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, matieresPredefinies, cleNotes, cleEleves, readOnly = false, propositionsEdt = null }) {
   return (
     <>
       {/* ── ENSEIGNEMENTS ── */}
@@ -168,6 +168,8 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         ajEmp={e.ajEmp}
         modEmp={e.modEmp}
         supEmp={e.supEmp}
+        propositionsEdt={propositionsEdt}
+        annee={e.anneeCourante}
       />}
 
       {/* ── ATTESTATIONS DE NIVEAU ── */}

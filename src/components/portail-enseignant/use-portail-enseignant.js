@@ -32,6 +32,7 @@ import { dateAbsence } from "../../absences-eleves";
 import { annoncesDuJour } from "../../absences-annoncees";
 import { lireAnnoncesOuGardees } from "../../backend/vie-scolaire-supabase";
 import { fetchTeacherPortal } from "./portail-api";
+import { usePropositionsEdt } from "../edt-proposition/use-propositions-edt";
 import { ecouterMiroir } from "../../backend/realtime-supabase";
 import { saveNotesApi } from "./notes-api";
 import { draftKey, draftKeyPeriodeProvisoire, loadDraft, saveDraft, clearDraft } from "./notes-draft";
@@ -95,6 +96,7 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   const [portalData, setPortalData] = useState({
     section: utilisateur.section || "college",
     emplois: [],
+    edtClasses: [],
     eleves: [],
     notes: [],
     matieres: [],
@@ -158,6 +160,12 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   const matieresDispo = portalData.matieres || [];
   const matiereParDefaut = matieresDispo[0]?.nom || (isPrimaire ? "" : matiere);
   const emplois = portalData.emplois || [];
+  // Titulaire (maternelle, primaire) : il prépare l'emploi du temps de sa
+  // classe et l'envoie au directeur (components/edt-proposition).
+  const edtClasses = portalData.edtClasses || [];
+  const suiviEdt = usePropositionsEdt({ actif: edtClasses.length > 0 });
+  const [preparerEdt, setPreparerEdt] = useState(false);
+  const ouvrirPreparationEdt = () => { setPreparerEdt(true); setTab("edt"); };
   // Élèves encore inscrits : un élève parti ne figure plus dans « Mes élèves »
   // ni dans les grilles de saisie de notes — pas plus qu'un non réinscrit sans
   // paiement d'une classe écartée par la comptabilité (réglage de l'école).
@@ -539,7 +547,7 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
     c1, c2, nomEns, matiere, noteForms, defaultNoteType, periodes,
     isPrimaire, matieresDispo, maxNote, parAppreciations,
     tab, setTab, periodeN, setPeriodeN, chargement, portalData,
-    emplois, joursOuvrables, eleves, salaires, salairesIndisponibles, incidents, enseignantId,
+    emplois, joursOuvrables, edtClasses, suiviEdt, preparerEdt, setPreparerEdt, ouvrirPreparationEdt, eleves, salaires, salairesIndisponibles, incidents, enseignantId,
     mesClasses, mesNotes, mesEvenements, notesPeriode,
     classeNotes, setClasseNotes, elevesClasseNotes,
     modalNote, setModalNote, formNote, setFormNote,

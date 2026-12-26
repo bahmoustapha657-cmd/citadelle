@@ -11,6 +11,8 @@ import { EcoleHeader } from "./ecole/EcoleHeader";
 import { EcoleTabContent } from "./ecole/EcoleTabContent";
 import { AppareilsOnglet } from "./appareils/AppareilsOnglet";
 import { useSynchroAppareils } from "./appareils/use-synchro-appareils";
+import { sectionATitulaire } from "./ecole/edt/edt-titulaire";
+import { usePropositionsEdt } from "./edt-proposition/use-propositions-edt";
 
 // Onglets visibles par le surveillant général (discipline des deux sections).
 const TABS_SURVEILLANT = new Set(["eleves", "discipline", "tableauAbsences", "emploidutemps"]);
@@ -32,6 +34,12 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
   // la Direction, et la Direction —, là où l'école a des enseignants.
   const voitAppareils = avecEns && e.canCreate && userRole !== "surveillant" && ongletEcoleOuvert(schoolInfo, "ens");
   const appareils = useSynchroAppareils({ section, actif: voitAppareils });
+  // Emplois du temps proposés par les titulaires (maternelle, primaire) : à
+  // valider par qui écrit la section. Le titre de l'onglet dit combien
+  // attendent.
+  const validePropositions = avecEns && sectionATitulaire(section) && e.canCreate && userRole !== "surveillant"
+    && ongletEcoleOuvert(schoolInfo, "emploidutemps");
+  const propositionsEdt = usePropositionsEdt({ section, actif: validePropositions });
 
   const tabItems = [
     { id: "apercu", label: t("school.tabs.overview") },
@@ -62,7 +70,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     ...(notationParAppreciations(e.schoolInfo || schoolInfo, section) ? [] : [{ id: "honneur", label: t("school.tabs.honorRoll") }]),
     { id: "livrets", label: "📋 Livrets" },
     { id: "matieres", label: t("school.tabs.subjects") },
-    ...(avecEns ? [{ id: "emploidutemps", label: t("school.tabs.schedule") }] : []),
+    ...(avecEns ? [{ id: "emploidutemps", label: `${t("school.tabs.schedule")}${propositionsEdt.aValider ? ` ⏳ ${propositionsEdt.aValider}` : ""}` }] : []),
     // Au primaire, les attestations de niveau sont des certificats de niveau.
     { id: "attestations", label: t(section === "primaire" ? "school.tabs.certificatesPrimary" : "school.tabs.certificates") },
     // Plateforme du ministère (dgecsecoles.com) : fiche de notes à recopier,
@@ -95,6 +103,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
         cleNotes={cleNotes}
         cleEleves={cleEleves}
         couleur={couleur}
+        propositionsEdt={propositionsEdt}
       />
       {e.tab === "appareilsEns" && voitAppareils && (
         <AppareilsOnglet

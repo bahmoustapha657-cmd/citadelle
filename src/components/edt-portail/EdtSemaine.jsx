@@ -13,16 +13,18 @@ import {
 //    où six colonnes ne tiennent pas.
 // `mode` : "enseignant" (case = classe + matière, couleur par classe) ou
 // "parent" (case = matière + enseignant, couleur par matière).
+// `vueDepart` et `sansChoixVue` : l'écran qui l'affiche a déjà ses boutons
+// (préparation de l'emploi du temps, components/edt-proposition).
 const ecranEtroit = () => typeof window !== "undefined" && window.innerWidth < 720;
 
-export function EdtSemaine({ emplois: brut, joursOuvrables, mode = "parent", matiereParDefaut = "", c1 = "#0A1628" }) {
+export function EdtSemaine({ emplois: brut, joursOuvrables, mode = "parent", matiereParDefaut = "", c1 = "#0A1628", vueDepart = "", sansChoixVue = false }) {
   const { t } = useTranslation();
   const emplois = useMemo(() => brut.map(normaliserCreneau), [brut]);
   const jours = useMemo(() => joursAffiches(emplois, joursOuvrables), [emplois, joursOuvrables]);
   const couleur = useMemo(() => palettePour(emplois, mode === "enseignant" ? "classe" : "matiere"), [emplois, mode]);
   const aujourdhui = jourCourant();
 
-  const [vue, setVue] = useState(ecranEtroit() ? "jour" : "semaine");
+  const [vue, setVue] = useState(vueDepart || (ecranEtroit() ? "jour" : "semaine"));
   const [jourChoisi, setJourChoisi] = useState(() => {
     if (aujourdhui && jours.includes(aujourdhui)) return aujourdhui;
     return jours.find((j) => emplois.some((c) => c.jour === j)) || jours[0];
@@ -40,10 +42,10 @@ export function EdtSemaine({ emplois: brut, joursOuvrables, mode = "parent", mat
 
   return (
     <div>
-      <div style={{ display: "inline-flex", gap: 2, background: "#eef2f7", padding: 3, borderRadius: 10, marginBottom: 14 }}>
+      {!sansChoixVue && <div style={{ display: "inline-flex", gap: 2, background: "#eef2f7", padding: 3, borderRadius: 10, marginBottom: 14 }}>
         <button type="button" style={bouton(vue === "semaine")} onClick={() => setVue("semaine")}>{t("edtView.week")}</button>
         <button type="button" style={bouton(vue === "jour")} onClick={() => setVue("jour")}>{t("edtView.byDay")}</button>
-      </div>
+      </div>}
       {vue === "semaine"
         ? <GrilleSemaine emplois={emplois} jours={jours} couleur={couleur} mode={mode} matiereParDefaut={matiereParDefaut} aujourdhui={aujourdhui} c1={c1} />
         : <VueJour emplois={emplois} jours={jours} jour={jourChoisi} setJour={setJourChoisi} couleur={couleur} mode={mode} matiereParDefaut={matiereParDefaut} aujourdhui={aujourdhui} c1={c1} />}
