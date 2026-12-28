@@ -62,6 +62,9 @@ function correspond(valeur: unknown, alias: string[]): boolean {
   return !!cherche && alias.some((a) => normaliser(sansSuffixe(a)) === cherche);
 }
 
+const aliasDuCompte = (compte: CompteEnseignant) =>
+  [...new Set([compte.enseignant_nom, compte.nom].map(texte).filter(Boolean))];
+
 // « 8h », « 08h30 », « 08:00:00 » → « HH:MM » ; sinon vide.
 function heure(valeur: unknown): string {
   const m = /^\s*(\d{1,2})\s*[:hH]\s*(\d{2})?/.exec(String(valeur || ""));
@@ -78,6 +81,17 @@ function creneau(ligne: LigneEmploi): CreneauPedagogue | null {
   const matiere = texte(ligne.matiere);
   if (!jour || !heure(debut) || !matiere) return null;
   return { jour, debut: heure(debut), fin: heure(fin), matiere };
+}
+
+// Séances de l'emploi du temps au nom de cet enseignant : celles que Pédagogue a
+// reçues, et les seules qu'il puisse déclarer (fonction pedagogue-declarations).
+export function seancesDuCompte(compte: CompteEnseignant, emplois: LigneEmploi[]) {
+  const alias = aliasDuCompte(compte);
+  return emplois.filter((e) => correspond(e.enseignant, alias)).flatMap((e) => {
+    const c = creneau(e);
+    const classe = texte(e.classe);
+    return c && classe ? [{ ...c, classe, estLaClasse: (nom: string) => normaliser(nom) === normaliser(classe) }] : [];
+  });
 }
 
 // Une matière sans classe vaut pour toutes ; « 4ème Année » couvre « 4ème Année A ».
@@ -99,7 +113,7 @@ export function classesDeLEnseignant({ compte, emplois, enseignements, fiches, c
   matieres: LigneMatiere[];
 }): ClassePedagogue[] {
   const section = sectionDuCompte(compte);
-  const alias = [...new Set([compte.enseignant_nom, compte.nom].map(texte).filter(Boolean))];
+  const alias = aliasDuCompte(compte);
   const mesEmplois = emplois.filter((e) => correspond(e.enseignant, alias));
   const mesFiches = fiches.filter((f) =>
     (compte.enseignant_id && f.id === compte.enseignant_id)
