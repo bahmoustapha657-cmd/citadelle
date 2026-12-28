@@ -34,6 +34,8 @@ export const TABLES = [
   "documents_signes",
   // Emplois du temps proposés par les titulaires (2026-12-26).
   "emplois_propositions",
+  // Leçons déclarées par les enseignants dans Pédagogue (2026-12-28).
+  "declarations_lecons",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.

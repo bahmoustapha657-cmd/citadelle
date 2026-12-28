@@ -27,3 +27,8 @@ verify_jwt = false
 # fonction), et la base chaque nuit (pg_cron, jeton qu'elle tire elle-même).
 [functions.etat]
 verify_jwt = false
+
+# Leçons déclarées dans Pédagogue : appel de serveur à serveur, sans session,
+# authentifié par la signature du pont (cf. la fonction).
+[functions.pedagogue-declarations]
+verify_jwt = false
