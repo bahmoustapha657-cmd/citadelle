@@ -20,14 +20,17 @@ export type SeanceDeclaree = {
 export type Envoi = { compte: string; seances: SeanceDeclaree[] };
 export type SeanceRefusee = { rang: number; raison: "hors_emploi" | "date" };
 
-// Ligne de la table declarations_lecons : classe, matière et heures viennent
-// de l'emploi du temps de l'école, jamais de l'envoi.
+// Ligne de la table declarations_lecons : enseignant, classe, matière et heures
+// viennent de l'emploi du temps de l'école, jamais de l'envoi.
 export type LigneDeclaration = {
+  enseignant: string;
   classe: string;
   matiere: string;
   date: string;
   heure_debut: string;
   heure_fin: string;
+  // L'heure telle qu'elle est écrite dans l'emploi du temps : la paie y retrouve la durée du cours.
+  heure_emploi: string;
   titre: string;
   etat: Etat;
   rattrapee_le: string | null;
@@ -133,8 +136,8 @@ export function rapprocher({ compte, emplois, seances, maintenant }: {
     // Deux fois la même séance dans un envoi : la dernière réponse compte.
     if (deja && Date.parse(deja.declare_le) >= Date.parse(s.le)) return;
     parSeance.set(cle, {
-      classe: prevue.classe, matiere: prevue.matiere, date: s.date,
-      heure_debut: prevue.debut, heure_fin: prevue.fin,
+      enseignant: prevue.enseignant, classe: prevue.classe, matiere: prevue.matiere, date: s.date,
+      heure_debut: prevue.debut, heure_fin: prevue.fin, heure_emploi: prevue.heureEcrite,
       titre: s.titre, etat: s.etat,
       rattrapee_le: s.etat === "rattrapee" ? s.rattrapeeLe ?? null : null,
       declare_le: s.le,

@@ -90,7 +90,7 @@ export function seancesDuCompte(compte: CompteEnseignant, emplois: LigneEmploi[]
   return emplois.filter((e) => correspond(e.enseignant, alias)).flatMap((e) => {
     const c = creneau(e);
     const classe = texte(e.classe);
-    return c && classe ? [{ ...c, classe, estLaClasse: (nom: string) => normaliser(nom) === normaliser(classe) }] : [];
+    return c && classe ? [{ ...c, classe, enseignant: sansSuffixe(e.enseignant), heureEcrite: texte(e.heure_debut) || c.debut, estLaClasse: (nom: string) => normaliser(nom) === normaliser(classe) }] : [];
   });
 }
 

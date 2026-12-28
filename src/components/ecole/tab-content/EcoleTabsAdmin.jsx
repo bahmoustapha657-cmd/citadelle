@@ -11,10 +11,11 @@ import { DgecsTab } from "../DgecsTab";
 import { SignalerDepartsTab } from "../../departs-signales/SignalerDepartsTab";
 import { SignalerEnseignantTab } from "../../signalement-personnel/SignalerEnseignantTab";
 import { getAnnee } from "../../../constants";
+import { sansComptabilite } from "../../../ecole-publique";
 
 // Onglets de gestion : enseignements, discipline, bulletins, tableau
 // d'honneur, livrets, matières, emploi du temps, attestations.
-export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, matieresPredefinies, cleNotes, cleEleves, readOnly = false, propositionsEdt = null }) {
+export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, matieresPredefinies, cleNotes, cleEleves, readOnly = false, propositionsEdt = null, declarees = null }) {
   return (
     <>
       {/* ── ENSEIGNEMENTS ── */}
@@ -33,6 +34,9 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         setModal={e.setModal}
         canCreate={e.canCreate}
         canEdit={e.canEdit}
+        declarees={declarees}
+        // Le secondaire est payé à l'heure, sur ce cahier (salary/schedule.ts).
+        payeeALHeure={(section === "college" || section === "lycee") && !sansComptabilite(e.schoolInfo)}
       />}
 
       {/* ── DISCIPLINE ── */}

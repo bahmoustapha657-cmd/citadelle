@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Tabs } from "./ui";
+import { Btn, Tabs } from "./ui";
 import { SchoolContext } from "../contexts/SchoolContext";
 import { ongletEcoleOuvert } from "../espace-enseignant";
 import { ongletDgecsOuvert } from "../dgecs";
@@ -13,6 +13,7 @@ import { AppareilsOnglet } from "./appareils/AppareilsOnglet";
 import { useSynchroAppareils } from "./appareils/use-synchro-appareils";
 import { sectionATitulaire } from "./ecole/edt/edt-titulaire";
 import { usePropositionsEdt } from "./edt-proposition/use-propositions-edt";
+import { useDeclarationsLecons } from "./declarations-lecons/use-declarations-lecons";
 
 // Onglets visibles par le surveillant général (discipline des deux sections).
 const TABS_SURVEILLANT = new Set(["eleves", "discipline", "tableauAbsences", "emploidutemps"]);
@@ -41,6 +42,14 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     && ongletEcoleOuvert(schoolInfo, "emploidutemps");
   const propositionsEdt = usePropositionsEdt({ section, actif: validePropositions });
 
+  // Leçons déclarées par les enseignants dans Pédagogue : le titre de l'onglet
+  // et l'aperçu disent combien attendent une décision du chef de section.
+  const suitDeclarations = avecEns && !e.enModeArchive && userRole !== "surveillant" && ongletEcoleOuvert(schoolInfo, "enseignements");
+  const declarees = useDeclarationsLecons({
+    section, actif: suitDeclarations, ouvert: e.tab === "enseignements", enseignements: e.enseignements, emplois: e.emplois,
+  });
+  const aVerifier = declarees.aVerifier.length;
+
   const tabItems = [
     { id: "apercu", label: t("school.tabs.overview") },
     { id: "classes", label: `${t("school.tabs.classes")} (${e.classes.length})` },
@@ -60,7 +69,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     // titre compte les enseignants à relancer.
     ...(voitAppareils ? [{ id: "appareilsEns", label: `${t("school.tabs.teacherDevices")}${appareils.aVerifier ? ` ⚠️ ${appareils.aVerifier}` : ""}` }] : []),
     { id: "notes", label: `${t("school.tabs.notes")} (${e.notes.length})` },
-    { id: "enseignements", label: t("school.tabs.teachings") },
+    { id: "enseignements", label: `${t("school.tabs.teachings")}${aVerifier ? ` ⚠️ ${aVerifier}` : ""}` },
     { id: "discipline", label: t("school.tabs.discipline") },
     // Les élèves les plus absents, à lire au mât et à afficher en classe.
     { id: "tableauAbsences", label: t("school.tabs.absenceBoard") },
@@ -88,6 +97,12 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     <div style={{ padding: "22px 26px" }}>
       <EcoleHeader e={e} titre={titre} couleur={couleur} readOnly={readOnly} />
       <Tabs items={tabItems} actif={e.tab} onChange={e.setTab} />
+      {e.tab === "apercu" && aVerifier > 0 && (
+        <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: "#fffbeb", color: "#1f2937", border: "1px solid #fcd34d", borderRadius: 12, padding: "10px 16px", marginBottom: 14, fontSize: 13.5, fontWeight: 600 }}>
+          <span>⚠️ {t("lessonReports.banner", { count: aVerifier })}</span>
+          <Btn sm onClick={() => e.setTab("enseignements")}>{t("lessonReports.see")}</Btn>
+        </div>
+      )}
       <EcoleTabContent
         e={e}
         titre={titre}
@@ -104,6 +119,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
         cleEleves={cleEleves}
         couleur={couleur}
         propositionsEdt={propositionsEdt}
+        declarees={declarees}
       />
       {e.tab === "appareilsEns" && voitAppareils && (
         <AppareilsOnglet

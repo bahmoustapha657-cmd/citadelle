@@ -57,11 +57,13 @@ test("séance : classe, matière et heures viennent de l'emploi du temps de l'é
   const { lignes, refusees } = comparer([{ ...SEANCE, classe: " 9EME ANNEE A " }]);
   assert.deepEqual(refusees, []);
   assert.deepEqual(lignes, [{
-    classe: "9ème Année A", matiere: "Mathématiques", date: "2026-10-19", heure_debut: "08:00", heure_fin: "10:00",
+    enseignant: "Diallo Mamadou", classe: "9ème Année A", matiere: "Mathématiques", date: "2026-10-19",
+    heure_debut: "08:00", heure_fin: "10:00", heure_emploi: "08:00",
     titre: "Notion d’application", etat: "faite", rattrapee_le: null, declare_le: SEANCE.le,
   }]);
-  // Heures écrites à la main dans l'emploi du temps.
-  assert.equal(comparer([{ ...SEANCE, classe: "9ème Année B", heure: "10:00" }]).lignes.length, 1);
+  // Heure écrite à la main dans l'emploi du temps : reconnue, et gardée telle quelle pour la paie.
+  const [aLaMain] = comparer([{ ...SEANCE, classe: "9ème Année B", heure: "10:00" }]).lignes;
+  assert.deepEqual([aLaMain.heure_debut, aLaMain.heure_emploi], ["10:00", "10h"]);
 });
 
 test("séance : le cours d'un collègue, une autre heure ou un autre jour sont refusés, sans arrêter les autres", () => {

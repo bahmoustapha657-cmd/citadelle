@@ -508,6 +508,17 @@ Vue d'ensemble de la section :
 - **Saisie comptable** : utile pour la paie au taux horaire
 - **Motif** : champ libre si absence
 
+**Leçons déclarées par les enseignants.** Quand un enseignant répond « fait » ou « pas fait » dans Guinée Éducation, sa réponse arrive ici toute seule, si le cours est dans l'emploi du temps d'EduGest.
+
+- **Alerte** : le nombre de leçons pas faites à vérifier s'affiche dès l'ouverture, dans l'Aperçu et sur l'onglet (« Enseignements ⚠️ 2 »).
+- **Votre décision**, pour la journée ou cours par cours :
+  - **Justifié** ou **À rattraper** : aucun effet sur la paie ;
+  - **Compter comme non effectué** : la séance est notée « Non effectué » et, au collège et au lycée, ses heures sont retirées de la paie au taux horaire. C'est la seule décision qui touche la paie.
+- **L'enseignant rattrape après coup** : la leçon revient « à vérifier ». Choisissez **Ne plus compter** pour rendre les heures, ou **Garder « Non effectué »**.
+- **Pas encore déclaré** : cours des deux dernières semaines restés sans réponse après 2 jours. Seuls les enseignants qui déclarent déjà sont suivis, et seulement les jours où au moins un enseignant a répondu (congés et fêtes ne comptent donc pas).
+- **Ce que vous avez saisi à la main passe toujours avant** la déclaration de l'enseignant.
+- La raison donnée par l'enseignant (maladie, réunion…) n'est pas transmise : demandez-la-lui avant de décider.
+
 ### 6.7 Onglet « Discipline »
 
 - **Incidents** : absence, retard, indiscipline, avertissement, sanction, renvoi temporaire
