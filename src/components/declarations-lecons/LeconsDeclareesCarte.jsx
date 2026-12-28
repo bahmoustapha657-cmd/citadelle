@@ -21,7 +21,8 @@ function Cours({ d }) {
 // École → Enseignements : ce que les enseignants ont déclaré dans Pédagogue et
 // qui demande l'œil du chef de section. Rien ne s'affiche dans une section où
 // personne ne déclare.
-export function LeconsDeclareesCarte({ suivi, peutDecider, payeeALHeure }) {
+// `signaler` ouvre l'onglet « Signaler un prof », le seul chemin vers la paie.
+export function LeconsDeclareesCarte({ suivi, peutDecider, signaler }) {
   const { t } = useTranslation();
   const { toast } = useContext(SchoolContext);
   const [enCours, setEnCours] = useState(false);
@@ -33,17 +34,12 @@ export function LeconsDeclareesCarte({ suivi, peutDecider, payeeALHeure }) {
   const nbOubliees = suivi.oubliees.reduce((n, e) => n + e.seances.length, 0);
   const alerte = suivi.aVerifier.length > 0;
 
-  const decider = async (g, decision, confirmation = "") => {
-    if (confirmation && !confirm(confirmation)) return;
+  const decider = async (g, decision) => {
     setEnCours(true);
     const echec = await suivi.decider(g.lecons, decision);
     setEnCours(false);
     toast(echec ? messageEchec(echec, t) : t("lessonReports.saved"), echec ? "error" : "success");
   };
-  const avertir = (g) => [
-    t("lessonReports.confirmCount", { count: g.lecons.length, nom: g.enseignantNom, jour: jourCourt(g.date) }),
-    payeeALHeure ? t("lessonReports.confirmPay") : "",
-  ].filter(Boolean).join("\n");
 
   return (
     <section aria-label={t("lessonReports.title")} data-testid="lecons-declarees"
@@ -65,24 +61,25 @@ export function LeconsDeclareesCarte({ suivi, peutDecider, payeeALHeure }) {
               <strong>{g.enseignantNom}</strong> · {jourCourt(g.date)}
               {g.lecons.map((d) => <Cours key={d._id} d={d} />)}
               <p style={{ margin: "6px 0 0", fontSize: 13, fontWeight: 600, color: "var(--lc-text)" }}>
-                {g.aRevoir ? t(`lessonReports.review.${g.etat}`) : t("lessonReports.notDone")}
+                {t("lessonReports.notDone")}
               </p>
               {peutDecider && (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                  {g.aRevoir ? <>
-                    <Btn sm v="success" disabled={enCours} onClick={() => decider(g, "")}>{t("lessonReports.uncount")}</Btn>
-                    <Btn sm v="amber" disabled={enCours} onClick={() => decider(g, "non_effectue")}>{t("lessonReports.keepCount")}</Btn>
-                  </> : <>
-                    <Btn sm v="success" disabled={enCours} onClick={() => decider(g, "justifie")}>{t("lessonReports.excused")}</Btn>
-                    <Btn sm v="amber" disabled={enCours} onClick={() => decider(g, "a_rattraper")}>{t("lessonReports.makeUp")}</Btn>
-                    <Btn sm v="danger" disabled={enCours} onClick={() => decider(g, "non_effectue", avertir(g))}>{t("lessonReports.count")}</Btn>
-                  </>}
+                  <Btn sm v="success" disabled={enCours} onClick={() => decider(g, "justifie")}>{t("lessonReports.excused")}</Btn>
+                  <Btn sm v="amber" disabled={enCours} onClick={() => decider(g, "a_rattraper")}>{t("lessonReports.makeUp")}</Btn>
                   {g.lecons.length > 1 && <BoutonClair disabled={enCours} onClick={() => setSepares((s) => [...s, g.cle])}>{t("lessonReports.oneByOne")}</BoutonClair>}
                 </div>
               )}
             </li>
           ))}
         </ul>
+      )}
+
+      {alerte && peutDecider && (
+        <p style={{ margin: "10px 0 0", fontSize: 12.5 }}>
+          {t("lessonReports.noPay")}
+          {signaler && <> {t("lessonReports.reportHint")} <BoutonClair onClick={signaler}>{t("staffReport.tab")}</BoutonClair></>}
+        </p>
       )}
 
       {suivi.aRattraper.length > 0 && (

@@ -79,9 +79,10 @@ export function getTeacherFifthWeekAmount(teacher: Teacher = {}, teacherSlots: S
     );
 }
 
+// Seul un enseignant noté « Absent » par son responsable perd des heures. Un
+// cours « Non effectué » ne touche pas la paie (demande du 2026-12-28).
 function isAbsenceStatus(value: string = ""): boolean {
-  const normalized = normalizeText(value);
-  return normalized === "absent" || normalized === "non effectue";
+  return normalizeText(value) === "absent";
 }
 
 export function getTeachingEntryHours(entry: TeachingEntry = {}, teacherSlots: ScheduleSlot[] = []): number {

@@ -74,15 +74,18 @@ test("salary helpers compute hours from the timetable durations", () => {
   assert.equal(getWeightedPrimeHoraire(teacher, teacherSlots, 15000), 26000);
 });
 
-test("getTeacherAbsenceHours subtracts timetable hours instead of raw session count", () => {
+test("getTeacherAbsenceHours : les heures de l'emploi du temps, pour « Absent » seulement", () => {
   const teacher = { prenom: "Aminata", nom: "Diallo" };
   const teacherSlots = [
     { enseignant: "Aminata Diallo", classe: "10A", heureDebut: "08:00", heureFin: "10:00" },
     { enseignant: "Aminata Diallo", classe: "11A", heureDebut: "10:00", heureFin: "11:00" },
+    { enseignant: "Aminata Diallo", classe: "12A", heureDebut: "12:00", heureFin: "16:00" },
   ];
   const enseignements = [
     { enseignantNom: "Aminata Diallo", classe: "10A", heure: "08:00", statut: "Absent" },
-    { enseignantNom: "Aminata Diallo", classe: "11A", heure: "10:00", statut: "Non effectué" },
+    { enseignantNom: "Aminata Diallo", classe: "11A", heure: "10:00", statut: "Absent" },
+    // Un cours non fait ne touche pas la paie (demande du 2026-12-28).
+    { enseignantNom: "Aminata Diallo", classe: "12A", heure: "12:00", statut: "Non effectué" },
     { enseignantNom: "Mamadou Diallo", classe: "10A", heure: "08:00", statut: "Absent" },
   ];
 

@@ -6,7 +6,7 @@ import { BoutonClair } from "../../declarations-lecons/BoutonClair";
 import { jourCourt } from "../../declarations-lecons/textes";
 
 const COULEURS = { "Effectué": "vert", "Absent": "red", "Retard": "amber" };
-const COULEURS_DECLARATION = { effectue: "vert", rattrape: "teal", a_verifier: "amber", a_rattraper: "orange", justifie: "gray", non_effectue: "purple" };
+const COULEURS_DECLARATION = { effectue: "vert", rattrape: "teal", a_verifier: "amber", a_rattraper: "orange", justifie: "gray" };
 // Avec les leçons déclarées, le cahier compte des centaines de lignes : un
 // téléphone n'en dessine pas autant d'un coup.
 const PAR_PAGE = 100;

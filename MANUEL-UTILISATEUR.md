@@ -505,19 +505,18 @@ Vue d'ensemble de la section :
 ### 6.6 Onglet « Enseignements » (cours effectués)
 
 - **Calendrier des séances** : classe, matière, enseignant, date, statut (Effectué / Absent / Non effectué)
-- **Saisie comptable** : utile pour la paie au taux horaire
+- **Saisie comptable** : utile pour la paie au taux horaire. Au collège et au lycée, seul « Absent » retire des heures ; « Non effectué » et « Retard » notés ici ne touchent pas la paie. Pour qu'un retard compte, passez par « 🙋 Signaler un prof ».
 - **Motif** : champ libre si absence
 
 **Leçons déclarées par les enseignants.** Quand un enseignant répond « fait » ou « pas fait » dans Guinée Éducation, sa réponse arrive ici toute seule, si le cours est dans l'emploi du temps d'EduGest.
 
 - **Alerte** : le nombre de leçons pas faites à vérifier s'affiche dès l'ouverture, dans l'Aperçu et sur l'onglet (« Enseignements ⚠️ 2 »).
-- **Votre décision**, pour la journée ou cours par cours :
-  - **Justifié** ou **À rattraper** : aucun effet sur la paie ;
-  - **Compter comme non effectué** : la séance est notée « Non effectué » et, au collège et au lycée, ses heures sont retirées de la paie au taux horaire. C'est la seule décision qui touche la paie.
-- **L'enseignant rattrape après coup** : la leçon revient « à vérifier ». Choisissez **Ne plus compter** pour rendre les heures, ou **Garder « Non effectué »**.
+- **Votre réponse**, pour la journée ou cours par cours : **Justifié** ou **À rattraper**.
+- **La paie** : une leçon déclarée « pas faite » ne touche jamais le salaire, quelle que soit votre réponse. Si le professeur était absent ou en retard, cochez-le dans « 🙋 Signaler un prof » : c'est cela qui compte.
+- **L'enseignant rattrape après coup** : la leçon passe à « Rattrapé », vous n'avez rien à faire.
 - **Pas encore déclaré** : cours des deux dernières semaines restés sans réponse après 2 jours. Seuls les enseignants qui déclarent déjà sont suivis, et seulement les jours où au moins un enseignant a répondu (congés et fêtes ne comptent donc pas).
 - **Ce que vous avez saisi à la main passe toujours avant** la déclaration de l'enseignant.
-- La raison donnée par l'enseignant (maladie, réunion…) n'est pas transmise : demandez-la-lui avant de décider.
+- La raison donnée par l'enseignant (maladie, réunion…) n'est pas transmise : demandez-la-lui avant de répondre.
 
 ### 6.7 Onglet « Discipline »
 

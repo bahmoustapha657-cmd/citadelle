@@ -8,7 +8,7 @@ const DELAI_MS = 12000;
 const PAGE = 1000;
 const COLONNES = [
   "id", "enseignant_nom", "classe", "matiere", "date", "heure_debut", "heure_fin", "titre", "etat", "rattrapee_le", "declare_le",
-  "decision", "decide_par", "decide_le", "enseignement_id", "a_verifier",
+  "decision", "decide_par", "decide_le", "a_verifier",
 ].join(",");
 
 // Un réseau qui ne répond plus ne retient pas l'écran.
@@ -54,6 +54,6 @@ export async function lireDebuts(section) {
   return (lignes || []).map((l) => ({ enseignantNom: l.enseignant_nom || "", depuis: l.depuis || "" }));
 }
 
-// `decision` vide : le chef reprend sa décision (et retire le décompte).
+// `decision` : justifie, a_rattraper, ou vide quand le chef reprend sa réponse.
 export const deciderDeclaration = (d, decision) =>
   borne(getSupabase().rpc("declaration_lecon_decider", { p_id: d._id, p_declare_le: d.declareLe, p_decision: decision || null }));

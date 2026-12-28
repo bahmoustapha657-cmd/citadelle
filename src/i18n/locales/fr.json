@@ -3762,20 +3762,11 @@
     "offline": "Pas de connexion : rien n'a été enregistré. Réessayez avec Internet.",
     "saved": "C'est enregistré.",
     "notDone": "L'enseignant déclare que ce n'est pas fait.",
-    "review": {
-      "faite": "L'enseignant dit maintenant que c'est fait, mais c'est encore compté « Non effectué ».",
-      "rattrapee": "L'enseignant a rattrapé, mais c'est encore compté « Non effectué ».",
-      "retiree": "L'enseignant a effacé sa réponse, mais c'est encore compté « Non effectué ».",
-      "pas_faite": "L'enseignant déclare que ce n'est pas fait, et c'est compté « Non effectué »."
-    },
     "excused": "Justifié",
     "makeUp": "À rattraper",
-    "count": "Compter comme non effectué",
+    "noPay": "Ces réponses ne touchent pas le salaire.",
+    "reportHint": "Professeur absent ou en retard ? Cochez-le ici :",
     "oneByOne": "Décider cours par cours",
-    "uncount": "Ne plus compter",
-    "keepCount": "Garder « Non effectué »",
-    "confirmCount": "Compter comme non effectué : {{nom}}, {{jour}} (cours : {{count}}) ?",
-    "confirmPay": "Ces heures seront retirées de sa paie.",
     "toMakeUp": "À rattraper : {{count}}",
     "notReported": "Pas encore déclaré : {{count}}",
     "notReportedHelp": "Cours des deux dernières semaines restés sans réponse après 2 jours. Les jours où aucun enseignant n'a répondu (congé, fête) ne sont pas comptés.",
@@ -3790,8 +3781,7 @@
       "rattrape": "Rattrapé",
       "a_verifier": "À vérifier",
       "justifie": "Justifié",
-      "a_rattraper": "À rattraper",
-      "non_effectue": "Non effectué"
+      "a_rattraper": "À rattraper"
     }
   },
   "edtProposition": {

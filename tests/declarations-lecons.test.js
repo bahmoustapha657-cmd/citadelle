@@ -2,8 +2,9 @@
 // (src/declarations-lecons.js).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { declarationDeLigne, grouperParJour, heureNette, nonDeclarees, rangerDeclarations } from "../src/declarations-lecons.js";
-import { getTeacherAbsenceHours, getTeacherScheduleSlots } from "../src/salary-utils";
+import { recalculerFicheSecondaire } from "../src/components/comptabilite/presences/presences-secondaire.js";
 
 const D = (id, plus = {}) => declarationDeLigne({
   id, enseignant_nom: "Mamadou Diallo", classe: "9ème Année A", matiere: "Maths", date: "2026-10-19", heure_debut: "08:00", heure_fin: "10:00",
@@ -37,16 +38,11 @@ test("ranger : ce que l'école a noté à la main passe avant la déclaration", 
   }
 });
 
-test("ranger : comptée non effectuée, la séance n'apparaît qu'une fois ; rattrapée ensuite, elle revient à vérifier", () => {
-  const ligne = { _id: "e1", enseignantNom: "Mamadou Diallo", classe: "9ème Année A", date: "2026-10-19", heure: "08:00", statut: "Non effectué" };
-  const comptee = { decision: "non_effectue", enseignement_id: "e1" };
-  let r = rangerDeclarations({ declarations: [D("1", { ...comptee, a_verifier: false })], enseignements: [ligne] });
-  assert.deepEqual([r.aVerifier.length, r.cahier.length], [0, 0]);
-  // La ligne du cahier n'est pas encore descendue sur l'appareil.
-  r = rangerDeclarations({ declarations: [D("1", { ...comptee, a_verifier: false })] });
-  assert.deepEqual(statuts(r), ["non_effectue"]);
-  r = rangerDeclarations({ declarations: [D("1", { ...comptee, etat: "rattrapee", a_verifier: true })], enseignements: [ligne] });
-  assert.deepEqual([r.aVerifier.length, r.aVerifier[0].aRevoir, r.cahier.length], [1, true, 0]);
+test("ranger : une leçon rattrapée ou corrigée ne demande plus rien au chef", () => {
+  for (const etat of ["rattrapee", "faite"]) {
+    const r = rangerDeclarations({ declarations: [D("1", { etat, decision: "justifie" })] });
+    assert.deepEqual([r.aVerifier.length, r.aRattraper.length, r.cahier.length], [0, 0, 1]);
+  }
 });
 
 test("grouper : une journée manquée se décide en une fois", () => {
@@ -90,14 +86,38 @@ test("heures : écrites à la main ou avec des secondes", () => {
   assert.deepEqual(["8h", "08h30", "08:00:00", "", "midi", "25:00"].map(heureNette), ["08:00", "08:30", "08:00", "", "", ""]);
 });
 
-test("paie : seule la ligne écrite par « non effectué » retire des heures, et les bonnes", () => {
-  const emplois = [...EMPLOIS, { jour: "Vendredi", heureDebut: "14:00", heureFin: "17:00", classe: "9ème Année A", matiere: "Maths", enseignant: "Mamadou Diallo" }];
-  const prof = { prenom: "Mamadou", nom: "Diallo" };
-  const heures = (enseignements) => getTeacherAbsenceHours(enseignements, prof, getTeacherScheduleSlots(emplois, prof));
-  // Les lignes ajoutées à l'écran n'ont jamais un statut que la paie connaît.
-  const { cahier } = rangerDeclarations({ declarations: [D("1"), D("2", { decision: "non_effectue", enseignement_id: "e", a_verifier: false, date: "2026-10-23" })] });
-  assert.equal(cahier.length, 2);
-  assert.equal(heures([]), 0);
-  // Telle que declaration_lecon_decider l'écrit : l'heure de l'emploi du temps, donc la durée de CE cours.
-  assert.equal(heures([{ enseignantNom: "Mamadou Diallo", classe: "9ème Année A", date: "2026-10-23", heure: "14:00", type: "Cours", statut: "Non effectué" }]), 3);
+test("paie : une leçon déclarée ne touche jamais le salaire ; seul « Absent », coché par le responsable, retire des heures", () => {
+  const prof = { _id: "p1", prenom: "Mamadou", nom: "Diallo", primeHoraire: 10000 };
+  const fiche = (enseignements, presences = []) => {
+    const { fiche: f } = recalculerFicheSecondaire(
+      { nom: "Mamadou Diallo", section: "Secondaire", mois: "Octobre" },
+      { ensCollege: [prof], emploisCollege: EMPLOIS, engCollege: enseignements, presences, anneeScolaire: "2026-2027" },
+    );
+    return [f.nonExecute, f.retenueAbsences];
+  };
+  // Toutes les réponses possibles, de l'enseignant et du chef.
+  const declarations = ["faite", "pas_faite", "rattrapee"].flatMap((etat, i) =>
+    ["", "justifie", "a_rattraper"].map((decision, k) => D(`${i}${k}`, { etat, decision, a_verifier: etat === "pas_faite" && !decision, date: `2026-10-${19 + i}` })));
+  const { cahier } = rangerDeclarations({ declarations });
+  assert.equal(cahier.length, 9);
+  assert.deepEqual(fiche(cahier), [0, 0]);
+  const saisie = (statut) => ({ enseignantNom: "Mamadou Diallo", classe: "9ème Année A", date: "2026-10-19", heure: "08:00", type: "Cours", statut });
+  assert.deepEqual(fiche([saisie("Non effectué")]), [0, 0]);
+  assert.deepEqual(fiche([saisie("Absent")]), [2, 0]);
+  // « Signaler un prof » ou la feuille de présence : absence d'un lundi (4 h), puis trois retards (½ journée).
+  const fait = (date, type) => ({ agentNom: "Mamadou Diallo", section: "Secondaire", date, type, statut: "injustifiee" });
+  assert.deepEqual(fiche([], [fait("2026-10-19", "absence")]), [0, 40000]);
+  assert.ok(fiche([], ["19", "21", "26"].map((j) => fait(`2026-10-${j}`, "retard")))[1] > 0);
+  // Absent le jour d'un « Non effectué » : l'absence compte, en entier.
+  assert.deepEqual(fiche([saisie("Non effectué")], [fait("2026-10-19", "absence")]), [0, 40000]);
+});
+
+// Aucune fonction des déclarations n'écrit dans le cahier qui compte pour la paie.
+test("migration : la réponse du chef n'écrit plus dans « Enseignements »", () => {
+  const fichier = readdirSync("supabase/migrations").filter((n) => readFileSync(`supabase/migrations/${n}`, "utf8").includes("function public.declaration_lecon_decider(")).sort().at(-1);
+  const sql = readFileSync(`supabase/migrations/${fichier}`, "utf8");
+  const debut = sql.indexOf("function public.declaration_lecon_decider(");
+  const corps = sql.slice(debut, sql.indexOf("\n$$;", debut));
+  assert.ok(corps.length > 500);
+  assert.doesNotMatch(corps, /enseignements/);
 });

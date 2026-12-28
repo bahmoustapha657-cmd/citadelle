@@ -19,8 +19,8 @@ import {
 
 const NOMS_JOURS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const sansAccent = (v) => String(v || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-// Mêmes statuts que la paie (salary/schedule.ts → isAbsenceStatus).
-const estAbsent = (statut) => ["absent", "non effectue"].includes(sansAccent(statut));
+// Même statut que la paie (salary/schedule.ts → isAbsenceStatus).
+const estAbsent = (statut) => sansAccent(statut) === "absent";
 const memeNom = (a, b) => normalizeSalaryName(a || "") === normalizeSalaryName(b || "");
 const fmtJours = (j) => String(j).replace(".", ",");
 const dateCourte = (date) => {
