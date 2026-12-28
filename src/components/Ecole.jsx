@@ -49,6 +49,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     section, actif: suitDeclarations, ouvert: e.tab === "enseignements", enseignements: e.enseignements, emplois: e.emplois,
   });
   const aVerifier = declarees.aVerifier.length;
+  const peutSignaler = avecEns && e.canCreate && ongletEcoleOuvert(schoolInfo, "ens");
 
   const tabItems = [
     { id: "apercu", label: t("school.tabs.overview") },
@@ -64,7 +65,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     // écrit la section — chef de section, Direction —, sur l'année en cours ;
     // seulement là où il y a des enseignants à signaler (pas dans l'espace
     // d'un enseignant seul, qui n'a pas de liste d'enseignants).
-    ...(avecEns && e.canCreate && ongletEcoleOuvert(schoolInfo, "ens") ? [{ id: "signalerEns", label: t("staffReport.tab") }] : []),
+    ...(peutSignaler ? [{ id: "signalerEns", label: t("staffReport.tab") }] : []),
     // Qui garde des saisies non envoyées, dont la synchro est en panne : le
     // titre compte les enseignants à relancer.
     ...(voitAppareils ? [{ id: "appareilsEns", label: `${t("school.tabs.teacherDevices")}${appareils.aVerifier ? ` ⚠️ ${appareils.aVerifier}` : ""}` }] : []),
@@ -120,6 +121,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
         couleur={couleur}
         propositionsEdt={propositionsEdt}
         declarees={declarees}
+        signaler={peutSignaler ? () => e.setTab("signalerEns") : null}
       />
       {e.tab === "appareilsEns" && voitAppareils && (
         <AppareilsOnglet

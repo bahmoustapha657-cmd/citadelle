@@ -2,14 +2,17 @@
 // Dans Pédagogue (Guinée Éducation), l'enseignant dit quelles leçons il a
 // faites. Ses réponses arrivent dans declarations_lecons (migration
 // 20261228120000), à part du cahier « Enseignements » qui, lui, compte pour la
-// paie. Le chef de section les lit dans le même onglet et décide pour celles
-// qui ne sont pas faites.
+// paie. Le chef de section les lit dans le même onglet et répond pour celles
+// qui ne sont pas faites : justifié, ou à rattraper.
+//
+// Une déclaration ne touche JAMAIS le salaire, quelle que soit la réponse du
+// chef : seul compte le professeur que le responsable coche absent ou en
+// retard (demande du 2026-12-28).
 //
 // Ce que l'école a saisi à la main passe toujours avant : une séance déjà dans
 // le cahier n'est ni répétée, ni à vérifier.
 import { normalizeSalaryName } from "./salary-utils";
 
-export const DECISIONS = ["justifie", "a_rattraper", "non_effectue"];
 // Une séance n'est « pas encore déclarée » qu'après ce délai : l'enseignant
 // n'a pas toujours du réseau le jour même.
 export const DELAI_DECLARATION_JOURS = 2;
@@ -33,17 +36,16 @@ export const declarationDeLigne = (r = {}) => ({
   date: r.date || "", heure: r.heure_debut || "", heureFin: r.heure_fin || "", titre: r.titre || "",
   etat: r.etat || "", rattrapeeLe: r.rattrapee_le || "", declareLe: r.declare_le || "",
   decision: r.decision || "", decidePar: r.decide_par || "", decideLe: r.decide_le || "",
-  enseignementId: r.enseignement_id || "", aVerifier: Boolean(r.a_verifier),
+  aVerifier: Boolean(r.a_verifier),
 });
 
 const cleCours = (x) => `${normalizeSalaryName(x.enseignantNom || x.enseignant || "")}|${String(x.date || "").slice(0, 10)}|${cle(x.classe)}`;
 
 // Séances notées à la main : recherche par enseignant, jour et classe, puis
 // par heure (une ligne sans heure vaut pour tout le jour dans cette classe).
-function saisiesParCours(enseignements, liees) {
+function saisiesParCours(enseignements) {
   const parCours = new Map();
   for (const e of enseignements) {
-    if (liees.has(e._id)) continue;
     const k = cleCours(e);
     parCours.set(k, [...(parCours.get(k) || []), heureNette(e.heure)]);
   }
@@ -54,23 +56,18 @@ const STATUTS = { faite: "effectue", rattrapee: "rattrape" };
 const parDateDesc = (a, b) => b.date.localeCompare(a.date) || b.heure.localeCompare(a.heure) || a.enseignantNom.localeCompare(b.enseignantNom, "fr");
 
 // Ce que le chef voit :
-//  - aVerifier : pas faites sans décision, ou décompte à revoir parce que
-//    l'enseignant a répondu autre chose depuis (`aRevoir`) ;
+//  - aVerifier : pas faites, et le chef n'a pas encore répondu ;
 //  - aRattraper : le chef l'a demandé, l'enseignant ne l'a pas encore fait ;
 //  - cahier : les lignes à montrer avec celles du cahier de l'école.
 export function rangerDeclarations({ declarations = [], enseignements = [] } = {}) {
-  const liees = new Set(declarations.map((d) => d.enseignementId).filter(Boolean));
-  const auCahier = new Set(enseignements.map((e) => e._id));
-  const dejaSaisie = saisiesParCours(enseignements, liees);
+  const dejaSaisie = saisiesParCours(enseignements);
   const aVerifier = [];
   const aRattraper = [];
   const cahier = [];
   for (const d of [...declarations].sort(parDateDesc)) {
-    if (!d.enseignementId && (d.etat === "retiree" || dejaSaisie(d))) continue;
-    if (d.aVerifier) aVerifier.push({ ...d, aRevoir: Boolean(d.enseignementId) });
+    if (d.etat === "retiree" || dejaSaisie(d)) continue;
+    if (d.aVerifier) aVerifier.push(d);
     else if (d.etat === "pas_faite" && d.decision === "a_rattraper") aRattraper.push(d);
-    // Comptée non effectuée : la ligne du cahier de l'école la montre déjà.
-    if (d.enseignementId && auCahier.has(d.enseignementId)) continue;
     cahier.push({
       _id: `declaration-${d._id}`, declaration: d, enseignantNom: d.enseignantNom, matiere: d.matiere, classe: d.classe,
       date: d.date, heure: d.heure, type: "Cours", observation: d.titre,
@@ -85,8 +82,8 @@ export function rangerDeclarations({ declarations = [], enseignements = [] } = {
 export function grouperParJour(liste = []) {
   const groupes = new Map();
   for (const d of liste) {
-    const k = `${normalizeSalaryName(d.enseignantNom)}|${d.date}|${d.aRevoir ? d.etat : ""}`;
-    const g = groupes.get(k) || { cle: k, enseignantNom: d.enseignantNom, date: d.date, aRevoir: d.aRevoir, etat: d.etat, lecons: [] };
+    const k = `${normalizeSalaryName(d.enseignantNom)}|${d.date}`;
+    const g = groupes.get(k) || { cle: k, enseignantNom: d.enseignantNom, date: d.date, lecons: [] };
     g.lecons.push(d);
     groupes.set(k, g);
   }
@@ -106,7 +103,7 @@ export function nonDeclarees({ emplois = [], declarations = [], debuts = [], ens
     if (!depuis.has(k) || d.depuis < depuis.get(k)) depuis.set(k, d.depuis);
   }
   const joursOuverts = new Set(declarations.filter((d) => d.etat !== "retiree").map((d) => d.date));
-  const dejaSaisie = saisiesParCours(enseignements, new Set());
+  const dejaSaisie = saisiesParCours(enseignements);
   const reponses = new Map();
   for (const d of declarations) if (d.etat !== "retiree") reponses.set(cleCours(d), [...(reponses.get(cleCours(d)) || []), d.heure]);
 

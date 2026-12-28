@@ -13,9 +13,9 @@ import { jourCourt, messageEchec } from "../declarations-lecons/textes";
 export function EnseignementsTab({
   enseignements, cEng, ajEng, modEng, supEng, classes, ens, matieres,
   form, setForm, modal, setModal, canCreate, canEdit,
-  // Leçons déclarées dans Pédagogue (use-declarations-lecons) ; `payeeALHeure` :
-  // une heure « Non effectué » se retire de la paie dans cette section.
-  declarees = null, payeeALHeure = false,
+  // Leçons déclarées dans Pédagogue (use-declarations-lecons), sans effet sur la
+  // paie ; `signaler` : ouvre « Signaler un prof », ou null.
+  declarees = null, signaler = null,
 }) {
   const { t } = useTranslation();
   const { toast } = useContext(SchoolContext);
@@ -35,7 +35,7 @@ export function EnseignementsTab({
         {canCreate&&<Btn onClick={()=>{setForm({type:"Cours",statut:"Effectué"});setModal("add_eng");}}>+ {t("common.add")}</Btn>}
       </div>
 
-      <LeconsDeclareesCarte suivi={declarees} peutDecider={canCreate} payeeALHeure={payeeALHeure}/>
+      <LeconsDeclareesCarte suivi={declarees} peutDecider={canCreate} signaler={signaler}/>
 
       <EnseignementsStats enseignements={enseignements}/>
 

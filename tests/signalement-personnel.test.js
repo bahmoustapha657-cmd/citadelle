@@ -174,9 +174,9 @@ test("secondaire : un cours non assuré injustifié retire la moitié des cours 
   assert.equal(r.montant, 20000); // 4 h × ½ × 10 000
   assert.match(r.detail, /abs\. 03\/12 \(½\) \(2 h\)/);
 
-  // Heures « Non effectué » saisies dans Enseignements un jour de cours non
-  // assuré déclaré justifié : payées.
-  const heures = [{ date: "2026-12-07", heure: "08:00", classe: "7A", enseignantNom: "Awa EXEMPLE", statut: "Non effectué" }];
+  // Heures « Absent » saisies dans Enseignements un jour de cours non assuré
+  // déclaré justifié : payées.
+  const heures = [{ date: "2026-12-07", heure: "08:00", classe: "7A", enseignantNom: "Awa EXEMPLE", statut: "Absent" }];
   const gardees = enseignementsPourPaie(heures, {
     mois: "Décembre", anneeScolaire: ANNEE, presences: [sec("2026-12-07", "cours_non_assure", "justifiee")],
   });

@@ -3762,20 +3762,11 @@
     "offline": "No connection: nothing was saved. Try again with Internet.",
     "saved": "Saved.",
     "notDone": "The teacher reports this was not taught.",
-    "review": {
-      "faite": "The teacher now says it was taught, but it is still counted as “Non effectué”.",
-      "rattrapee": "The teacher has made it up, but it is still counted as “Non effectué”.",
-      "retiree": "The teacher removed the answer, but it is still counted as “Non effectué”.",
-      "pas_faite": "The teacher reports this was not taught, and it is counted as “Non effectué”."
-    },
     "excused": "Excused",
     "makeUp": "To make up",
-    "count": "Count as not taught",
+    "noPay": "These answers do not affect pay.",
+    "reportHint": "Teacher absent or late? Report it here:",
     "oneByOne": "Decide class by class",
-    "uncount": "Stop counting it",
-    "keepCount": "Keep “Non effectué”",
-    "confirmCount": "Count as not taught: {{nom}}, {{jour}} (classes: {{count}})?",
-    "confirmPay": "These hours will be deducted from their pay.",
     "toMakeUp": "To make up: {{count}}",
     "notReported": "Not reported yet: {{count}}",
     "notReportedHelp": "Classes from the last two weeks with no answer after 2 days. Days when no teacher answered (holidays) are not counted.",
@@ -3790,8 +3781,7 @@
       "rattrape": "Made up",
       "a_verifier": "To check",
       "justifie": "Excused",
-      "a_rattraper": "To make up",
-      "non_effectue": "Not taught"
+      "a_rattraper": "To make up"
     }
   },
   "edtProposition": {
