@@ -477,6 +477,100 @@ jobs:
           rollback;
           SQL
 
+      # Ajustement des notes par le chef de section (migration
+      # 20261229183709) : plafond, tout ou rien, garde de la note ajustée,
+      # annulation. Données jetables, annulées à la fin (rollback).
+      - name: Contrôler l'ajustement des notes
+        env:
+          LOCALE: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          psql "$LOCALE" -v ON_ERROR_STOP=1 -At <<'SQL'
+          begin;
+          do $$
+          declare
+            ecole uuid := gen_random_uuid();
+            chef uuid := gen_random_uuid();
+            prof uuid := gen_random_uuid();
+            el uuid := gen_random_uuid();
+            n1 uuid := gen_random_uuid();
+            n2 uuid := gen_random_uuid();
+            aj uuid;
+            r notes;
+            message text;
+            nb integer;
+          begin
+            insert into auth.users (id, email) values
+              (chef, 'ci-ajust-chef@example.invalid'), (prof, 'ci-ajust-prof@example.invalid');
+            insert into ecoles (id, code, nom, extra) values (ecole, 'ci-ajust', 'CI', jsonb_build_object('anneeScolaire', '2026-2027'));
+            insert into comptes (user_id, ecole_id, login, nom, role) values (chef, ecole, 'ci-chef', 'Chef CI', 'college');
+            insert into comptes (user_id, ecole_id, login, role, section, matiere) values (prof, ecole, 'ci-prof', 'enseignant', 'college', 'Maths');
+            insert into enseignant_classes (compte_id, ecole_id, section, classe)
+              select c.id, ecole, 'college', '7ème A' from comptes c where c.user_id = prof
+              on conflict do nothing;
+            insert into eleves (id, ecole_id, section, classe, nom) values (el, ecole, 'college', '7ème A', 'AJUSTE');
+            insert into notes (id, ecole_id, section, eleve_id, matiere, type, periode, note, annee) values
+              (n1, ecole, 'college', el, 'Maths', 'Composition', 'S1', 9, '2026-2027'),
+              (n2, ecole, 'college', el, 'Maths', 'Devoir', 'S1', 19.5, '2026-2027');
+
+            -- L'enseignant n'ajuste pas.
+            perform set_config('request.jwt.claims', json_build_object('sub', prof, 'role', 'authenticated')::text, true);
+            begin
+              perform ajuster_notes('college', '7ème A', '2026-2027', 'S1', 'classe',
+                jsonb_build_array(jsonb_build_object('id', n1, 'avant', 9, 'apres', 10)), 'Essai CI', 1);
+              raise exception 'ENSEIGNANT ACCEPTÉ';
+            exception when insufficient_privilege then null;
+            end;
+
+            perform set_config('request.jwt.claims', json_build_object('sub', chef, 'role', 'authenticated')::text, true);
+            -- Au-delà du plafond de la Direction (2 par défaut) : refusé.
+            begin
+              perform ajuster_notes('college', '7ème A', '2026-2027', 'S1', 'classe',
+                jsonb_build_array(jsonb_build_object('id', n1, 'avant', 9, 'apres', 12)), 'Essai CI', 3);
+              raise exception 'PLAFOND DÉPASSÉ';
+            exception when invalid_parameter_value then null;
+            end;
+            -- Aperçu périmé sur une seule note : rien ne change.
+            begin
+              perform ajuster_notes('college', '7ème A', '2026-2027', 'S1', 'classe', jsonb_build_array(
+                jsonb_build_object('id', n1, 'avant', 9, 'apres', 10), jsonb_build_object('id', n2, 'avant', 18, 'apres', 19)), 'Essai CI', 1);
+              raise exception 'APERÇU PÉRIMÉ ACCEPTÉ';
+            exception when raise_exception then
+              get stacked diagnostics message = message_text;
+              if message not like 'Des notes ont changé%' then raise exception '%', message; end if;
+            end;
+
+            aj := ajuster_notes('college', '7ème A', '2026-2027', 'S1', 'classe', jsonb_build_array(
+              jsonb_build_object('id', n1, 'avant', 9, 'apres', 10), jsonb_build_object('id', n2, 'avant', 19.5, 'apres', 20)), 'Essai CI', 1);
+            select * into r from notes where id = n1;
+            if (r.note, r.note_origine, r.ajustement_id) is distinct from (10::numeric, 9::numeric, aj) then
+              raise exception 'Note ajustée : % (origine %)', r.note, r.note_origine;
+            end if;
+            if not exists (select 1 from historique h where h.ecole_id = ecole and h.extra ->> 'auteur' = 'Chef CI') then
+              raise exception 'Ajustement absent du journal';
+            end if;
+
+            -- Le vieux téléphone de l'enseignant renvoie sa note : sans effet.
+            perform set_config('request.jwt.claims', json_build_object('sub', prof, 'role', 'authenticated')::text, true);
+            set local role authenticated;
+            update notes set note = 9 where id = n1;
+            get diagnostics nb = row_count;
+            reset role;
+            if nb <> 1 then raise exception 'Écriture de l''enseignant non essayée (% ligne)', nb; end if;
+            select * into r from notes where id = n1;
+            if r.note <> 10 then raise exception 'Note ajustée écrasée : %', r.note; end if;
+
+            perform set_config('request.jwt.claims', json_build_object('sub', chef, 'role', 'authenticated')::text, true);
+            perform annuler_ajustement_notes(aj);
+            if exists (select 1 from notes where id in (n1, n2) and (note_origine is not null or ajustement_id is not null))
+               or (select sum(note) from notes where id in (n1, n2)) <> 28.5 then
+              raise exception 'Annulation incomplète';
+            end if;
+
+            raise notice 'Ajustement des notes : OK';
+          end $$;
+          rollback;
+          SQL
+
       # Un agent de l'État est un compte connecté SANS école : il ne lit que
       # les totaux de son territoire, par etat_tableau. Toute table publique
       # qui lui montrerait une ligne arrête la CI, y compris une table ajoutée

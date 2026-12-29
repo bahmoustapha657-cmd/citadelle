@@ -9,6 +9,7 @@ import { NotesListe } from "./notes-tab/NotesListe";
 import { NotesApercu } from "./notes-tab/NotesApercu";
 import { ImportNotesModal } from "./notes-tab/ImportNotesModal";
 import { AjoutNoteModal } from "./notes-tab/AjoutNoteModal";
+import { AjustementNotesModale } from "./notes-tab/ajustement/AjustementNotesModale";
 
 // Onglet Notes : barre d'outils + vue (liste/grille) + modales import/saisie.
 // Les blocs sont dans notes-tab/.
@@ -84,7 +85,18 @@ export function NotesTab({
         eleves={eleves} matieres={matieres} noteForms={noteForms} periodes={periodes} moisAnnee={moisAnnee}
         canCreate={canCreate} setForm={setForm} setModal={setModal} defaultNoteType={defaultNoteType}
         parAppreciations={parAppreciations}
+        // Sans objet pour une maternelle notée par appréciations : ni points, ni moyenne.
+        ouvrirAjustement={parAppreciations ? null : () => setModal("ajuster_notes")}
       />
+
+      {modal === "ajuster_notes" && !parAppreciations && (
+        <AjustementNotesModale
+          fermer={() => setModal(null)} modifiable={canCreate}
+          eleves={eleves} matieresForClasse={matieresForClasse} periodes={periodes}
+          periodeInitiale={grillePeriode} classeInitiale={grilleClasse}
+          section={section} annee={annee} schoolInfo={schoolInfo} toast={toast}
+        />
+      )}
 
       {notesVue === "grille" && (
         <NotesGrille

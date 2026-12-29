@@ -8,7 +8,8 @@ import { correspondEnfant, nettoyerSurnom } from "../../../identite-enfant";
 import { EnfantAgrandi } from "../../identite-enfant/EnfantAgrandi";
 import { PhotoEleve } from "../../identite-enfant/PhotoEleve";
 import { AvisFormeNote } from "../../AvisFormeNote";
-import { SelectNiveau } from "../../notation/NiveauAcquisition";
+import { BadgeNiveau, SelectNiveau } from "../../notation/NiveauAcquisition";
+import { NoteAjustee } from "../../notation/NoteAjustee";
 import { nomAffiche, trierElevesAlpha } from "../../../ordre-eleves";
 import { SchoolContext } from "../../../contexts/SchoolContext";
 import { champMois, colonnesPeriodes } from "../../../notes-mois";
@@ -70,10 +71,12 @@ export function GrilleModale({
         : [{ sub: null, label: t(parAppreciations ? "preschoolGrading.column" : "teacher.cols.grade"), group: null }];
   const enColonnes = multi || multiMat;
   const cle = (eleveId, sub) => (sub == null ? eleveId : `${eleveId}|${sub}`);
+  // Une note ajustée par le chef de section se lit, sans pouvoir être écrasée.
+  const ajustees = gridForm.ajustees || {};
   // Cellules qui partiront à l'enregistrement : nouvelles ou modifiées par
   // rapport au prérempli (les notes existantes non touchées ne comptent pas).
   const aEnregistrer = Object.entries(gridForm.notes)
-    .filter(([k, v]) => celluleASauver(v, (gridForm.initiales || {})[k])).length;
+    .filter(([k, v]) => !ajustees[k] && celluleASauver(v, (gridForm.initiales || {})[k])).length;
 
   const titreMatiere = combine ? t("teacher.grid.allPeriodsSubjects")
     : multiMat ? t("teacher.grid.allSubjects")
@@ -82,6 +85,15 @@ export function GrilleModale({
   // Rendu d'une cellule de saisie (partagé par tous les modes). `key` est la
   // clé de la note dans gridForm.notes (eleveId, ou eleveId|… selon le mode).
   const renderCell = (key) => {
+    const ajustee = ajustees[key];
+    if (ajustee) {
+      return (
+        <td key={key} style={{ padding: "6px 8px", textAlign: "center" }}>
+          {parAppreciations ? <>🔒 <BadgeNiveau valeur={ajustee.note} maxNote={maxNote} /></>
+            : <><strong style={{ display: "block", fontSize: 13 }}>{ajustee.note}</strong><NoteAjustee note={ajustee} /></>}
+        </td>
+      );
+    }
     const val = gridForm.notes[key] ?? "";
     const initiale = (gridForm.initiales || {})[key];
     if (parAppreciations) {
@@ -163,6 +175,9 @@ export function GrilleModale({
           <div style={{ padding: "8px 12px", background: "#f0f7ff", border: "1px solid #bfdbfe", borderRadius: 8, fontSize: 12, color: "#1e40af", marginBottom: 10 }}>
             <Trans i18nKey="teacher.grid.hint" values={{ count: aEnregistrer }} components={{ b: <strong />, g: <span style={{ color: "#15803d" }} /> }} />
           </div>
+          {Object.keys(ajustees).length > 0 && (
+            <div style={{ padding: "8px 12px", background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: 8, fontSize: 12, color: "#5b21b6", marginBottom: 10 }}>{t("gradeAdjust.lockedHint")}</div>
+          )}
           <div style={{ maxHeight: "52vh", overflowY: "auto", overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: 8 }}>
             <table className="lc-sticky-table" data-fix-left="1">
               <thead style={{ background: "#0A1628", color: "#fff" }}>

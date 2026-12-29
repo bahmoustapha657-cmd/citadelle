@@ -22,6 +22,7 @@ const TABLES = [
   "msg_conversations", "msg_membres", "msg_messages", "msg_appels",
   "msg_annonces", "msg_annonces_lus", "msg_reunions", "msg_reunion_participants", "msg_presences",
   "emplois_propositions", "declarations_lecons", "services_balayage",
+  "ajustements_notes", "ajustements_notes_lignes",
 ];
 // Exposition publique volontaire (écran de connexion avant auth).
 const PUBLIC_ATTENDU = new Set(["ecoles_public"]);

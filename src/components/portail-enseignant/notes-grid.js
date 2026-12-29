@@ -1,5 +1,6 @@
 // Helpers purs de la grille de saisie des notes (portail enseignant) :
 // pré-remplissage, collecte des cellules saisies et validation.
+import { estAjustee } from "../../ajustement-notes";
 import { resolveCanonicalNoteType } from "../../evaluation-forms";
 import i18n from "../../i18n";
 import { moisDeNote, noteAvecMois } from "../../note-utils";
@@ -21,7 +22,16 @@ const dansLeMois = (note, cible, moisAnnee) => !cible || moisDeNote(note, moisAn
 //  - multipériode     : clé = `${eleveId}|${periode}` (toutes les périodes,
 //                       pour saisir les 2-3 compositions d'un coup) ;
 //                       `${eleveId}|${periode}:${mois}` pour une forme à mois.
-export function construireGrille({ classe, type, periode, matiere = "", mois = "", periodes = [], matieres = [], moisAnnee = [], multiPeriode = false, multiMatiere = false, eleves, mesNotes, schoolInfo, utilisateur }) {
+export const construireGrille = (args) => remplirGrille(args, (ex) => (ex ? String(ex.note ?? "") : ""));
+
+// Cellules dont la note a été ajustée par le chef de section : { clé → note }.
+// L'enseignant les voit, sans pouvoir les écraser (mêmes clés que la grille).
+export function cellulesAjustees(args) {
+  const toutes = remplirGrille(args, (ex) => (estAjustee(ex) ? ex : null));
+  return Object.fromEntries(Object.entries(toutes).filter(([, note]) => note));
+}
+
+function remplirGrille({ classe, type, periode, matiere = "", mois = "", periodes = [], matieres = [], moisAnnee = [], multiPeriode = false, multiMatiere = false, eleves, mesNotes, schoolInfo, utilisateur }, valeurDe) {
   const section = utilisateur.section || "secondaire";
   const avecMois = noteAvecMois(type, section);
   const colonnes = colonnesPeriodes(periodes, { avecMois, moisAnnee });
@@ -42,24 +52,24 @@ export function construireGrille({ classe, type, periode, matiere = "", mois = "
         colonnes.forEach((col) => {
           matieres.forEach((mat) => {
             const ex = find(e._id, col.periode, mat, col.mois);
-            map[`${e._id}|${col.jeton}|${mat}`] = ex ? String(ex.note ?? "") : "";
+            map[`${e._id}|${col.jeton}|${mat}`] = valeurDe(ex);
           });
         });
       } else if (multiPeriode) {
         colonnes.forEach((col) => {
           const ex = find(e._id, col.periode, matiere, col.mois);
-          map[`${e._id}|${col.jeton}`] = ex ? String(ex.note ?? "") : "";
+          map[`${e._id}|${col.jeton}`] = valeurDe(ex);
         });
       } else if (multiMatiere) {
         // Une colonne par matière de la classe (titulaire du primaire) : on
         // saisit toutes les matières d'un coup, période figée.
         matieres.forEach((mat) => {
           const ex = find(e._id, periode, mat);
-          map[`${e._id}|${mat}`] = ex ? String(ex.note ?? "") : "";
+          map[`${e._id}|${mat}`] = valeurDe(ex);
         });
       } else {
         const ex = find(e._id, periode, matiere);
-        map[e._id] = ex ? String(ex.note ?? "") : "";
+        map[e._id] = valeurDe(ex);
       }
     });
   return map;
@@ -126,12 +136,15 @@ export function collectGridNotes({ gridForm, mesNotes, schoolInfo, utilisateur, 
           && (!matiere || n.matiere === matiere)
           && dansLeMois(n, cible, moisAnnee),
       );
+      // Brouillon d'avant l'ajustement : la note ajustée n'est jamais écrasée.
+      if (estAjustee(existante)) return null;
       return {
         eleveId, periode, matiere, note: Number(val), noteId: existante?._id || "",
         mois: moisAEnregistrer({ type: canonical, section, periode, mois: moisCol }),
         moisManquant: cible === "?",
       };
-    });
+    })
+    .filter(Boolean);
   return { canonical, aSauver };
 }
 

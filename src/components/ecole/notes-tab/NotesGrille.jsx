@@ -22,7 +22,7 @@ export function NotesGrille({
   const grilleMois = moisAJour(moisChoisi, choix);
 
   const {
-    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, valeurEnregistree, cleCellule, libelleColonne,
+    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, valeurEnregistree, noteAjusteeCellule, cleCellule, libelleColonne,
     champMoisGrille, sauvegarderGrille,
   } = useNotesGrille({
     eleves, notes, matieresForClasse, annee, ajN, toast, maxNote,
@@ -52,7 +52,7 @@ export function NotesGrille({
         lignes={lignes} colonnes={colonnes} libelleColonne={libelleColonne} ligneHeader={grilleMode === "eleve" ? "Matière" : "Élève"}
         maxNote={maxNote} canCreate={canCreate}
         valeurCellule={valeurCellule} cleCellule={cleCellule} grilleChanges={grilleChanges} setGrilleChanges={setGrilleChanges}
-        valeurEnregistree={valeurEnregistree} parAppreciations={parAppreciations}
+        valeurEnregistree={valeurEnregistree} noteAjusteeCellule={noteAjusteeCellule} parAppreciations={parAppreciations}
       />
     </div>
   );

@@ -84,6 +84,9 @@ const TRANSFORMERS = {
     // de la date de saisie (cf. moisDeNote dans note-utils).
     mois: r.mois || null,
     enseignantId: r.enseignant_id, enseignantNom: r.enseignant_nom,
+    // Note ajustée par le chef de section : celle de l'enseignant, et
+    // l'ajustement. Lues seulement — la base les écrit (ajuster_notes).
+    noteOrigine: r.note_origine == null ? null : Number(r.note_origine), ajustementId: r.ajustement_id || null,
     // Epoch ms comme Firestore : le portail trie les notes récentes en tête.
     createdAt: r.created_at ? Date.parse(r.created_at) : null,
     updatedAt: r.updated_at ? Date.parse(r.updated_at) : null,

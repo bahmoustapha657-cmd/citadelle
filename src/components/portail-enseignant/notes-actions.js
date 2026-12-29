@@ -6,7 +6,7 @@
 // ./notes-grid et les appels réseau dans ./notes-api. Toutes les actions
 // reçoivent leurs dépendances UI/data en injection pour rester découplées.
 
-import { construireGrille, collectGridNotes, validateGridNotes } from "./notes-grid";
+import { cellulesAjustees, construireGrille, collectGridNotes, validateGridNotes } from "./notes-grid";
 import { saveNoteApi, saveNotesApi, deleteNoteApi } from "./notes-api";
 import { resolveCanonicalNoteType } from "../../evaluation-forms";
 import { getAnnee } from "../../constants";
@@ -14,7 +14,7 @@ import i18n from "../../i18n";
 import { moisAEnregistrer, moisSaisi, moisValide } from "../../notes-mois";
 
 // Ré-export pour préserver le point d'import unique du parent.
-export { construireGrille };
+export { cellulesAjustees, construireGrille };
 
 // Enregistre la grille complète (1 requête API par cellule non vide).
 // Met à jour gridProgress en cours pour afficher la progression.

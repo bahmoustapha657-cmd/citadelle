@@ -6,6 +6,7 @@ import { JOURS_SEMAINE, getSectionsActives } from "../../../constants";
 import { uploadImage } from "../../../storageUtils";
 import { majReglagesCompta, sauverParametresEcole } from "../../../backend/data-supabase";
 import { statutNormalise } from "../../../ecole-publique";
+import { lirePlafonds } from "../../../ajustement-notes";
 import { lireNotationPrescolaire } from "../../../notation-prescolaire";
 import { normaliserTelephoneComptable, telephoneComptableValide } from "./telephone-comptable";
 
@@ -85,6 +86,7 @@ export async function sauvegarderParametres({ schoolId, form, accueil, evaluatio
     sectionsActives: getSectionsActives(form),
     modeleBulletin: form.modeleBulletin || "classique",
     notationPrescolaire: lireNotationPrescolaire(form),
+    ajustementNotes: lirePlafonds(form),
     signatureUrl: signatureUrl || null,
     periodicite: form.periodicite || "trimestre",
     periodicitePrimaire: form.periodicitePrimaire || "trimestre",

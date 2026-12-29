@@ -1,6 +1,7 @@
 import { C } from "../../../constants";
 import { Vide } from "../../ui";
 import { BadgeNiveau, SelectNiveau } from "../../notation/NiveauAcquisition";
+import { NoteAjustee } from "../../notation/NoteAjustee";
 import { couleurNote } from "./notes-helpers";
 
 // Tableau de saisie générique : lignes (élèves OU matières selon le mode)
@@ -11,7 +12,7 @@ import { couleurNote } from "./notes-helpers";
 // par cellule, sans barème ni moyenne chiffrée.
 export function NotesGrilleTable({
   lignes, colonnes, libelleColonne = (col) => col, ligneHeader = "Élève", maxNote, canCreate,
-  valeurCellule, valeurEnregistree = () => "", cleCellule, grilleChanges, setGrilleChanges, parAppreciations = false,
+  valeurCellule, valeurEnregistree = () => "", noteAjusteeCellule = () => null, cleCellule, grilleChanges, setGrilleChanges, parAppreciations = false,
 }) {
   // Revenir à l'appréciation déjà enregistrée retire la modification.
   const choisirNiveau = (key, enregistree) => (valeur) => setGrilleChanges((p) => {
@@ -81,6 +82,7 @@ export function NotesGrilleTable({
                         />
                         : <span style={{ ...couleurNote(val, maxNote), padding: "2px 6px", borderRadius: 6, fontSize: 12, fontWeight: 700 }}>{val || "—"}</span>
                       }
+                      <NoteAjustee note={noteAjusteeCellule(ligne.key, col)} style={{ display: "block", fontSize: 10, marginTop: 2 }} />
                     </td>
                   );
                 })}

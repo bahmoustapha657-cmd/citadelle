@@ -38,6 +38,8 @@ export const TABLES = [
   "declarations_lecons",
   // Équipes de balayage des classes (2026-12-29).
   "services_balayage",
+  // Notes d'une classe ajustées, élèves repêchés (2026-12-29).
+  "ajustements_notes", "ajustements_notes_lignes",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.

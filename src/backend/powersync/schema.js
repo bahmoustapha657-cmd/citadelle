@@ -35,6 +35,8 @@ const notes = table(
     enseignant_id: column.text, enseignant_nom: column.text,
     // Mois de l'évaluation (« Oct »…) : oraux et écrits du secondaire.
     mois: column.text,
+    // Note de l'enseignant avant ajustement, et l'ajustement (lecture seule).
+    note_origine: column.real, ajustement_id: column.text,
     created_at: column.text, updated_at: column.text,
   },
   { indexes: { eleve: ["eleve_id"], scope: ["ecole_id", "section", "annee", "periode"] } },
