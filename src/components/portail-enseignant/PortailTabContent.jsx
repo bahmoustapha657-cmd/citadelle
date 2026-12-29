@@ -6,6 +6,7 @@ import { DashboardTab } from "./DashboardTab";
 import { EdtTab } from "./EdtTab";
 import { InviteEdt, PreparerEdt } from "../edt-proposition/PreparerEdt";
 import { ElevesTab } from "./ElevesTab";
+import { DocumentsTab } from "./DocumentsTab";
 import { MessageriePage } from "../messagerie/MessageriePage";
 
 // Aiguillage du contenu des onglets du portail enseignant.
@@ -82,6 +83,12 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, t, ouvrirLecons 
           annee={p.anneeNotes} schoolInfo={schoolInfo} nomEns={p.nomEns}
           section={p.section} emplois={p.emplois}
         />
+      )}
+
+      {p.tab === "documents" && (
+        <DocumentsTab c1={p.c1} mesClasses={p.mesClasses} eleves={p.eleves} joursOuvrables={p.joursOuvrables}
+          schoolInfo={schoolInfo} annee={p.anneeNotes} section={p.section} nomEns={p.nomEns}
+          classesTitulaire={p.edtClasses.map((c) => c.classe)} ownerId={utilisateur.uid || ""} />
       )}
 
       {p.tab === "messages" && (

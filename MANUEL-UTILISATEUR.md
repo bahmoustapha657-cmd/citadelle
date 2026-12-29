@@ -922,7 +922,7 @@ Filtres : par utilisateur, type d'action, période. Utile pour les audits et inv
 
 ## 14. Portail Enseignant
 
-Accès : un enseignant se connecte avec son login. 6 onglets.
+Accès : un enseignant se connecte avec son login. Le menu de gauche ouvre chaque page.
 
 ### 14.1 Dashboard
 
@@ -1014,6 +1014,14 @@ Deux sections :
 - Historique mensuel de mes paies
 - Détail d'une fiche de paie (heures, prime, frais annexes, bons, net)
 - Bouton **Imprimer mes fiches de paie** (mois courant ou cumul année)
+
+### 14.7 Documents de classe
+
+Trois feuilles A4 au nom de l'école, avec la place des signatures (enseignant et chef de section). Elles s'impriment aussi sans réseau.
+
+- **Liste nominative des élèves** : numéro, matricule, nom, sexe, date et lieu de naissance, observations. La case **Ajouter la filiation, le tuteur et son contact** donne une version à garder dans le dossier : elle porte des numéros de téléphone, ne pas l'afficher au mur.
+- **Tableau des âges** : garçons et filles comptés par âge (âge atteint au 31 décembre de l'année de la rentrée). Les élèves dont la date de naissance manque ou est impossible sont comptés à part et nommés à l'écran, pour faire corriger leur fiche.
+- **Service de balayage** : une équipe par jour de classe, garçons et filles mélangés. Une classe nombreuse peut tourner sur 2, 3 ou 4 semaines. L'enseignant change le jour d'un élève, le dispense (jamais écrit sur la feuille) ou refait les équipes. Les équipes sont gardées sur l'appareil : un nouvel élève s'ajoute sans changer les autres.
 
 ---
 
