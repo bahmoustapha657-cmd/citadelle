@@ -1,4 +1,5 @@
 import { comparerClassesParNiveau, getAnnee } from "../../../constants";
+import { estAjustee } from "../../../ajustement-notes";
 import { nomEleve } from "../../../fiche-eleve";
 import { nomAffiche, trierElevesAlpha } from "../../../ordre-eleves";
 import { moisDeNote } from "../../../note-utils";
@@ -102,6 +103,15 @@ export function useNotesGrille({
     return getNoteExist(eleveId, matiere, jeton)?.note ?? "";
   };
 
+  // Note ajustée de la cellule (« 12 → 13 »), tant qu'elle n'est pas en train
+  // d'être corrigée.
+  const noteAjusteeCellule = (ligneKey, col) => {
+    const { eleveId, jeton, matiere } = resoudre(ligneKey, col);
+    if (cleCellule(ligneKey, col) in grilleChanges) return null;
+    const note = getNoteExist(eleveId, matiere, jeton);
+    return estAjustee(note) ? note : null;
+  };
+
   const valeurCellule = (ligneKey, col) => {
     const key = cleCellule(ligneKey, col);
     return key in grilleChanges ? grilleChanges[key] : valeurEnregistree(ligneKey, col);
@@ -164,7 +174,7 @@ export function useNotesGrille({
   };
 
   return {
-    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, valeurEnregistree, cleCellule, libelleColonne,
+    classesUniqN, elevesGrille, matieresClasse, lignes, colonnes, valeurCellule, valeurEnregistree, noteAjusteeCellule, cleCellule, libelleColonne,
     champMoisGrille: grilleMode === "periode" ? champ : null, sauvegarderGrille,
   };
 }

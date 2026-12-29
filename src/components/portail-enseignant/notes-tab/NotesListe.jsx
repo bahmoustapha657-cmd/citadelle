@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import { C } from "../../../constants";
 import { getEvaluationLabel } from "../../../evaluation-forms";
 import { Badge, Btn, Card, TD, THead, TR, Vide } from "../../ui";
+import { estAjustee } from "../../../ajustement-notes";
 import { BadgeNiveau } from "../../notation/NiveauAcquisition";
+import { NoteAjustee } from "../../notation/NoteAjustee";
 import { libelleMoisCode } from "../../../i18n/libelles";
 
 // En-tête (sélection période + actions) et tableau des notes de la période.
@@ -66,12 +68,14 @@ export function NotesListe({
                     {/* Mois de l'évaluation (oraux et écrits du secondaire). */}
                     {note.mois && note.mois !== note.periode && <span style={{ marginInlineStart: 6, fontSize: 11, color: "#64748b" }}>{libelleMoisCode(note.mois)}</span>}</TD>
                   <TD center>{parAppreciations ? <BadgeNiveau valeur={note.note} maxNote={maxNote} />
-                    : <strong style={{ fontSize: 14, color: Number(note.note) >= maxNote / 2 ? C.greenDk : "#b91c1c" }}>{note.note}</strong>}</TD>
+                    : <><strong style={{ fontSize: 14, color: Number(note.note) >= maxNote / 2 ? C.greenDk : "#b91c1c" }}>{note.note}</strong>
+                      <NoteAjustee note={note} detail style={{ display: "block", marginTop: 3 }} /></>}</TD>
                   <TD center>
-                    <div style={{ display: "flex", justifyContent: "center", gap: 6 }}>
+                    {/* Note ajustée : la base refuserait de l'écraser. */}
+                    {estAjustee(note) ? <span aria-label={t("gradeAdjust.adjustedBy")}>🔒</span> : <div style={{ display: "flex", justifyContent: "center", gap: 6 }}>
                       <Btn sm v="ghost" onClick={() => ouvrirEditionNote(note)}>{t("common.edit")}</Btn>
                       <Btn sm v="danger" onClick={() => supprimerNote(note._id)} disabled={enregistrement}>{t("common.delete")}</Btn>
-                    </div>
+                    </div>}
                   </TD>
                 </TR>
               ))}

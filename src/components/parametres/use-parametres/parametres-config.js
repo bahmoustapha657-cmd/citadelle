@@ -3,6 +3,7 @@
 // dangereuses, onglets et styles partagés. Aucun état React ici.
 import { C, JOURS_SEMAINE, getSectionsActives } from "../../../constants";
 import { statutNormalise, typeEtablissementParDefaut } from "../../../ecole-publique";
+import { lirePlafonds } from "../../../ajustement-notes";
 import { lireNotationPrescolaire } from "../../../notation-prescolaire";
 
 // État initial du formulaire d'identité à partir de schoolInfo.
@@ -36,6 +37,8 @@ export function buildFormInitial(schoolInfo) {
     modeleBulletin: schoolInfo.modeleBulletin || "classique",
     // Maternelle : notes chiffrées ou appréciations (notation-prescolaire.js).
     notationPrescolaire: lireNotationPrescolaire(schoolInfo),
+    // Écart permis au chef de section qui ajuste les notes (ajustement-notes.js).
+    ajustementNotes: lirePlafonds(schoolInfo),
     signatureUrl: schoolInfo.signatureUrl || "",
     periodicite: schoolInfo.periodicite || "trimestre",
     // Périodicité par section : permet "Primaire trimestre / Secondaire semestre".

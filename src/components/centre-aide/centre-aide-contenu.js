@@ -82,6 +82,21 @@ export const ARTICLES = [
     ],
   },
   {
+    id: "ajuster-notes",
+    cat: "notes",
+    roles: ["admin", "direction", "superadmin", "primaire", "college"],
+    titre: "Ajuster les notes d'une classe, repêcher des élèves",
+    etapes: [
+      "Module Primaire/Secondaire → onglet Notes → « ⚖️ Ajuster / repêcher ». Il faut Internet.",
+      "Ajuster la classe : choisissez la classe, la période, une matière ou toutes, puis les points (+1 ou −1). L'aperçu montre les moyennes avant et après.",
+      "Repêcher : choisissez la zone (par exemple de 9 à 10), cochez les élèves retenus. Eux seuls montent à la moyenne.",
+      "Écrivez le motif, puis enregistrez. La note de l'enseignant est gardée, et l'enseignant voit « 12 → 13 ».",
+      "Onglet « Historique » : qui a ajusté, quand, pourquoi, et le bouton « Annuler » pour remettre les notes d'avant.",
+      "La Direction fixe l'écart maximum, ou ferme l'outil, dans Paramètres → Évaluations.",
+      "Faites-le avant de remettre les bulletins : un bulletin déjà imprimé ne correspondrait plus.",
+    ],
+  },
+  {
     id: "imprimer-bulletin",
     cat: "notes",
     titre: "Imprimer un bulletin",

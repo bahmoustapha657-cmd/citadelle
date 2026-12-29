@@ -14,6 +14,7 @@ import { enrichirNotes } from "../../notes-eleves";
 import { msgLectureSeulePortail } from "../app/app-shell-plan";
 import i18n from "../../i18n";
 import {
+  cellulesAjustees,
   construireGrille as construireGrilleHelper,
   enregistrerGrille as enregistrerGrilleAction,
   enregistrerNote as enregistrerNoteAction,
@@ -262,7 +263,7 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
 
   // Wrapper : injecte eleves/notes/schoolInfo/utilisateur au helper.
   // ctx = { classe, type, periode, mois, matiere, multiPeriode, multiMatiere }.
-  const construireGrille = (ctx) => construireGrilleHelper({
+  const donneesGrille = (ctx) => ({
     classe: ctx.classe, type: ctx.type, periode: ctx.periode, mois: ctx.mois || "", matiere: ctx.matiere || "",
     periodes, matieres: nomsMatieres, moisAnnee, multiPeriode: !!ctx.multiPeriode, multiMatiere: !!ctx.multiMatiere,
     eleves,
@@ -286,12 +287,14 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   // local (la saisie en cours non encore enregistrée gagne sur le prérempli).
   // Renvoie aussi `initiales` = le prérempli SEUL : à l'enregistrement, seules
   // les cellules qui en diffèrent sont envoyées (cf. collectGridNotes).
+  // `ajustees` : cellules ajustées par le chef de section, en lecture seule.
   const construireGrilleAvecBrouillon = (ctx) => {
     const base = ctx.classe
-      ? construireGrille(ctx)
+      ? construireGrilleHelper(donneesGrille(ctx))
       : {};
+    const ajustees = ctx.classe ? cellulesAjustees(donneesGrille(ctx)) : {};
     const brouillon = loadDraft(cleBrouillon(ctx)) || loadDraft(cleProvisoire(ctx));
-    return { initiales: base, notes: brouillon ? { ...base, ...brouillon.notes } : base };
+    return { initiales: base, ajustees, notes: brouillon ? { ...base, ...brouillon.notes } : base };
   };
 
   const ouvrirGrille = siReglagesArrives(() => {
@@ -316,9 +319,10 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
       // Reconstruit le tableau si classe/type/période/mois/matière/mode change.
       if (patch.classe !== undefined || patch.type !== undefined || patch.periode !== undefined || patch.mois !== undefined
           || patch.matiere !== undefined || patch.multiPeriode !== undefined || patch.multiMatiere !== undefined) {
-        const grille = next.classe ? construireGrilleAvecBrouillon(next) : { notes: {}, initiales: {} };
+        const grille = next.classe ? construireGrilleAvecBrouillon(next) : { notes: {}, initiales: {}, ajustees: {} };
         next.notes = grille.notes;
         next.initiales = grille.initiales;
+        next.ajustees = grille.ajustees;
       }
       return next;
     });

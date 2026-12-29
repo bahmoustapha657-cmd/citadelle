@@ -6,6 +6,7 @@ import { NOTATION_APPRECIATIONS, NOTATION_CHIFFRES, NIVEAUX_ACQUISITION, lireNot
 import { MODELES_BULLETIN } from "../../reports/bulletins/bulletin-page";
 import { BadgeNiveau } from "../notation/NiveauAcquisition";
 import { Btn } from "../ui";
+import { AjustementNotesReglage } from "./AjustementNotesReglage";
 
 // Onglet "Évaluations" de ParametresEcole.
 // Chaque école peut renommer les formes affichées (Devoir, Composition…),
@@ -84,6 +85,8 @@ export function EvaluationsTab({
           setEvaluationLabel={setEvaluationLabel} toggleEvaluationActive={toggleEvaluationActive} inp={inp}/>
       ))}
     </div>
+
+    <AjustementNotesReglage form={form} setForm={setForm} inp={inp} sec={sec}/>
 
     <div style={sec}>
       <h3 style={{margin:"0 0 10px",fontSize:14,fontWeight:800,color:C.blueDark}}>📅 Épreuves du module Examens</h3>
