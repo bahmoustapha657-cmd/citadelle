@@ -7,11 +7,17 @@ import { imprimerDocumentClasse, listeNominativeHTML, tableauAgesHTML } from "..
 import { Btn, Card, Vide } from "../ui";
 import { ServiceBalayage } from "./ServiceBalayage";
 
-// Documents administratifs que l'enseignant tient pour sa classe : liste
-// nominative, tableau des âges, service de balayage. Tout se calcule sur
-// l'appareil avec les fiches déjà lues par le portail : ils s'impriment aussi
-// sans réseau.
-export function DocumentsTab({ c1, mesClasses, eleves, joursOuvrables, schoolInfo = {}, annee = "", section = "", nomEns = "", classesTitulaire = [], ownerId = "" }) {
+// Documents administratifs d'une classe : liste nominative, tableau des âges,
+// service de balayage. Imprimés par le bureau du chef de section depuis le module
+// École (ecole/DocumentsClasseTab) et, au primaire et à la maternelle, par le
+// maître depuis son portail.
+// Tout se calcule sur l'appareil avec les fiches déjà lues : ils s'impriment
+// aussi sans réseau.
+// `enseignantDe(classe)` : qui signe, { nomEns, titulaire, civilite }.
+// `avecBalayage` : faux sur une année close, dont les équipes ne changent plus.
+export function DocumentsTab({
+  c1, mesClasses, eleves, joursOuvrables, schoolInfo = {}, annee = "", section = "", enseignantDe, ownerId = "", avecBalayage = true,
+}) {
   const { t, i18n } = useTranslation();
   const { toast } = useContext(SchoolContext);
   const [classeChoisie, setClasse] = useState("");
@@ -20,7 +26,7 @@ export function DocumentsTab({ c1, mesClasses, eleves, joursOuvrables, schoolInf
   const elevesClasse = eleves.filter((e) => e.classe === classe);
   const bilan = compterSexes(elevesClasse);
   const ages = tableauAges(elevesClasse, annee);
-  const contexte = { classe, annee, schoolInfo, section, nomEns, titulaire: classesTitulaire.includes(classe) };
+  const contexte = { classe, annee, schoolInfo, section, ...enseignantDe(classe) };
 
   const imprimer = (html) => {
     if (!imprimerDocumentClasse(html)) toast?.(t("teacher.register.popupBlocked"), "warning");
@@ -87,10 +93,12 @@ export function DocumentsTab({ c1, mesClasses, eleves, joursOuvrables, schoolInf
             )}
           </Document>
 
-          <Document c1={c1} icone="🧹" titre={t("teacher.classDocs.sweepTitle")} aide={t("teacher.classDocs.sweepHint")}>
-            <ServiceBalayage key={`${annee}|${classe}|${joursOuvrables.join()}`} eleves={elevesClasse} joursOuvrables={joursOuvrables} ownerId={ownerId}
-              contexte={contexte} imprimer={imprimer} />
-          </Document>
+          {avecBalayage && (
+            <Document c1={c1} icone="🧹" titre={t("teacher.classDocs.sweepTitle")} aide={t("teacher.classDocs.sweepHint")}>
+              <ServiceBalayage key={`${annee}|${classe}|${joursOuvrables.join()}`} eleves={elevesClasse} joursOuvrables={joursOuvrables} ownerId={ownerId}
+                contexte={contexte} imprimer={imprimer} />
+            </Document>
+          )}
         </>
       )}
     </>

@@ -1,9 +1,9 @@
 // ══════════════════════════════════════════════════════════════
 //  Documents administratifs de la classe — impression A4
 // ══════════════════════════════════════════════════════════════
-// Imprimés par l'enseignant depuis son portail (onglet « Documents de
-// classe ») : liste nominative des élèves, tableau des âges, service de
-// balayage. Calculs : src/documents-classe.js. Même en-tête officiel et mêmes
+// Onglet « Documents de classe » du bureau du chef de section (module École) et,
+// au primaire et à la maternelle, du portail enseignant : liste nominative des
+// élèves, tableau des âges, service de balayage. Calculs : src/documents-classe.js. Même en-tête officiel et mêmes
 // titres de signataires que le registre d'appel.
 //
 // Ces feuilles s'affichent dans la classe : les coordonnées des parents n'y
@@ -27,10 +27,10 @@ const texte = (cle, options) => echapper(tr(`teacher.classDocs.${cle}`, options)
 const effectif = ({ total, garcons, filles }) => texte("printCount", { count: total, garcons, filles });
 
 // Gabarit commun : en-tête de l'école, titre, classe, corps, signatures.
-// `titulaire` : l'enseignant tient la classe (primaire, maternelle) ; sinon il
-// signe simplement « L'enseignant(e) ».
+// `titulaire` : l'enseignant tient la classe, son titre s'accorde à sa
+// `civilite` ; sinon il signe simplement « L'enseignant(e) ».
 function feuille({ titre, corps, eleves = [], paysage = false, styles = "" }, {
-  classe = "", annee = "", schoolInfo = {}, section = "", nomEns = "", titulaire = false,
+  classe = "", annee = "", schoolInfo = {}, section = "", nomEns = "", titulaire = false, civilite = "",
 }) {
   const c1 = schoolInfo.couleur1 || "#0A1628";
   const chef = chefDeSection(schoolInfo, section);
@@ -67,7 +67,7 @@ function feuille({ titre, corps, eleves = [], paysage = false, styles = "" }, {
   ${corps}
   <div class="fin">
   <div class="pied">
-    <span><strong>${echapper(titulaire ? titreTitulaire(section) : tr("teacher.classDocs.signTeacher"))}</strong><br/>${echapper(nomEns)}</span>
+    <span><strong>${echapper(titulaire ? titreTitulaire(section, civilite) : tr("teacher.classDocs.signTeacher"))}</strong><br/>${echapper(nomEns)}</span>
     <span><strong>${echapper(titreChefSection(schoolInfo, section))}</strong>${chef.nom ? `<br/>${echapper(chef.nom)}` : ""}${cachetOuEspace(chef)}</span>
   </div>
   <div class="imprime">${texte("printedOn", { date: new Date().toLocaleDateString(printLang()) })}</div>

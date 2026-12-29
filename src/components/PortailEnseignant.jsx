@@ -40,7 +40,7 @@ function PortailEnseignant({ utilisateur, deconnecter, annee, schoolInfo, premie
       <PortailMenu
         schoolInfo={schoolInfo} annee={annee} nomEns={p.nomEns} matiere={p.matiere} c2={p.c2}
         utilisateur={utilisateur} deconnecter={deconnecter} estHorsLigne={estHorsLigne} t={t}
-        tab={p.tab} setTab={p.setTab} ouvrirMesFiches={fiches.ouvrir}
+        tab={p.tab} setTab={p.setTab} documentsOuverts={p.documentsOuverts} ouvrirMesFiches={fiches.ouvrir}
         estMobile={estMobile} menuOuvert={menuOuvert} setMenuOuvert={setMenuOuvert}
       />
 

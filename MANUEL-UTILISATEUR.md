@@ -634,6 +634,16 @@ Aperçu structurel d'un bulletin imprimé (PDF) :
 - Génération : attestation de scolarité, attestation de fréquentation, certificat de transfert
 - Choix de l'élève → période → impression PDF avec en-tête et footer légal
 
+### 6.13 Onglet « 🗂️ Documents de classe »
+
+Pour le chef de section et la Direction : choisir la classe, puis imprimer. Trois feuilles A4 au nom de l'école, avec la place des signatures (titulaire de la classe et chef de section).
+
+- **Liste nominative des élèves** : numéro, matricule, nom, sexe, date et lieu de naissance, observations. La case **Ajouter la filiation, le tuteur et son contact** donne une version à garder dans le dossier : elle porte des numéros de téléphone, ne pas l'afficher au mur.
+- **Tableau des âges** : garçons et filles comptés par âge (âge atteint au 31 décembre de l'année de la rentrée). Les élèves dont la date de naissance manque ou est impossible sont comptés à part et nommés à l'écran, pour faire corriger leur fiche.
+- **Service de balayage** : une équipe par jour de classe, garçons et filles mélangés. Une classe nombreuse peut tourner sur 2, 3 ou 4 semaines. On change le jour d'un élève, on le dispense (jamais écrit sur la feuille) ou on refait les équipes. Un nouvel élève s'ajoute sans changer les autres.
+
+Au primaire et à la maternelle, le maître a les mêmes feuilles dans son portail (14.7), et les équipes de balayage sont communes : ce qu'il prépare s'imprime tel quel au bureau, et ce que le bureau change apparaît chez lui. L'écran dit qui a fait le dernier changement. Au collège et au lycée, seul le bureau du chef de section a ces documents.
+
 ---
 
 ## 7. Module Comptabilité
@@ -1017,11 +1027,9 @@ Deux sections :
 
 ### 14.7 Documents de classe
 
-Trois feuilles A4 au nom de l'école, avec la place des signatures (enseignant et chef de section). Elles s'impriment aussi sans réseau.
+Au primaire et à la maternelle, le maître imprime depuis son portail les trois feuilles décrites en 6.13, pour sa classe. Elles s'impriment aussi sans réseau.
 
-- **Liste nominative des élèves** : numéro, matricule, nom, sexe, date et lieu de naissance, observations. La case **Ajouter la filiation, le tuteur et son contact** donne une version à garder dans le dossier : elle porte des numéros de téléphone, ne pas l'afficher au mur.
-- **Tableau des âges** : garçons et filles comptés par âge (âge atteint au 31 décembre de l'année de la rentrée). Les élèves dont la date de naissance manque ou est impossible sont comptés à part et nommés à l'écran, pour faire corriger leur fiche.
-- **Service de balayage** : une équipe par jour de classe, garçons et filles mélangés. Une classe nombreuse peut tourner sur 2, 3 ou 4 semaines. L'enseignant change le jour d'un élève, le dispense (jamais écrit sur la feuille) ou refait les équipes. Les équipes sont gardées sur l'appareil : un nouvel élève s'ajoute sans changer les autres.
+Au collège et au lycée, ces documents sont tenus par le bureau du chef de section seulement : l'onglet n'apparaît pas chez les professeurs.
 
 ---
 

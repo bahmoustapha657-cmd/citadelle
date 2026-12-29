@@ -8,13 +8,14 @@ import { HonneurTab } from "../HonneurTab";
 import { AbsencesTab } from "../AbsencesTab";
 import { MatieresTab } from "../MatieresTab";
 import { DgecsTab } from "../DgecsTab";
+import { DocumentsClasseTab } from "../DocumentsClasseTab";
 import { SignalerDepartsTab } from "../../departs-signales/SignalerDepartsTab";
 import { SignalerEnseignantTab } from "../../signalement-personnel/SignalerEnseignantTab";
 import { getAnnee } from "../../../constants";
 
 // Onglets de gestion : enseignements, discipline, bulletins, tableau
 // d'honneur, livrets, matières, emploi du temps, attestations.
-export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, matieresPredefinies, cleNotes, cleEleves, readOnly = false, propositionsEdt = null, declarees = null, signaler = null }) {
+export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, matieresPredefinies, cleNotes, cleEleves, readOnly = false, propositionsEdt = null, declarees = null, signaler = null, couleur }) {
   return (
     <>
       {/* ── ENSEIGNEMENTS ── */}
@@ -76,6 +77,10 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         chargement={e.cAbs || e.cE}
         peutImprimer={userRole === "direction" || userRole === "surveillant" || !readOnly}
       />}
+
+      {/* ── DOCUMENTS DE CLASSE ── liste nominative, tableau des âges, service de
+          balayage : les mêmes que dans le portail de l'enseignant. */}
+      {e.tab === "documentsClasse" && (userRole === "direction" || !readOnly) && <DocumentsClasseTab e={e} section={section} couleur={couleur} />}
 
       {/* ── BULLETINS ── */}
       {e.tab === "bulletins" && <BulletinsTab

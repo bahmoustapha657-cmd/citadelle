@@ -36,6 +36,8 @@ export const TABLES = [
   "emplois_propositions",
   // Leçons déclarées par les enseignants dans Pédagogue (2026-12-28).
   "declarations_lecons",
+  // Équipes de balayage des classes (2026-12-29).
+  "services_balayage",
 ];
 
 // Tables volontairement NON sauvegardées, avec la raison.
