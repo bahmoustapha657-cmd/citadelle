@@ -20,6 +20,7 @@ export function PortailMenu({
     { id: "notes", icon: "📝", libelle: t("teacher.tabs.grades") },
     { id: "eleves", icon: "👥", libelle: t("teacher.tabs.students") },
     { id: "absences", icon: "📋", libelle: t("teacher.tabs.rollRegister") },
+    { id: "documents", icon: "🗂️", libelle: t("teacher.tabs.classDocs") },
     // École publique : enseignants payés par l'État, aucune fiche de paie ici.
     ...(sansComptabilite(schoolInfo) ? [] : [{ id: "salaire", icon: "💰", libelle: t("accounting.tabs.salaries") }]),
     ...(messagerie ? [{ id: "messages", icon: "💬", libelle: t("teacher.tabs.messages") }] : []),
