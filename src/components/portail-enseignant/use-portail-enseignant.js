@@ -540,13 +540,18 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
   // Jours ouvrés de la section de l’enseignant (Paramètres → Identité) ; un
   // jour où il a cours s’ajoute de toute façon à la grille.
   const joursOuvrables = getJoursOuvrables(schoolInfo, portalData.section || utilisateur.section || "secondaire");
+  // Documents de classe : au primaire et à la maternelle seulement. Au
+  // secondaire, beaucoup de professeurs pour une même classe : seul le bureau du
+  // chef de section les tient (module École ; même règle en base pour les
+  // équipes de balayage, maitre_de_classe).
+  const documentsOuverts = isTitulaireSection(portalData.section || utilisateur.section);
   const imprimerEdt = () => imprimerEdtEnseignant({ emplois, nomEns, matiere, schoolInfo, annee, joursOuvrables });
   const imprimerPaies = () => imprimerPaiesEnseignant({ salaires, nomEns, matiere, schoolInfo, annee });
 
   return {
     c1, c2, nomEns, matiere, noteForms, defaultNoteType, periodes,
     isPrimaire, matieresDispo, maxNote, parAppreciations,
-    tab, setTab, periodeN, setPeriodeN, chargement, portalData,
+    tab, setTab, documentsOuverts, periodeN, setPeriodeN, chargement, portalData,
     emplois, joursOuvrables, edtClasses, suiviEdt, preparerEdt, setPreparerEdt, ouvrirPreparationEdt, eleves, salaires, salairesIndisponibles, incidents, enseignantId,
     mesClasses, mesNotes, mesEvenements, notesPeriode,
     classeNotes, setClasseNotes, elevesClasseNotes,

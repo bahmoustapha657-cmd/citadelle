@@ -9,7 +9,7 @@ import { ouvrirMesEcoles } from "../app/espaces-choix";
 // (app/MesEcoles.jsx) : ni l'un ni l'autre ne change d'onglet.
 export function PortailMenu({
   schoolInfo, annee, nomEns, matiere, c2, utilisateur, deconnecter, estHorsLigne, t,
-  tab, setTab, ouvrirMesFiches, estMobile, menuOuvert, setMenuOuvert,
+  tab, setTab, documentsOuverts = false, ouvrirMesFiches, estMobile, menuOuvert, setMenuOuvert,
 }) {
   const messagerie = useMessagerie();
 
@@ -20,7 +20,7 @@ export function PortailMenu({
     { id: "notes", icon: "📝", libelle: t("teacher.tabs.grades") },
     { id: "eleves", icon: "👥", libelle: t("teacher.tabs.students") },
     { id: "absences", icon: "📋", libelle: t("teacher.tabs.rollRegister") },
-    { id: "documents", icon: "🗂️", libelle: t("teacher.tabs.classDocs") },
+    ...(documentsOuverts ? [{ id: "documents", icon: "🗂️", libelle: t("teacher.tabs.classDocs") }] : []),
     // École publique : enseignants payés par l'État, aucune fiche de paie ici.
     ...(sansComptabilite(schoolInfo) ? [] : [{ id: "salaire", icon: "💰", libelle: t("accounting.tabs.salaries") }]),
     ...(messagerie ? [{ id: "messages", icon: "💬", libelle: t("teacher.tabs.messages") }] : []),

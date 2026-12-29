@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  DISPENSE, SEMAINES_MAX, changerSemaines, garderService, lireService, melangerBalayage, serviceBalayage,
-} from "../../documents-classe";
+import { enregistrerServicePartage, lireServicePartage } from "../../backend/service-balayage-supabase";
+import { DISPENSE, SEMAINES_MAX, changerSemaines, melangerBalayage, memeService, serviceBalayage } from "../../documents-classe";
 import { libelleJour } from "../../i18n/libelles";
 import { nomAffiche } from "../../ordre-eleves";
+import { creerPartageBalayage } from "../../partage-balayage";
 import { serviceBalayageHTML } from "../../reports/documents-classe";
 import { Btn } from "../ui";
 
@@ -13,25 +13,48 @@ const selectStyle = {
   fontSize: 12.5, fontFamily: "inherit", background: "#fff", color: "#0f172a",
 };
 
+// Équipes de la classe, les mêmes sur le téléphone de l'enseignant et au bureau
+// du chef de section (partage-balayage.js). Relues quand l'écran revient au
+// premier plan ou que le réseau revient : l'autre a pu les changer.
+function usePartage({ ownerId, section, annee, classe, jours }) {
+  const [partage] = useState(() => {
+    const cle = { section, classe, annee };
+    return creerPartageBalayage({
+      contexte: { ownerId, annee, classe }, jours,
+      lire: () => lireServicePartage(cle), enregistrer: (service) => enregistrerServicePartage(cle, service),
+    });
+  });
+  const etat = useSyncExternalStore(partage.abonner, partage.etat);
+  useEffect(() => {
+    const relire = () => { if (document.visibilityState === "visible") partage.synchroniser(); };
+    partage.synchroniser();
+    document.addEventListener("visibilitychange", relire);
+    window.addEventListener("online", relire);
+    return () => {
+      document.removeEventListener("visibilitychange", relire);
+      window.removeEventListener("online", relire);
+    };
+  }, [partage]);
+  return { ...etat, changer: partage.changer };
+}
+
+const CLE_STATUT = {
+  lecture: "sweepLoading", aucun: "sweepNone", partage: "sweepShared", remplace: "sweepReplaced", horsLigne: "sweepOffline", refus: "sweepRefused",
+};
+
 // Service de balayage d'UNE classe (monté avec `key={classe}` : changer de
-// classe relit le service gardé de l'autre). Les équipes proposées d'office
-// ne sont gardées sur l'appareil qu'à partir d'un choix de l'enseignant ou
-// d'une impression : la feuille affichée et l'écran restent alors d'accord.
+// classe relit les équipes de l'autre). Les équipes proposées d'office ne sont
+// enregistrées qu'à partir d'un changement ou d'une impression : la feuille
+// affichée et les écrans restent alors d'accord.
 export function ServiceBalayage({ eleves, joursOuvrables, ownerId, contexte, imprimer }) {
-  const { t } = useTranslation();
-  const { classe, annee, schoolInfo } = contexte;
-  const cle = { ownerId, annee, classe };
-  const [service, setService] = useState(() => lireService(cle, joursOuvrables));
-  const [nonGarde, setNonGarde] = useState(false);
+  const { t, i18n } = useTranslation();
+  const { classe, annee, section, schoolInfo } = contexte;
+  const { service, statut, garde, par, le, changer: garder } = usePartage({ ownerId, section, annee, classe, jours: joursOuvrables });
 
   const calcul = serviceBalayage({ eleves, jours: joursOuvrables, semaines: service.semaines, affectations: service.affectations });
   const nbEquipes = joursOuvrables.length * service.semaines;
   const nom = (eleve) => nomAffiche(eleve, schoolInfo.triEleves);
 
-  const garder = (suivant) => {
-    setService(suivant);
-    setNonGarde(!garderService(cle, joursOuvrables, suivant));
-  };
   // Les élèves absents de la liste du moment (synchro en cours) gardent leur
   // équipe enregistrée.
   const placement = { ...service.affectations, ...calcul.placement };
@@ -46,7 +69,9 @@ export function ServiceBalayage({ eleves, joursOuvrables, ownerId, contexte, imp
     if (confirmer()) garder({ ...service, affectations: melangerBalayage(eleves, nbEquipes, service.affectations) });
   };
   const imprimerService = () => {
-    garder({ ...service, affectations: placement });
+    // Réimprimer sans rien changer n'est pas un changement.
+    const imprime = { ...service, affectations: placement };
+    if (!memeService(service, imprime)) garder(imprime);
     imprimer(serviceBalayageHTML({ eleves, service: calcul, ...contexte }));
   };
 
@@ -70,9 +95,19 @@ export function ServiceBalayage({ eleves, joursOuvrables, ownerId, contexte, imp
     </li>
   );
   const listeStyle = { listStyle: "none", margin: 0, padding: 0 };
+  // Ni sur l'appareil, ni partagées : les équipes seraient perdues en quittant.
+  const nonGarde = !garde && !["partage", "remplace"].includes(statut);
+  const alerte = nonGarde || ["remplace", "horsLigne", "refus"].includes(statut);
+  const date = le ? new Date(le).toLocaleString(i18n.resolvedLanguage || i18n.language, { dateStyle: "short", timeStyle: "short" }) : "";
 
   return (
-    <>
+    // Tant que les équipes de la classe ne sont pas lues, rien ne se change ni
+    // ne s'imprime : la feuille porterait peut-être d'autres équipes.
+    <fieldset disabled={statut === "lecture"} style={{ border: "none", margin: 0, padding: 0, minWidth: 0 }}>
+      <div role={alerte ? "alert" : "status"} data-testid="balayage-statut" data-statut={statut}
+        style={{ marginBottom: 10, fontSize: 12, borderRadius: 8, padding: "6px 10px", ...(alerte ? { color: "#92400e", background: "#fef3c7" } : { color: "#475569", background: "#f1f5f9" }) }}>
+        {t(`teacher.classDocs.${nonGarde ? "sweepNotKept" : CLE_STATUT[statut]}`, { name: par, date })}
+      </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12.5, fontWeight: 700 }}>
           {t("teacher.classDocs.sweepRotation")}
@@ -111,9 +146,6 @@ export function ServiceBalayage({ eleves, joursOuvrables, ownerId, contexte, imp
           <ul style={listeStyle}>{calcul.dispenses.map((e) => ligne(e, DISPENSE))}</ul>
         </div>
       )}
-      <div role={nonGarde ? "alert" : undefined} style={{ fontSize: 11.5, color: nonGarde ? "#991b1b" : "#64748b" }}>
-        {t(nonGarde ? "teacher.classDocs.sweepNotKept" : "teacher.classDocs.sweepKept")}
-      </div>
-    </>
+    </fieldset>
   );
 }

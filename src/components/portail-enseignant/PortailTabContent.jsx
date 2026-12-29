@@ -85,10 +85,10 @@ export function PortailTabContent({ p, schoolInfo, utilisateur, t, ouvrirLecons 
         />
       )}
 
-      {p.tab === "documents" && (
+      {p.tab === "documents" && p.documentsOuverts && (
         <DocumentsTab c1={p.c1} mesClasses={p.mesClasses} eleves={p.eleves} joursOuvrables={p.joursOuvrables}
-          schoolInfo={schoolInfo} annee={p.anneeNotes} section={p.section} nomEns={p.nomEns}
-          classesTitulaire={p.edtClasses.map((c) => c.classe)} ownerId={utilisateur.uid || ""} />
+          schoolInfo={schoolInfo} annee={p.anneeNotes} section={p.section}
+          enseignantDe={(classe) => ({ nomEns: p.nomEns, titulaire: p.edtClasses.some((c) => c.classe === classe) })} ownerId={utilisateur.uid || ""} />
       )}
 
       {p.tab === "messages" && (

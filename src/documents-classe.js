@@ -1,7 +1,8 @@
 // ══════════════════════════════════════════════════════════════
-//  Documents administratifs de la classe (portail enseignant)
+//  Documents administratifs de la classe
 // ══════════════════════════════════════════════════════════════
-// Calculs des trois documents que l'enseignant tient pour sa classe : liste
+// Calculs des trois documents que l'enseignant et le bureau du chef de section
+// impriment pour une classe : liste
 // nominative, tableau des âges, service de balayage. Fonctions pures ; la mise
 // en page est dans reports/documents-classe.js, l'écran dans
 // components/portail-enseignant/DocumentsTab.jsx.
@@ -145,44 +146,23 @@ export function serviceBalayage({ eleves = [], jours = [], semaines = 1, affecta
   };
 }
 
-// ── Service gardé sur l'appareil ──────────────────────────────
-// Par enseignant, année et classe. Seulement les identifiants des élèves,
-// jamais leurs noms.
-
-const cleService = ({ ownerId, annee, classe }) => `lc-balayage:${ownerId || "?"}|${annee || ""}|${classe || ""}`;
-
-const stockageLocal = () => {
-  try { return typeof window !== "undefined" ? window.localStorage : null; } catch { return null; }
-};
-
-// Service enregistré, ou celui par défaut. Des jours de classe ou un nombre de
-// semaines différents = d'autres équipes : seules les dispenses sont reprises.
-export function lireService(contexte, jours = [], stockage = stockageLocal()) {
-  const vide = { semaines: 1, affectations: {} };
-  try {
-    const garde = JSON.parse(stockage?.getItem(cleService(contexte)) || "null");
-    if (!garde || typeof garde.affectations !== "object" || !garde.affectations) return vide;
-    const semaines = Number.isInteger(garde.semaines) && garde.semaines >= 1 && garde.semaines <= SEMAINES_MAX ? garde.semaines : 1;
-    const memesJours = Array.isArray(garde.jours) && garde.jours.join("|") === jours.join("|");
-    return { semaines, affectations: memesJours ? garde.affectations : dispensesSeules(garde.affectations) };
-  } catch {
-    return vide;
-  }
-}
-
 // Autre nombre de semaines : équipes refaites, et toutes gardées, pour qu'un
 // nouvel inscrit s'y ajoute ensuite sans déplacer personne.
 export function changerSemaines(service, semaines, eleves = [], jours = []) {
   return { semaines, affectations: repartirBalayage(eleves, jours.length * semaines, dispensesSeules(service.affectations)) };
 }
 
-// Renvoie false si l'appareil refuse (stockage plein ou bloqué).
-export function garderService(contexte, jours, { semaines, affectations }, stockage = stockageLocal()) {
-  try {
-    if (!stockage) return false;
-    stockage.setItem(cleService(contexte), JSON.stringify({ jours, semaines, affectations }));
-    return true;
-  } catch {
-    return false;
-  }
+// Service enregistré (appareil ou base), ou celui par défaut. Des jours de
+// classe différents = d'autres équipes : seules les dispenses sont reprises.
+export function serviceEnregistre(garde, jours = []) {
+  if (!garde || typeof garde.affectations !== "object" || !garde.affectations) return { semaines: 1, affectations: {} };
+  const semaines = Number.isInteger(garde.semaines) && garde.semaines >= 1 && garde.semaines <= SEMAINES_MAX ? garde.semaines : 1;
+  const memesJours = Array.isArray(garde.jours) && garde.jours.join("|") === jours.join("|");
+  return { semaines, affectations: memesJours ? garde.affectations : dispensesSeules(garde.affectations) };
 }
+
+export const memeService = (a, b) => {
+  const cles = Object.keys(a.affectations);
+  return a.semaines === b.semaines && cles.length === Object.keys(b.affectations).length
+    && cles.every((cle) => a.affectations[cle] === b.affectations[cle]);
+};

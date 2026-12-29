@@ -1,11 +1,11 @@
-// Documents de la classe (portail enseignant) : liste nominative, tableau des
+// Documents de la classe (bureau du chef de section, portail du maître) : liste nominative, tableau des
 // âges, service de balayage. Noms inventés.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  DISPENSE, anneeDeRentree, anneeNaissance, changerSemaines, compterSexes, garderService, lireService, melangerBalayage,
-  repartirBalayage, serviceBalayage, tableauAges,
+  DISPENSE, anneeDeRentree, anneeNaissance, changerSemaines, compterSexes, melangerBalayage, repartirBalayage,
+  serviceBalayage, tableauAges,
 } from "../src/documents-classe.js";
 import { listeNominativeHTML, serviceBalayageHTML, tableauAgesHTML } from "../src/reports/documents-classe.js";
 
@@ -16,10 +16,6 @@ const classeDe = (garcons, filles) => [
 ];
 const tailles = (placement, nb) => Array.from({ length: nb }, (_, n) => Object.values(placement).filter((v) => v === n).length);
 const ecart = (valeurs) => Math.max(...valeurs) - Math.min(...valeurs);
-const memoire = () => {
-  const m = new Map();
-  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m };
-};
 
 test("effectif : une fiche sans sexe reste dans le total", () => {
   assert.deepEqual(compterSexes([{ sexe: "M" }, { sexe: "f" }, { sexe: "" }, {}]), { garcons: 1, filles: 1, sansSexe: 2, total: 4 });
@@ -100,20 +96,6 @@ test("autre nombre de semaines : équipes refaites et toutes gardées, un inscri
   Object.entries(service.affectations).forEach(([id, equipe]) => assert.equal(apres[id], equipe));
 });
 
-test("service gardé sur l'appareil : relu tel quel, refait si les jours de classe changent", () => {
-  const stockage = memoire();
-  const cle = { ownerId: "u1", annee: "2026-2027", classe: "CM2" };
-  assert.deepEqual(lireService(cle, JOURS, stockage), { semaines: 1, affectations: {} });
-  assert.equal(garderService(cle, JOURS, { semaines: 2, affectations: { a: 3, b: DISPENSE } }, stockage), true);
-  assert.deepEqual(lireService(cle, JOURS, stockage), { semaines: 2, affectations: { a: 3, b: DISPENSE } });
-  assert.deepEqual(lireService(cle, [...JOURS, "Samedi"], stockage), { semaines: 2, affectations: { b: DISPENSE } });
-  assert.deepEqual(lireService({ ...cle, classe: "CM1" }, JOURS, stockage).affectations, {});
-  assert.deepEqual(lireService({ ...cle, ownerId: "u2" }, JOURS, stockage).affectations, {});
-  stockage.m.set([...stockage.m.keys()][0], "{abîmé");
-  assert.deepEqual(lireService(cle, JOURS, stockage), { semaines: 1, affectations: {} });
-  assert.equal(garderService(cle, JOURS, { semaines: 1, affectations: {} }, { setItem() { throw new Error("plein"); } }), false);
-});
-
 const CONTEXTE = { classe: "CM2", annee: "2026-2027", section: "primaire", nomEns: "Prénom NOM", titulaire: true, schoolInfo: { nom: "École Essai" } };
 const ELEVES = [
   { _id: "a", nom: "ALPHA", prenom: "<b>Un", sexe: "M", matricule: "EDU001", dateNaissance: "01/02/2015", contactTuteur: "600000001", tuteur: "Tuteur A" },
@@ -138,4 +120,10 @@ test("tableau des âges et balayage imprimés : dispensé absent de la feuille",
   const service = serviceBalayage({ eleves: ELEVES, jours: JOURS, affectations: { b: DISPENSE } });
   const feuille = serviceBalayageHTML({ eleves: ELEVES, service, ...CONTEXTE });
   assert.ok(feuille.includes("ALPHA") && !feuille.includes("BRAVO"));
+});
+
+test("signataire : titre accordé à la civilité du titulaire, neutre sinon", () => {
+  const feuille = (suite) => listeNominativeHTML({ eleves: ELEVES, ...CONTEXTE, ...suite });
+  assert.notEqual(feuille({ civilite: "Mme" }), feuille({ civilite: "M" }));
+  assert.equal(feuille({ civilite: "" }), feuille({}));
 });

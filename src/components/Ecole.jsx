@@ -49,6 +49,7 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     section, actif: suitDeclarations, ouvert: e.tab === "enseignements", enseignements: e.enseignements, emplois: e.emplois,
   });
   const aVerifier = declarees.aVerifier.length;
+  const imprimeDocuments = userRole === "direction" || !readOnly;
   const peutSignaler = avecEns && e.canCreate && ongletEcoleOuvert(schoolInfo, "ens");
 
   const tabItems = [
@@ -74,6 +75,9 @@ function Ecole({ titre, couleur, cleClasses, cleEns, cleNotes, cleEleves, sectio
     { id: "discipline", label: t("school.tabs.discipline") },
     // Les élèves les plus absents, à lire au mât et à afficher en classe.
     { id: "tableauAbsences", label: t("school.tabs.absenceBoard") },
+    // Feuilles administratives de la classe, le plus souvent imprimées au bureau
+    // du chef de section : par qui imprime aussi les registres d'appel.
+    ...(imprimeDocuments ? [{ id: "documentsClasse", label: `🗂️ ${t("teacher.tabs.classDocs")}` }] : []),
     { id: "bulletins", label: t("school.tabs.bulletins") },
     // Pas de classement, donc pas de tableau d'honneur, dans une maternelle
     // notée par appréciations.
