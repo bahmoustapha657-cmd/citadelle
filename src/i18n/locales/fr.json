@@ -4253,7 +4253,12 @@
       "printSubtitle": "À recopier sur la plateforme DGECS — {{periode}}",
       "printYear": "Année scolaire {{annee}}",
       "printMissingLegend": "Case rouge vide : note manquante, à saisir avant la clôture.",
-      "printIncompleteLegend": "* moyenne incomplète (une période manque)."
+      "printIncompleteLegend": "* moyenne incomplète (une période manque).",
+      "excel": "📥 Exporter Excel",
+      "excelHint": "La même fiche en fichier Excel, avec la moyenne générale et la liste de ce qui reste à vérifier.",
+      "excelDone": "Fichier Excel complet : toutes les notes et tous les matricules y sont.",
+      "excelToCheck": "Fichier Excel créé. Points à vérifier : {{count}} (voir la feuille « À vérifier »).",
+      "excelEmpty": "Aucune note à exporter pour cette période : choisissez une période déjà notée."
     },
     "stats": {
       "title": "Statistiques de rentrée",
