@@ -4253,7 +4253,12 @@
       "printSubtitle": "To copy onto the DGECS platform — {{periode}}",
       "printYear": "School year {{annee}}",
       "printMissingLegend": "Empty red box: missing mark, to enter before closing.",
-      "printIncompleteLegend": "* incomplete average (a period is missing)."
+      "printIncompleteLegend": "* incomplete average (a period is missing).",
+      "excel": "📥 Export Excel",
+      "excelHint": "The same sheet as an Excel file, with the overall average and the list of what still needs checking.",
+      "excelDone": "Excel file complete: every grade and every student number is there.",
+      "excelToCheck": "Excel file created. Items to check: {{count}} (see the “À vérifier” sheet).",
+      "excelEmpty": "No grade to export for this period: choose a period that already has grades."
     },
     "stats": {
       "title": "Start-of-year statistics",

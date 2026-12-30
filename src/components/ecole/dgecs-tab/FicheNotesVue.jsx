@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Btn, Vide } from "../../ui";
 import { PERIODE_ANNEE, ficheNotesDgecs, normaliserMatricule } from "../../../dgecs";
 import { imprimerFicheNotesDgecs } from "../../../reports/dgecs-print";
+import { exporterFicheNotesDgecs } from "../../../reports/dgecs-excel";
 
 const champ = { border: "1px solid var(--lc-border)", borderRadius: 7, padding: "6px 10px", fontSize: 12, background: "var(--lc-input-bg)", color: "var(--lc-text)" };
 const cellule = { padding: "7px 9px", borderBottom: "1px solid var(--lc-border-soft)", fontSize: 12.5, verticalAlign: "middle" };
@@ -59,6 +60,18 @@ export function FicheNotesVue({
   );
   const periodeLibelle = periode === PERIODE_ANNEE ? t("dgecs.wholeYear") : periode;
   const peutSaisir = canEdit && !!modChampE;
+  // Même fiche en fichier Excel, avec la moyenne générale. Le fichier laisse
+  // vide ce qui manque : l'écran dit combien de points restent à vérifier.
+  const exporter = async () => {
+    try {
+      const { vide, aVerifier } = await exporterFicheNotesDgecs(fiche, { eleves, notes, matieres, periodes, schoolInfo, annee, maxNote });
+      if (vide) toast?.(t("dgecs.notes.excelEmpty"), "warning");
+      else if (aVerifier) toast?.(t("dgecs.notes.excelToCheck", { count: aVerifier }), "warning");
+      else toast?.(t("dgecs.notes.excelDone"), "success");
+    } catch (e) {
+      toast?.(`${t("reports.excel.errorGenerate")} ${e?.message || e}`, "error");
+    }
+  };
 
   if (!classesUniq.length) return <Vide icone="🏫" msg={t("dgecs.noClass")} />;
   return (
@@ -76,6 +89,8 @@ export function FicheNotesVue({
           </select>
         </label>
         <span style={{ flex: 1 }} />
+        <Btn sm v="ghost" title={t("dgecs.notes.excelHint")} disabled={!fiche.lignes.length || !matieres.length}
+          onClick={exporter}>{t("dgecs.notes.excel")}</Btn>
         <Btn sm v="ghost" disabled={!fiche.lignes.length || !matieres.length}
           onClick={() => imprimerFicheNotesDgecs(fiche, { schoolInfo, annee, periodeLibelle, maxNote })}>{t("dgecs.print")}</Btn>
       </div>
