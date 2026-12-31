@@ -3,6 +3,7 @@
 import test, { after, before, beforeEach, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { creerTicket, DUREE_TICKET_S, enTeteDeLEcole, refusTicket, rolePedagogue } from "../supabase/functions/pedagogue-ticket/ticket.ts";
+import { calendrierDuCompte } from "../supabase/functions/pedagogue-ticket/calendrier.ts";
 import { classesDeLEnseignant, sectionDuCompte } from "../supabase/functions/pedagogue-ticket/perimetre.ts";
 
 const SECRET = "secret-commun-de-test";
@@ -14,6 +15,13 @@ const IAT = 1_800_000_000;
 const EXEMPLE_COMMUN =
   "eyJ2IjoxLCJpc3MiOiJlZHVnZXN0IiwiYXVkIjoicGVkYWdvZ3VlIiwic3ViIjoiN2YzYzFhNTItNGIxZS00YzhhLTlkMjEtM2U2ZjBhOWIxYzQ0Iiwibm9tIjoiTWFtYWRvdSBEaWFsbG8gQmFoIiwianRpIjoiMGM5ZTZiMWEtNTJkNC00ZjdlLThhMzEtYjdkMmM0ZTVmNjAxIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAxMjB9.UBI4VtOBjWWeB5gKgKDnYbkMJpi6wjpAfY5xoxpmLRY";
 
+const CALENDRIER_COMMUN = [
+  { type: "rentree", titre: "Rentrée des classes", debut: "2026-10-05", annonce: 15 },
+  { type: "exam", titre: "Composition semestrielle", debut: "2027-01-18", fin: "2027-01-30", sections: ["college", "lycee"], annonce: 15, consigne: "À 7 h 30" },
+];
+const EXEMPLE_CALENDRIER =
+  "eyJ2IjoxLCJpc3MiOiJlZHVnZXN0IiwiYXVkIjoicGVkYWdvZ3VlIiwic3ViIjoiN2YzYzFhNTItNGIxZS00YzhhLTlkMjEtM2U2ZjBhOWIxYzQ0Iiwibm9tIjoiTWFtYWRvdSBEaWFsbG8gQmFoIiwianRpIjoiMGM5ZTZiMWEtNTJkNC00ZjdlLThhMzEtYjdkMmM0ZTVmNjAxIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAxMjAsImFubmVlIjoiMjAyNi0yMDI3IiwiY2FsZW5kcmllciI6W3sidHlwZSI6InJlbnRyZWUiLCJ0aXRyZSI6IlJlbnRyw6llIGRlcyBjbGFzc2VzIiwiZGVidXQiOiIyMDI2LTEwLTA1IiwiYW5ub25jZSI6MTV9LHsidHlwZSI6ImV4YW0iLCJ0aXRyZSI6IkNvbXBvc2l0aW9uIHNlbWVzdHJpZWxsZSIsImRlYnV0IjoiMjAyNy0wMS0xOCIsImZpbiI6IjIwMjctMDEtMzAiLCJzZWN0aW9ucyI6WyJjb2xsZWdlIiwibHljZWUiXSwiYW5ub25jZSI6MTUsImNvbnNpZ25lIjoiw4AgNyBoIDMwIn1dfQ.9TrPFL0t-HPSJjttllH-4tiv1fio28CN7Rdld7Cbu_I";
+
 const compte = (extra = {}) => ({ id: COMPTE, role: "enseignant", statut: "Actif", nom: "A. Camara", extra: null, ...extra });
 const ecole = { actif: true, supprime: false };
 const lireDonnees = (ticket) => JSON.parse(Buffer.from(ticket.split(".")[0], "base64url").toString("utf8"));
@@ -21,6 +29,11 @@ const lireDonnees = (ticket) => JSON.parse(Buffer.from(ticket.split(".")[0], "ba
 test("ticket : identique à l'exemple que Pédagogue sait lire", async () => {
   const ticket = await creerTicket({ compteId: COMPTE, nom: "Mamadou Diallo Bah", jti: JTI, iat: IAT }, SECRET);
   assert.equal(ticket, EXEMPLE_COMMUN);
+});
+
+test("ticket : le calendrier, identique à l'exemple que Pédagogue sait lire", async () => {
+  const ticket = await creerTicket({ compteId: COMPTE, nom: "Mamadou Diallo Bah", jti: JTI, iat: IAT, annee: "2026-2027", calendrier: CALENDRIER_COMMUN }, SECRET);
+  assert.equal(ticket, EXEMPLE_CALENDRIER);
 });
 
 test("ticket : valable 2 minutes, identité = compte, jamais d'e-mail", async () => {
@@ -94,6 +107,64 @@ test("ticket : trop de classes pour l'adresse → connexion quand même, sans le
   const donnees = lireDonnees(ticket);
   assert.equal(donnees.classes, undefined);
   assert.equal(donnees.role, "enseignant");
+});
+
+test("ticket trop long : les classes passent avant le calendrier, et le calendrier avant rien", async () => {
+  const evenement = { type: "conge", titre: "x".repeat(150), debut: "2027-01-01" };
+  const calendrier = Array.from({ length: 60 }, () => evenement);
+  const classes = (n) => Array.from({ length: n }, (_, i) => ({ nom: `Classe ${i}`, section: "college", matieres: ["y".repeat(100)], creneaux: [] }));
+  const lire = async (contexte) => lireDonnees(await creerTicket({ compteId: COMPTE, nom: "A. Camara", jti: JTI, iat: IAT, ...contexte }, SECRET));
+  const serre = await lire({ calendrier, classes: classes(100) });
+  assert.equal(serre.classes.length, 100);
+  assert.equal(serre.calendrier, undefined);
+  const enorme = await lire({ calendrier, classes: classes(400) });
+  assert.equal(enorme.classes, undefined);
+  assert.equal(enorme.calendrier.length, 60);
+});
+
+const evenement = (extra) => ({ extra: { titre: "Congés", type: "conge", niveau: "Tous", date: "2026-12-25", dateFin: "2027-01-02", destinataires: ["personnel", "enseignants", "parents"], joursAvant: 15, ...extra } });
+const calendrier = (evenements, partiel = {}) => calendrierDuCompte({ compte: { role: "enseignant", section: "college" }, evenements, annee: "2026-2027", jour: "2026-12-31", ...partiel });
+
+test("calendrier : les dates de sa section et de son année, sans rien d'autre", () => {
+  assert.deepEqual(calendrier([
+    evenement({ titre: "Composition", type: "exam", niveau: "Collège", date: "2027-01-18", dateFin: "2027-01-30", description: " À 7 h 30 ", auteur: "M. Bah" }),
+    evenement({}),
+    evenement({ titre: "Composition du primaire", type: "exam", niveau: "Primaire" }),
+    evenement({ titre: "L'an dernier", date: "2025-12-25", dateFin: "" }),
+    evenement({ titre: "Sans date", date: "" }),
+    { extra: null },
+  ]), [
+    { type: "conge", titre: "Congés", debut: "2026-12-25", fin: "2027-01-02", annonce: 15 },
+    { type: "exam", titre: "Composition", debut: "2027-01-18", fin: "2027-01-30", sections: ["college"], annonce: 15, consigne: "À 7 h 30" },
+  ]);
+});
+
+test("calendrier : un congé part toujours, une réunion seulement si elle s'adresse à lui et n'est pas passée", () => {
+  const pour = (destinataires, extra = {}) => evenement({ destinataires, description: "Consigne", ...extra });
+  assert.deepEqual(calendrier([
+    pour(["parents"], { titre: "Congé des parents seulement" }),
+    pour(["parents"], { titre: "Réunion de parents", type: "reunion", date: "2027-02-01", dateFin: "" }),
+    pour(["enseignants"], { titre: "Conseil", type: "reunion", date: "2027-02-01", dateFin: "" }),
+    pour(["enseignants"], { titre: "Conseil passé", type: "reunion", date: "2026-11-01", dateFin: "" }),
+    // Avant les destinataires : réservé à ceux qui lisent le Calendrier.
+    pour(undefined, { titre: "Ancien", type: "evenement", date: "2027-02-01", dateFin: "" }),
+  ]), [
+    { type: "conge", titre: "Congé des parents seulement", debut: "2026-12-25", fin: "2027-01-02" },
+    { type: "reunion", titre: "Conseil", debut: "2027-02-01", annonce: 15, consigne: "Consigne" },
+  ]);
+});
+
+test("calendrier : l'encadrement reçoit ce qui s'adresse au personnel, un chef de section ses deux sections", () => {
+  const evenements = ["Préscolaire", "Primaire", "Collège", "Lycée"].map((niveau) => evenement({ niveau, titre: "Composition", type: "exam" }));
+  const sections = (compte) => calendrier(evenements, { compte }).map((e) => e.sections);
+  assert.deepEqual(sections({ role: "primaire" }), [["prescolaire", "primaire"]]);
+  assert.deepEqual(sections({ role: "college" }), [["college", "lycee"]]);
+  assert.deepEqual(sections({ role: "admin" }), [["prescolaire", "primaire", "college", "lycee"]]);
+  assert.deepEqual(sections({ role: "enseignant", sections: ["lycee"] }), [["lycee"]]);
+  // Aucune section attribuée : toutes, comme le bandeau d'EduGest.
+  assert.deepEqual(sections({ role: "enseignant" }), [["prescolaire", "primaire", "college", "lycee"]]);
+  const parents = evenement({ destinataires: ["enseignants"] });
+  assert.equal(calendrier([parents], { compte: { role: "admin" } })[0].annonce, undefined);
 });
 
 test("refus : enseignant ou encadrement en poste seulement", () => {

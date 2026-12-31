@@ -822,7 +822,21 @@ Vue calendrier des événements scolaires :
 - **Conseils de classe**
 - **Événements** : rentrée, kermesse, sortie, réunion parents
 - **Multi-vues** : mois, semaine, jour, agenda
-- **Ajouter** : titre, date(s), couleur, description, public visible (parents oui/non)
+- **Ajouter** : titre, date(s), type, niveau, à qui l'annoncer, et combien de jours avant
+
+### 9.1 Saisir le calendrier de l'année (une fois par an)
+
+Réservé à la direction et aux comptes qui peuvent modifier le calendrier.
+
+1. Ouvrir **Calendrier**, puis toucher **📅 Saisir le calendrier de l'année**.
+2. Le calendrier officiel 2026-2027 est déjà rempli : rentrée, congés et jours fériés, compositions, examens, fin des cours. Corriger les dates de l'école, ajouter une ligne ou retirer celles qui ne la concernent pas (**✕**). **Pour** choisit les niveaux concernés.
+3. Toucher **Enregistrer les … dates** : tout part d'un coup. Il faut une rentrée et une fin des cours pour chaque niveau.
+
+Ensuite, **Modifier le calendrier de l'année** rouvre le même écran. Une année dont le calendrier officiel n'est pas encore connu s'ouvre avec les mêmes lignes, sans date : les lignes laissées sans date ne sont pas enregistrées.
+
+**Annonce défilante.** Chaque date s'annonce en haut de l'écran du personnel, des enseignants et des parents, 15 jours avant. Le délai et les personnes prévenues se changent date par date avec le crayon **✏️**.
+
+**Guinée Éducation.** Les enseignants n'ont rien à recopier : ces dates les suivent quand ils ouvrent Guinée Éducation depuis EduGest. Leurs leçons et leur plan de progression suivent la rentrée, les congés, les compositions et la fin des cours de l'école, et l'annonce défile aussi en haut de leur écran, même sans réseau.
 
 ---
 

@@ -1,0 +1,22 @@
+{
+  "2026-2027": [
+    { "type": "rentree", "titre": "Rentrée des classes", "date": "2026-10-05" },
+    { "type": "fin", "titre": "Fin des cours", "date": "2027-05-31", "sections": ["prescolaire"] },
+    { "type": "fin", "titre": "Fin des cours", "date": "2027-06-30", "sections": ["primaire", "college", "lycee"] },
+    { "type": "conge", "titre": "Congés de fin du premier trimestre", "date": "2026-12-25", "dateFin": "2027-01-02" },
+    { "type": "conge", "titre": "Laylat al-Qadr", "date": "2027-03-06" },
+    { "type": "conge", "titre": "Aïd al-Fitr", "date": "2027-03-10" },
+    { "type": "conge", "titre": "Congés de fin du deuxième trimestre", "date": "2027-03-29", "dateFin": "2027-04-03" },
+    { "type": "conge", "titre": "Fête du Travail", "date": "2027-05-01" },
+    { "type": "conge", "titre": "Tabaski", "date": "2027-05-17" },
+    { "type": "conge", "titre": "Aïd el-Adha", "date": "2027-05-18" },
+    { "type": "conge", "titre": "Fête de l'Union africaine", "date": "2027-05-25" },
+    { "type": "exam", "titre": "Composition du 1er trimestre", "date": "2026-12-21", "dateFin": "2026-12-24", "sections": ["primaire"] },
+    { "type": "exam", "titre": "Composition semestrielle", "date": "2027-01-18", "dateFin": "2027-01-30", "sections": ["college", "lycee"] },
+    { "type": "exam", "titre": "Composition du 2e trimestre", "date": "2027-03-22", "dateFin": "2027-03-27", "sections": ["primaire"] },
+    { "type": "exam", "titre": "Activités culturelles", "date": "2027-05-19", "dateFin": "2027-05-31", "sections": ["prescolaire"] },
+    { "type": "exam", "titre": "Composition de fin d'année / Examens blancs", "date": "2027-05-19", "dateFin": "2027-05-31", "sections": ["college", "lycee"] },
+    { "type": "exam", "titre": "Composition de fin d'année / Examens blancs", "date": "2027-05-24", "dateFin": "2027-05-31", "sections": ["primaire"] },
+    { "type": "exam", "titre": "Examens nationaux", "date": "2027-06-01", "dateFin": "2027-06-30", "sections": ["primaire", "college", "lycee"] }
+  ]
+}

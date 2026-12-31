@@ -34,7 +34,7 @@ export function PageRouter({
           Secondaire = collège + lycée). */}
       {page==="primaire"    && <Primaire userRole={userRole} permissions={permissions} annee={annee} readOnly={readOnly} verrouOuvert={!!verrous.primaire}/>}
       {page==="secondaire"  && <Secondaire userRole={userRole} permissions={permissions} annee={annee} readOnly={readOnly} verrouOuvert={!!verrous.secondaire} collegeLabel={getRoleLabelForSchool("college", schoolInfo)}/>}
-      {page==="calendrier"  && <Calendrier annee={annee}/>}
+      {page==="calendrier"  && <Calendrier annee={annee} readOnly={readOnly}/>}
       {page==="examens"     && <GestionExamens/>}
       {page==="messages"    && <MessagesParents readOnly={readOnly}/>}
       {/* Messagerie interne : occupe toute la hauteur de la zone de contenu. */}

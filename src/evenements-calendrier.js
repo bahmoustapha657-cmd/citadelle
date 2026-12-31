@@ -56,13 +56,26 @@ export function periodeBandeau(ev) {
   return { du: decaler(debut, -joursAvant), au: fin, desMaintenant: joursAvant >= DES_MAINTENANT };
 }
 
+// Une composition du collège et du lycée est enregistrée deux fois, une par
+// niveau : à l'écran, un seul événement, dont `niveau` devient une liste.
+export function regrouperNiveaux(evenements = []) {
+  const groupes = new Map();
+  for (const ev of evenements) {
+    const { debut, fin } = periodeEvenement(ev);
+    const cle = JSON.stringify([ev?.titre, ev?.type, debut, fin, ev?.description || ""]);
+    const deja = groupes.get(cle);
+    groupes.set(cle, deja ? { ...deja, niveau: [...new Set([deja.niveau, ev.niveau].flat())] } : ev);
+  }
+  return [...groupes.values()];
+}
+
 // Ceux que le bandeau montre ce jour-là, le plus proche d'abord.
 export const evenementsDuBandeau = (evenements = [], jour = jourIso()) =>
-  evenements
+  regrouperNiveaux(evenements
     .filter((ev) => {
       const periode = ev?.titre && periodeBandeau(ev);
       return periode && periode.du <= jour && jour <= periode.au;
-    })
+    }))
     .sort((a, b) => periodeEvenement(a).debut.localeCompare(periodeEvenement(b).debut));
 
 // Où en est l'événement : { cle, count? } → calendar.when.<cle>.

@@ -4948,7 +4948,9 @@
       "conge": "Congé / Vacances",
       "reunion": "Réunion",
       "evenement": "Événement scolaire",
-      "autre": "Autre"
+      "autre": "Autre",
+      "rentree": "Rentrée des classes",
+      "fin": "Fin des cours"
     },
     "when": {
       "passe": "terminé",
@@ -4962,6 +4964,47 @@
       "requis": "Titre et date de début requis",
       "ordre": "La date de fin précède la date de début",
       "enregistrement": "Enregistrement impossible. {{message}}"
+    },
+    "year": {
+      "title": "Calendrier de l'année",
+      "notSaved": "Le calendrier {{annee}} n'est pas encore saisi",
+      "helpOfficial": "Le calendrier officiel est déjà rempli. Vous corrigez, vous enregistrez une fois.",
+      "helpBlank": "Vous donnez les dates une fois, pour toute l'année.",
+      "enter": "Saisir le calendrier de l'année",
+      "edit": "Modifier le calendrier de l'année",
+      "introOfficial": "Voici le calendrier officiel. Corrigez les dates de votre école, retirez ce qui ne vous concerne pas, puis enregistrez.",
+      "introBlank": "Le calendrier officiel {{annee}} n'est pas encore connu ici. Donnez les dates de votre école, puis enregistrez.",
+      "introSaved": "Corrigez, ajoutez ou retirez des dates, puis enregistrez.",
+      "groups": {
+        "annee": "Début et fin de l'année",
+        "conges": "Congés et jours fériés",
+        "evaluations": "Compositions et examens"
+      },
+      "name": "Nom",
+      "namePlaceholder": "Nom de la date",
+      "on": "Le",
+      "from": "Du",
+      "to": "Au (si plusieurs jours)",
+      "for": "Pour",
+      "wholeSchool": "Toute l'école",
+      "nobody": "À choisir",
+      "addLine": "Ajouter une ligne",
+      "removeLine": "Retirer cette ligne",
+      "undated": "Lignes sans date, non enregistrées : {{count}}",
+      "note": "Chaque date défile 15 jours avant, chez le personnel, les enseignants et les parents concernés. Les leçons de Guinée Éducation suivent ces dates : pas de leçon pendant les congés, les compositions et les examens.",
+      "save": "Enregistrer les {{count}} dates",
+      "saving": "Enregistrement…",
+      "saved": "Calendrier de l'année enregistré",
+      "errors": {
+        "sansNom": "Une date n'a pas de nom",
+        "sansDate": "« {{titre}} » : il manque la date",
+        "ordre": "« {{titre}} » : la fin est avant le début",
+        "horsAnnee": "« {{titre}} » : cette date n'est pas dans l'année {{annee}}",
+        "sansNiveau": "« {{titre}} » : choisissez pour qui",
+        "rentree": "Il manque la rentrée des classes : {{sections}}",
+        "fin": "Il manque la fin des cours : {{sections}}",
+        "finAvantRentree": "La fin des cours est avant la rentrée : {{sections}}"
+      }
     }
   },
   "etat": {
