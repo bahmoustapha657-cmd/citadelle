@@ -8,7 +8,8 @@ import { TerritoiresEtat } from "./TerritoiresEtat";
 
 const VUES = ["ecoles", "agents", "territoires"];
 // Refus de la base → phrase ; les autres messages s'affichent tels quels.
-const REFUS = { refus: "etat.admin.refus", 23503: "etat.admin.contient", 23505: "etat.admin.existe" };
+// 23503 et 23001 : même refus, selon la version de Postgres (GestionEtat.jsx).
+const REFUS = { refus: "etat.admin.refus", 23503: "etat.admin.contient", 23001: "etat.admin.contient", 23505: "etat.admin.existe" };
 
 // Onglet « État » du panel super-admin : écoles partagées avec l'État, comptes
 // des agents (ministère, IRE, DPE, DCE, DSEE) et découpage du pays.

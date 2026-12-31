@@ -103,6 +103,16 @@ test("la DPE ajoute sa DSEE puis crée le compte de son délégué", async ({ pa
   expect(delegue.cree_par).toBe(ids.dpe);
   const { data: dsee } = await admin.from("etat_territoires").select("parent_id, type").eq("id", ids.dsee).single();
   expect(dsee).toEqual({ parent_id: ids.prefecture, type: "secteur" });
+
+  // Occupée par son délégué, elle ne se retire pas, et l'écran dit pourquoi ;
+  // un nom déjà pris est refusé avec une phrase claire aussi.
+  await tableau.getByRole("button", { name: "Mes DSEE", exact: true }).click();
+  await tableau.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(tableau.getByRole("alert")).toContainText("a encore des écoles ou un agent", { timeout: 30_000 });
+  await tableau.getByLabel("Nom de la DSEE").fill(DSEE);
+  await tableau.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(tableau.getByRole("alert")).toContainText("Ce nom existe déjà", { timeout: 30_000 });
+  await expect(tableau.getByText(DSEE, { exact: true })).toBeVisible();
 });
 
 test("aucun agent ne crée ni ne touche un compte hors de son niveau ou de son territoire", async () => {
