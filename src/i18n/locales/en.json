@@ -5106,6 +5106,7 @@
       "contient": "This area still contains schools, officials or other areas.",
       "existe": "This name already exists here.",
       "ecoles": {
+        "inscritePar": "Registered by {{nom}}",
         "accordDe": "Agreed by {{nom}} on {{date}}",
         "sansAccord": "Opened by EduGest, without the school's written agreement",
         "rechercher": "Search for a school",
@@ -5191,7 +5192,38 @@
       "titre": "My officers · {{territoire}}",
       "intro": "Create here the accounts of the level just below yours, in your territory. Each officer only sees the shared schools of their own territory. Hand them their access in person: the temporary password is shown only once.",
       "sansSecteur": "No DSEE in your territory: add it first in “My DSEEs”.",
+      "ecoles": {
+        "titre": "Register a school · {{territoire}}",
+        "intro": "Register a school of your sector here and hand its access to the head teacher. You will only see its figures if they agree, from their own account.",
+        "nouvelle": "New school",
+        "nom": "School name",
+        "ville": "Town or village",
+        "statut": "Status",
+        "responsable": "Head teacher's name",
+        "telephone": "Head teacher's phone",
+        "aide": "Write the school's full name: it is used to build its login code.",
+        "inscrire": "Register the school",
+        "accesAide": "Write it down now: it will not be shown again. Hand it to the head teacher in person. They will choose their password at first login, then agree or not in Settings → State monitoring.",
+        "doublon": {
+          "secteur": "A school named “{{nom}}” already exists in your sector. Is this really ANOTHER school?",
+          "ailleurs": "A school named “{{nom}}” already exists elsewhere in EduGest. Is this really ANOTHER school?"
+        },
+        "colonnes": {
+          "ecole": "School",
+          "code": "School code",
+          "etat": "Progress"
+        },
+        "etats": {
+          "jamais": "The head teacher has not logged in yet",
+          "attente": "Waiting for the school's agreement",
+          "partage": "Figures shared"
+        },
+        "nouvelAcces": "New access",
+        "confirmerAcces": "Create a new password for “{{nom}}”? The old one will stop working.",
+        "aucune": "No school registered yet."
+      },
       "pages": {
+        "ecoles": "Register a school",
         "titre": "Pages",
         "tableau": "Dashboard",
         "agents": "My officers",

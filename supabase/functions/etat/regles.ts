@@ -5,6 +5,8 @@
 // (tests/etat-regles.test.js) le chargent tel quel.
 import { CHAMPS_PAIEMENT, elevePaiementsDepuisLigne } from "../_shared/app/src/ecartes-non-reinscrits.js";
 import { infoEcole } from "../rappel-reinscriptions/cibles.ts";
+import { genSlug, RESERVES, statutEtablissement } from "../inscription/ecole.ts";
+import { codeReserveEnseignant } from "../inscription/enseignant.ts";
 
 // Domaine technique des comptes de l'État : séparé de celui des écoles
 // (login.code@edugest.app) et du superadmin. Repris dans src/backend.js.
@@ -43,6 +45,47 @@ export function validerLogin(valeur: unknown): { error: string } | { login: stri
   }
   return { login };
 }
+
+// ── Une DSEE inscrit une école ──────────────────────────────────────────
+// Seulement un agent de DSEE qui a déjà remplacé son mot de passe temporaire
+// (`actif` est vérifié à la lecture). Son secteur est celui de l'école : il
+// ne se choisit pas.
+export type AgentAppelant = { id: string; niveau: string; territoire_id: string | null; premiere_co: boolean };
+export const peutInscrireEcole = (a: AgentAppelant): a is AgentAppelant & { territoire_id: string } =>
+  a.niveau === "dsee" && !!a.territoire_id && !a.premiere_co;
+
+// Identifiant de la direction d'une école inscrite par une DSEE.
+export const LOGIN_DIRECTION = "direction";
+
+export type FicheEcole = { nom: string; ville: string; statut: "public" | "prive"; responsable: string; telephone: string };
+
+export function validerEcole(corps: Record<string, unknown>): { error: string } | { ecole: FicheEcole } {
+  const nom = texte(corps.nom);
+  const ville = texte(corps.ville);
+  const responsable = texte(corps.responsable);
+  const telephone = String(corps.telephone ?? "").replace(/[^0-9]/g, "");
+  if (nom.length < 2 || nom.length > 120) return { error: "Le nom de l'école est requis." };
+  if (ville.length < 2 || ville.length > 120) return { error: "La ville est requise." };
+  if (responsable.length < 2 || responsable.length > 120) return { error: "Le nom du directeur est requis." };
+  if (telephone.length < 8 || telephone.length > 15) return { error: "Numéro de téléphone invalide." };
+  const code = genSlug(nom);
+  if (code.length < 2 || RESERVES.has(code) || codeReserveEnseignant(code)) {
+    return { error: "Ce nom ne peut pas servir de code à l'école. Écrivez son nom complet." };
+  }
+  return { ecole: { nom, ville, statut: statutEtablissement(corps.statut), responsable, telephone } };
+}
+
+// Codes à essayer, dans l'ordre : le nom, le nom et la ville, puis un rang.
+// Beaucoup d'écoles publiques portent le même nom dans deux villes.
+export function codesPossibles(nom: string, ville: string): string[] {
+  const base = genSlug(nom);
+  const avecVille = genSlug(`${nom} ${ville}`);
+  const rangs = Array.from({ length: 8 }, (_, i) => `${avecVille.slice(0, 37).replace(/-+$/, "")}-${i + 2}`);
+  return [...new Set([base, avecVille, ...rangs])];
+}
+
+// Même nom, aux accents, majuscules et ponctuation près.
+export const memeNomEcole = (a: unknown, b: unknown) => genSlug(String(a ?? "")) === genSlug(String(b ?? ""));
 
 // Mot de passe temporaire, montré UNE fois au superadmin et remplacé à la
 // première connexion. Sans caractères qui se confondent (0/O, 1/l/I) : il est

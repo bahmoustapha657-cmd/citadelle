@@ -13,6 +13,9 @@ export const NIVEAUX_ETAT = Object.keys(TERRITOIRE_DU_NIVEAU);
 export const NIVEAUX_GERES = { ministere: ["ire"], ire: ["dpe", "dce"], dpe: ["dsee"], dce: ["dsee"], dsee: [] };
 // Une DPE ou une DCE ajoute elle-même les DSEE de son territoire.
 export const GERE_SES_SECTEURS = new Set(["dpe", "dce"]);
+// Une DSEE inscrit les écoles de son secteur (règle : peutInscrireEcole,
+// supabase/functions/etat/regles.ts).
+export const INSCRIT_ECOLES = new Set(["dsee"]);
 
 export const estAgentEtat = (utilisateur) => utilisateur?.role === ROLE_ETAT;
 
