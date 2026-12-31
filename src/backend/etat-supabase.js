@@ -39,8 +39,9 @@ export async function lireTableauEtat(annee = null) {
   return data;
 }
 
-// Appel d'une fonction SQL. Erreur : son code Postgres (23001 territoire
-// encore occupé, 23505 nom déjà pris, 23514 nom trop court) reste attaché.
+// Appel d'une fonction SQL. Erreur : son code Postgres (23503 ou 23001
+// territoire encore occupé, 23505 nom déjà pris, 23514 nom trop court) reste
+// attaché.
 async function rpc(nom, params) {
   const { data, error } = await getSupabase().rpc(nom, params);
   if (error) throw Object.assign(new Error(error.message), { code: error.code });

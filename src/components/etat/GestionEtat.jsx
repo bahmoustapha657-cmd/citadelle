@@ -7,7 +7,9 @@ import { S_STYLES } from "../superadmin/constants";
 import { AgentsEtat } from "../superadmin/etat/AgentsEtat";
 
 // Refus de la base ou de la fonction Edge → phrase ; le reste tel quel.
-const REFUS = { 23001: "etat.gestion.secteurs.occupe", 23505: "etat.admin.existe", 23514: "etat.gestion.secteurs.tropCourt" };
+// Territoire encore occupé : 23503 jusqu'à Postgres 17 (la production), 23001
+// à partir de Postgres 18.
+const REFUS = { 23503: "etat.gestion.secteurs.occupe", 23001: "etat.gestion.secteurs.occupe", 23505: "etat.admin.existe", 23514: "etat.gestion.secteurs.tropCourt" };
 
 // Les DSEE (secteurs) de la préfecture ou de la commune de l'agent.
 function SecteursEtat({ S, donnees, executer }) {
