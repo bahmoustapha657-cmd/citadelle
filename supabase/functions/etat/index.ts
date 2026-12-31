@@ -3,10 +3,12 @@
 // ════════════════════════════════════════════════════════════════════════
 // Deux usages :
 //  - les comptes des agents de l'État (ministère, IRE, DPE, DCE, DSEE), créés
-//    et gérés par le superadmin EduGest, et par lui seul ;
+//    et gérés par le superadmin EduGest, ou par l'agent du niveau juste
+//    au-dessus, dans son territoire : la base en décide (etat_droit_sur,
+//    migration echelons_etat) ;
 //  - le calcul des chiffres d'une école (src/etat-chiffres.js, copié dans
-//    _shared/app), demandé par le superadmin ou, chaque nuit, par la base
-//    (pg_cron, migration tableau_bord_etat).
+//    _shared/app), demandé par le superadmin ou par la base (chaque nuit, et
+//    au premier accord de partage d'une école).
 //
 // Un agent n'a pas de ligne dans `comptes` : aucune règle d'accès des écoles
 // ne le laisse entrer. Il lit son tableau par la fonction SQL etat_tableau.
@@ -18,8 +20,8 @@
 //   { action: "reinitialiser_agent", agentId }
 //   { action: "calculer", ecoleId }
 //
-// Auth : jeton de session du superadmin, ou jeton de la base (x-etat-jeton,
-// « calculer » seulement).
+// Auth : jeton de session du superadmin ou d'un agent actif (comptes
+// seulement), ou jeton de la base (x-etat-jeton, « calculer » seulement).
 //
 // Déploiement : supabase functions deploy etat --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -96,14 +98,28 @@ async function jetonValide(admin: Admin, jeton: string): Promise<boolean> {
   return secretValide(jeton, (data as { jeton: string } | null)?.jeton);
 }
 
-async function estSuperadmin(admin: Admin, req: Request): Promise<boolean> {
+// Qui appelle : le superadmin, un agent de l'État actif, ou personne.
+type Appelant = { superadmin: true } | { superadmin: false; agentId: string };
+async function appelant(admin: Admin, req: Request): Promise<Appelant | null> {
   const jwt = (req.headers.get("Authorization") || "").replace("Bearer ", "").trim();
-  if (!jwt) return false;
+  if (!jwt) return null;
   const { data: { user }, error } = await admin.auth.getUser(jwt);
-  if (error || !user) return false;
+  if (error || !user) return null;
   const { data } = await admin.from("comptes").select("role").eq("user_id", user.id).eq("role", "superadmin").limit(1);
-  return !!data?.length;
+  if (data?.length) return { superadmin: true };
+  const { data: agent } = await admin.from("etat_agents").select("id").eq("user_id", user.id).eq("actif", true).maybeSingle();
+  return agent ? { superadmin: false, agentId: (agent as { id: string }).id } : null;
 }
+
+// Le superadmin gère tous les agents ; un agent, ceux du niveau juste en
+// dessous du sien, dans son territoire — la base le dit.
+async function aLeDroit(admin: Admin, qui: Appelant, niveau: unknown, territoireId: unknown): Promise<boolean> {
+  if (qui.superadmin) return true;
+  const { data, error } = await admin.rpc("etat_droit_sur", { p_gestionnaire: qui.agentId, p_niveau: niveau, p_territoire: territoireId ?? null });
+  if (error) throw error;
+  return data === true;
+}
+const HORS_DROIT = "Vous gérez seulement les agents du niveau juste en dessous du vôtre, dans votre territoire.";
 
 // Territoire qui ne convient pas au niveau, identifiant déjà pris : dits
 // clairement ; le reste remonte tel quel.
@@ -118,13 +134,17 @@ Deno.serve(async (req) => {
   try {
     const corps = ((await req.json().catch(() => null)) || {}) as Ligne;
     const jeton = req.headers.get("x-etat-jeton");
+    let qui: Appelant = { superadmin: true };
     if (jeton) {
       if (corps.action !== "calculer" || !(await jetonValide(admin, jeton))) return json({ error: "Non autorisé." }, 401);
-    } else if (!(await estSuperadmin(admin, req))) {
-      return json({ error: "Accès réservé au superadmin EduGest." }, 403);
+    } else {
+      const trouve = await appelant(admin, req);
+      if (!trouve) return json({ error: "Accès réservé à EduGest et aux agents de l'État." }, 403);
+      qui = trouve;
     }
 
     if (corps.action === "calculer") {
+      if (!qui.superadmin) return json({ error: "Accès réservé au superadmin EduGest." }, 403);
       if (!estUuid(corps.ecoleId)) return json({ error: "École introuvable." }, 404);
       return await calculer(admin, corps.ecoleId);
     }
@@ -134,6 +154,7 @@ Deno.serve(async (req) => {
       if ("error" in l) return json(l, 400);
       const f = validerFiche(corps);
       if ("error" in f) return json(f, 400);
+      if (!(await aLeDroit(admin, qui, f.fiche.niveau, f.fiche.territoire_id))) return json({ error: HORS_DROIT }, 403);
       const { data: pris } = await admin.from("etat_agents").select("id").eq("login", l.login).maybeSingle();
       if (pris) return json({ error: "Cet identifiant est déjà utilisé." }, 409);
       const mdp = motDePasseTemporaire();
@@ -141,7 +162,10 @@ Deno.serve(async (req) => {
         email: emailAgent(l.login), password: mdp, email_confirm: true, user_metadata: { login: l.login },
       });
       if (error || !cree?.user) return json({ error: error?.message || "Création du compte impossible." }, 500);
-      const { error: refus } = await admin.from("etat_agents").insert({ user_id: cree.user.id, login: l.login, ...f.fiche } as never);
+      // `cree_par` seulement pour un agent : la création par le superadmin
+      // marche encore avant la migration echelons_etat.
+      const auteur = qui.superadmin ? {} : { cree_par: qui.agentId };
+      const { error: refus } = await admin.from("etat_agents").insert({ user_id: cree.user.id, login: l.login, ...f.fiche, ...auteur } as never);
       if (refus) {
         await admin.auth.admin.deleteUser(cree.user.id);
         return json({ error: messageErreur(refus) }, 400);
@@ -151,15 +175,17 @@ Deno.serve(async (req) => {
 
     // Les actions suivantes visent un agent existant — jamais un autre compte.
     if (!estUuid(corps.agentId)) return json({ error: "Agent introuvable." }, 404);
-    const { data, error: lecture } = await admin.from("etat_agents").select("id, user_id, login").eq("id", corps.agentId).maybeSingle();
+    const { data, error: lecture } = await admin.from("etat_agents").select("id, user_id, login, niveau, territoire_id").eq("id", corps.agentId).maybeSingle();
     if (lecture) throw lecture;
-    const agent = data as { id: string; user_id: string; login: string } | null;
+    const agent = data as { id: string; user_id: string; login: string; niveau: string; territoire_id: string | null } | null;
     if (!agent) return json({ error: "Agent introuvable." }, 404);
+    if (!(await aLeDroit(admin, qui, agent.niveau, agent.territoire_id))) return json({ error: HORS_DROIT }, 403);
     const modifier = (champs: Ligne) => admin.from("etat_agents").update(champs as never).eq("id", agent.id);
 
     if (corps.action === "modifier_agent") {
       const f = validerFiche(corps);
       if ("error" in f) return json(f, 400);
+      if (!(await aLeDroit(admin, qui, f.fiche.niveau, f.fiche.territoire_id))) return json({ error: HORS_DROIT }, 403);
       const { error } = await modifier(f.fiche);
       return error ? json({ error: messageErreur(error) }, 400) : json({ ok: true });
     }

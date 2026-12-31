@@ -7,6 +7,12 @@ export const ROLE_ETAT = "etat";
 // règle que supabase/functions/etat/regles.ts (garde : tests/etat-regles.test.js).
 export const TERRITOIRE_DU_NIVEAU = { ministere: null, ire: "region", dpe: "prefecture", dce: "commune", dsee: "secteur" };
 export const NIVEAUX_ETAT = Object.keys(TERRITOIRE_DU_NIVEAU);
+// Niveaux dont un agent gère les comptes : celui juste en dessous du sien.
+// La base en décide (etat_droit_sur, migration echelons_etat) ; ceci ne sert
+// qu'à l'écran (garde : tests/etat-regles.test.js).
+export const NIVEAUX_GERES = { ministere: ["ire"], ire: ["dpe", "dce"], dpe: ["dsee"], dce: ["dsee"], dsee: [] };
+// Une DPE ou une DCE ajoute elle-même les DSEE de son territoire.
+export const GERE_SES_SECTEURS = new Set(["dpe", "dce"]);
 
 export const estAgentEtat = (utilisateur) => utilisateur?.role === ROLE_ETAT;
 

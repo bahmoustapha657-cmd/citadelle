@@ -1,7 +1,13 @@
 // Barre d'onglets de l'écran Paramètres, groupée par thème (École,
 // Pédagogie, Présentation, Avancé) avec icônes et description de
 // l'onglet actif. L'onglet « Zone dangereuse » est stylé en rouge.
-export function ParametresTabs({ tabItems, tabParam, setTabParam }) {
+// Un onglet porte son libellé (label, desc) ou ses clés de traduction
+// (labelKey, descKey).
+import { useTranslation } from "react-i18next";
+
+export function ParametresTabs({ tabItems: bruts, tabParam, setTabParam }) {
+  const { t: tr } = useTranslation();
+  const tabItems = bruts.map((o) => (o.labelKey ? { ...o, label: tr(o.labelKey), desc: o.descKey ? tr(o.descKey) : o.desc } : o));
   const groupes = [...new Set(tabItems.map((t) => t.groupe))];
   const actif = tabItems.find((t) => t.id === tabParam);
 

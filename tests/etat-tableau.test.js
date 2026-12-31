@@ -1,7 +1,7 @@
 // Regroupements du tableau de bord de l'État (src/etat-tableau.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cheminTerritoire, dernierCalcul, indicateurs, sousTerritoires, territoiresOrdonnes, totaliser, vueTableau } from "../src/etat-tableau.js";
+import { cheminTerritoire, dernierCalcul, etagesDuTerritoire, indicateurs, sousTerritoires, territoireDesEtages, territoiresOrdonnes, totaliser, vueTableau } from "../src/etat-tableau.js";
 
 const territoires = [
   { id: "R1", parent: null, type: "region", nom: "Région Un" }, { id: "R2", parent: null, type: "region", nom: "Région Deux" },
@@ -100,4 +100,20 @@ test("territoires : chemin, descendance, ordre ; un cycle de parents ne boucle p
 test("date du dernier calcul", () => {
   assert.equal(dernierCalcul(ecoles), "2026-12-19T02:00:00+00:00");
   assert.equal(dernierCalcul([vide]), null);
+});
+
+test("liste d'un agent : les territoires sous le sien, sans leur parent, restent rangés", () => {
+  const sousP1 = [{ id: "S2", parent: "P1", type: "secteur", nom: "Zeta" }, { id: "S1", parent: "P1", type: "secteur", nom: "Alpha" }];
+  assert.deepEqual(territoiresOrdonnes(sousP1).map((x) => x.chemin), ["Alpha", "Zeta"]);
+  const sousR1 = territoires.filter((x) => x.parent === "R1" || x.parent === "P1");
+  assert.deepEqual(territoiresOrdonnes(sousR1).map((x) => x.chemin), ["Préfecture A", "Préfecture A › Secteur", "Préfecture B"]);
+});
+
+test("école : le territoire se choisit étage par étage, la préfecture ou la commune exigée", () => {
+  assert.deepEqual(etagesDuTerritoire(territoires, "S1"), { region: "R1", milieu: "P1", secteur: "S1" });
+  assert.deepEqual(etagesDuTerritoire(territoires, "P2"), { region: "R1", milieu: "P2", secteur: "" });
+  assert.deepEqual(etagesDuTerritoire(territoires, undefined), { region: "", milieu: "", secteur: "" });
+  assert.equal(territoireDesEtages({ region: "R1", milieu: "P1", secteur: "S1" }), "S1");
+  assert.equal(territoireDesEtages({ region: "R1", milieu: "P1", secteur: "" }), "P1");
+  assert.equal(territoireDesEtages({ region: "R1", milieu: "", secteur: "" }), "");
 });

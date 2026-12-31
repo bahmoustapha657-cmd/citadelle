@@ -52,9 +52,33 @@ export function territoiresOrdonnes(territoires) {
       descendre(t.id, chemin);
     }
   };
+  // Départ : les régions, ou, pour un agent qui ne reçoit que les territoires
+  // sous le sien, ceux dont le parent n'est pas dans la liste.
+  const ids = new Set(territoires.map((t) => t.id));
+  for (const t of territoires.filter((x) => x.parent && !ids.has(x.parent)).sort(comparer)) {
+    sortie.push({ ...t, chemin: t.nom });
+    descendre(t.id, t.nom);
+  }
   descendre(null, "");
   return sortie;
 }
+
+// Choix du territoire d'une école, étage par étage : la région, la
+// préfecture ou la commune, puis la DSEE (facultative).
+export function etagesDuTerritoire(territoires, id) {
+  const etages = { region: "", milieu: "", secteur: "" };
+  for (const t of cheminTerritoire(territoires, id)) {
+    if (t.type === "region") etages.region = t.id;
+    else if (t.type === "secteur") etages.secteur = t.id;
+    else etages.milieu = t.id;
+  }
+  return etages;
+}
+
+// Le territoire retenu : le plus précis des étages choisis. La préfecture ou
+// la commune est exigée — une région seule ne dirait à aucune DPE que l'école
+// est chez elle.
+export const territoireDesEtages = ({ milieu, secteur }) => (milieu ? secteur || milieu : "");
 
 // ── Totaux ─────────────────────────────────────────────────────
 function rangNiveau(section, niveau) {

@@ -5106,6 +5106,8 @@
       "contient": "Ce territoire contient encore des écoles, des agents ou d'autres territoires.",
       "existe": "Ce nom existe déjà à cet endroit.",
       "ecoles": {
+        "accordDe": "Accord de {{nom}}, le {{date}}",
+        "sansAccord": "Ouvert par EduGest, sans accord écrit de l'école",
         "rechercher": "Rechercher une école",
         "choisir": "Choisir…",
         "territoireDe": "Territoire de {{ecole}}",
@@ -5126,6 +5128,7 @@
         }
       },
       "agents": {
+        "creePar": "Créé par {{nom}}",
         "nouveau": "Nouvel agent",
         "modifier": "Modifier l'agent",
         "nom": "Nom et prénom",
@@ -5183,6 +5186,58 @@
         "renommer": "Renommer",
         "supprimer": "Supprimer"
       }
+    },
+    "gestion": {
+      "titre": "Mes agents · {{territoire}}",
+      "intro": "Créez ici les comptes du niveau juste en dessous du vôtre, dans votre territoire. Chaque agent ne voit que les écoles partagées de son propre territoire. Remettez-lui son accès en main propre : le mot de passe temporaire ne s'affiche qu'une fois.",
+      "sansSecteur": "Aucune DSEE dans votre territoire : ajoutez-la d'abord dans « Mes DSEE ».",
+      "pages": {
+        "titre": "Pages",
+        "tableau": "Tableau de bord",
+        "agents": "Mes agents",
+        "secteurs": "Mes DSEE"
+      },
+      "secteurs": {
+        "titre": "Les DSEE · {{territoire}}",
+        "intro": "Les DSEE de votre territoire. Les écoles choisissent la leur dans leurs paramètres ; vous créez ensuite le compte de chaque délégué dans « Mes agents ».",
+        "nouveau": "Ajouter une DSEE",
+        "aide": "Son nom tel que les écoles le connaissent.",
+        "nom": "Nom de la DSEE",
+        "ajouter": "Ajouter",
+        "ajoute": "{{nom}} ajoutée.",
+        "renomme": "Nom corrigé : {{nom}}.",
+        "supprimer": "Retirer",
+        "supprime": "{{nom}} retirée.",
+        "confirmerSupprimer": "Retirer la DSEE « {{nom}} » ?",
+        "aucun": "Aucune DSEE pour l'instant.",
+        "occupe": "Cette DSEE a encore des écoles ou un agent : elle ne peut pas être retirée.",
+        "tropCourt": "Le nom doit compter au moins 2 lettres."
+      }
+    },
+    "ecole": {
+      "onglet": "Suivi par l'État",
+      "ongletDesc": "Le territoire de l'école, jusqu'à sa DSEE, et l'accord pour que l'État voie ses chiffres.",
+      "intro": "Indiquez où se trouve l'école. Les agents de l'État de ce territoire (DSEE, DPE ou DCE, IRE, ministère) pourront suivre ses chiffres, seulement si vous donnez votre accord.",
+      "choisir": "Choisir…",
+      "sansSecteur": "DSEE non précisée",
+      "milieu": "Préfecture ou commune",
+      "aucunSecteur": "Aucune DSEE encore enregistrée ici : l'école sera rangée sous la préfecture ou la commune. Vous pourrez préciser la DSEE plus tard.",
+      "aideSecteur": "La DSEE est facultative, mais c'est elle qui suit l'école de plus près.",
+      "voitTitre": "Ce que l'État voit :",
+      "voit": "des totaux — les effectifs par classe (filles et garçons), la réussite, le nombre d'enseignants, les absences et les abandons.",
+      "voitPasTitre": "Ce qu'il ne voit jamais :",
+      "voitPas": "le nom d'un élève, d'un parent ou d'un enseignant, une note, un paiement.",
+      "accord": "L'école accepte que les agents de l'État de son territoire voient ces totaux.",
+      "nonPartage": "Les chiffres de l'école ne sont pas partagés.",
+      "accordDe": "Chiffres partagés : accord donné par {{nom}}, le {{date}}.",
+      "ouvertParEduGest": "Chiffres partagés depuis le {{date}}, ouverts par EduGest. Enregistrez pour confirmer l'accord de l'école.",
+      "enregistrer": "Enregistrer",
+      "choisirMilieu": "Choisissez au moins la préfecture ou la commune.",
+      "confirmerArret": "Arrêter le partage ? Les agents de l'État ne verront plus les chiffres de l'école.",
+      "partage": "Accord enregistré : les agents de l'État de votre territoire verront les totaux de l'école.",
+      "arrete": "Partage arrêté : l'État ne voit plus les chiffres de l'école.",
+      "enregistre": "Territoire enregistré. Les chiffres ne sont pas partagés.",
+      "erreur": "Enregistrement impossible : {{message}}"
     }
   }
 }

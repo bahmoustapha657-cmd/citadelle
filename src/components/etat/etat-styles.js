@@ -15,6 +15,9 @@ body.mode-sombre .etat { --fond:#101010; --carte:#191919; --encre:#efefef; --enc
 .etat-tete p { margin:2px 0 0; font-size:12px; color:rgba(255,255,255,.75); }
 .etat-tete button { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); color:#fff; padding:6px 14px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; }
 .etat-corps { max-width:1200px; margin:0 auto; padding:20px 24px 48px; }
+.etat-pages { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 18px; }
+.etat-pages button { background:var(--carte); border:1px solid var(--trait); color:var(--encre2); padding:8px 16px; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer; }
+.etat-pages button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--carte); }
 .etat-fil { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; margin:0 0 4px; color:var(--encre2); }
 .etat-fil button, .etat-lien { background:none; border:none; padding:0; color:var(--lien); font:inherit; font-weight:700; cursor:pointer; text-align:start; min-height:0; }
 .etat-fil button:hover, .etat-lien:hover { text-decoration:underline; }

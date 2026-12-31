@@ -108,22 +108,30 @@ export const dangerConfig = {
 // Les ids sont stables (liens profonds : initialTab="officiel" depuis le
 // tableau de bord). « Zone dangereuse » réservée aux profils habilités
 // au cycle de vie.
+// Groupe d'onglets « École » (affiché tel quel, comme les autres onglets).
+const GROUPE_ECOLE = "École";
+
 export function buildTabItems(canManageLifecycle) {
   return [
-    { id: "identite", label: "Identité", icon: "🏫", groupe: "École",
+    { id: "identite", label: "Identité", icon: "🏫", groupe: GROUPE_ECOLE,
       desc: "Nom, logo, couleurs, devise, année scolaire et périodicité des bulletins." },
-    { id: "officiel", label: "Officiel", icon: "📜", groupe: "École",
+    { id: "officiel", label: "Officiel", icon: "📜", groupe: GROUPE_ECOLE,
       desc: "Agrément, autorisations et codes statistiques — imprimés en pied des documents officiels." },
     { id: "evaluations", label: "Évaluations", icon: "📝", groupe: "Pédagogie",
       desc: "Libellés et activation des périodes d'évaluation (compositions, devoirs…)." },
     { id: "matricules", label: "Codes élèves", icon: "🆔", groupe: "Pédagogie",
       desc: "Format et numérotation des codes élèves." },
-    { id: "notifications", label: "Notifications", icon: "🔔", groupe: "École",
+    { id: "notifications", label: "Notifications", icon: "🔔", groupe: GROUPE_ECOLE,
       desc: "Alertes SMS / WhatsApp aux tuteurs : paiements, absences et annonces." },
     // Identifiants du compte marchand : direction seulement (le serveur
     // refuse les autres comptes).
-    ...(canManageLifecycle ? [{ id: "paiement", label: "Paiement en ligne", icon: "💳", groupe: "École",
+    ...(canManageLifecycle ? [{ id: "paiement", label: "Paiement en ligne", icon: "💳", groupe: GROUPE_ECOLE,
       desc: "Orange Money / MTN MoMo : les parents paient la scolarité depuis leur téléphone, sur le compte de l'école." }] : []),
+    // Territoire de l'école (jusqu'à sa DSEE) et accord de partage avec
+    // l'État : direction seulement (la base refuse les autres comptes).
+    // Libellés traduits (labelKey, descKey).
+    ...(canManageLifecycle ? [{ id: "etat", labelKey: "etat.ecole.onglet", icon: "🏛️", groupe: GROUPE_ECOLE,
+      descKey: "etat.ecole.ongletDesc" }] : []),
     { id: "accueil", label: "Page publique", icon: "🌍", groupe: "Présentation",
       desc: "Site vitrine de l'école : bannière, photos, annonces, tableau d'honneur et contact." },
     { id: "affichage", label: "Affichage", icon: "🎨", groupe: "Présentation",

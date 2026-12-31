@@ -6,7 +6,7 @@ import {
   DOMAINE_ETAT, SELECT_ELEVE, TERRITOIRE_DU_NIVEAU, eleveDepuisLigne, emailAgent, motDePasseTemporaire, schoolInfoEtat, validerFiche, validerLogin,
 } from "../supabase/functions/etat/regles.ts";
 import { etatEmailFor } from "../src/backend.js";
-import { TERRITOIRE_DU_NIVEAU as NIVEAUX_ECRAN } from "../src/session-etat.js";
+import { GERE_SES_SECTEURS, NIVEAUX_GERES, TERRITOIRE_DU_NIVEAU as NIVEAUX_ECRAN } from "../src/session-etat.js";
 
 const TERRITOIRE = "10000000-0000-4000-8000-000000000001";
 
@@ -68,4 +68,22 @@ test("élèves : ni nom, ni matricule, ni contact ne sont lus", () => {
 test("école sans année réglée : l'année du jour, rentrée en octobre", () => {
   const info = schoolInfoEtat({ periodicitePrimaire: "mensuel" }, new Date(Date.UTC(2026, 11, 19)));
   assert.deepEqual([info.anneeScolaire, info.moisDebut, info.periodicitePrimaire], ["2026-2027", "Octobre", "mensuel"]);
+});
+
+test("chaque niveau gère celui juste en dessous : l'écran suit la base (etat_droit_sur)", () => {
+  const sql = fs.readFileSync(new URL("../supabase/migrations/20261231150249_echelons_etat.sql", import.meta.url), "utf8");
+  const fonction = sql.slice(sql.indexOf("function public.etat_droit_sur"), sql.indexOf("function public.etat_agent_connecte"));
+  const base = {};
+  for (const [, gestionnaire, regle] of fonction.matchAll(/when '(\w+)' then (p_niveau [^\n]*?) and t\./g)) {
+    base[gestionnaire] = (regle.match(/'(\w+)'/g) || []).map((x) => x.slice(1, -1));
+  }
+  const geres = Object.fromEntries(Object.entries(NIVEAUX_GERES).filter(([, n]) => n.length));
+  assert.deepEqual(base, geres);
+  // Toujours un niveau plus bas, jamais le sien ni un plus haut.
+  const rang = Object.keys(TERRITOIRE_DU_NIVEAU);
+  for (const [g, liste] of Object.entries(NIVEAUX_GERES)) {
+    for (const n of liste) assert.ok(rang.indexOf(n) > rang.indexOf(g), `${g} → ${n}`);
+  }
+  assert.deepEqual(Object.keys(NIVEAUX_GERES), rang);
+  assert.deepEqual([...GERE_SES_SECTEURS].sort(), ["dce", "dpe"]);
 });

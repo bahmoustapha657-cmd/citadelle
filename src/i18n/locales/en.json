@@ -5106,6 +5106,8 @@
       "contient": "This area still contains schools, officials or other areas.",
       "existe": "This name already exists here.",
       "ecoles": {
+        "accordDe": "Agreed by {{nom}} on {{date}}",
+        "sansAccord": "Opened by EduGest, without the school's written agreement",
         "rechercher": "Search for a school",
         "choisir": "Choose…",
         "territoireDe": "Area of {{ecole}}",
@@ -5126,6 +5128,7 @@
         }
       },
       "agents": {
+        "creePar": "Created by {{nom}}",
         "nouveau": "New official",
         "modifier": "Edit official",
         "nom": "Full name",
@@ -5183,6 +5186,58 @@
         "renommer": "Rename",
         "supprimer": "Delete"
       }
+    },
+    "gestion": {
+      "titre": "My officers · {{territoire}}",
+      "intro": "Create here the accounts of the level just below yours, in your territory. Each officer only sees the shared schools of their own territory. Hand them their access in person: the temporary password is shown only once.",
+      "sansSecteur": "No DSEE in your territory: add it first in “My DSEEs”.",
+      "pages": {
+        "titre": "Pages",
+        "tableau": "Dashboard",
+        "agents": "My officers",
+        "secteurs": "My DSEEs"
+      },
+      "secteurs": {
+        "titre": "DSEEs · {{territoire}}",
+        "intro": "The DSEEs of your territory. Schools choose theirs in their settings; you then create each delegate's account in “My officers”.",
+        "nouveau": "Add a DSEE",
+        "aide": "Its name as schools know it.",
+        "nom": "DSEE name",
+        "ajouter": "Add",
+        "ajoute": "{{nom}} added.",
+        "renomme": "Name corrected: {{nom}}.",
+        "supprimer": "Remove",
+        "supprime": "{{nom}} removed.",
+        "confirmerSupprimer": "Remove the DSEE “{{nom}}”?",
+        "aucun": "No DSEE yet.",
+        "occupe": "This DSEE still has schools or an officer: it cannot be removed.",
+        "tropCourt": "The name must have at least 2 letters."
+      }
+    },
+    "ecole": {
+      "onglet": "State monitoring",
+      "ongletDesc": "The school's territory, down to its DSEE, and the agreement for the State to see its figures.",
+      "intro": "Say where the school is. The State officers of this territory (DSEE, DPE or DCE, IRE, ministry) will be able to follow its figures, only if you give your agreement.",
+      "choisir": "Choose…",
+      "sansSecteur": "DSEE not specified",
+      "milieu": "Prefecture or commune",
+      "aucunSecteur": "No DSEE recorded here yet: the school will be placed under the prefecture or commune. You can specify the DSEE later.",
+      "aideSecteur": "The DSEE is optional, but it is the office that follows the school most closely.",
+      "voitTitre": "What the State sees:",
+      "voit": "totals — enrolment per class (girls and boys), pass rates, the number of teachers, absences and dropouts.",
+      "voitPasTitre": "What it never sees:",
+      "voitPas": "the name of a pupil, parent or teacher, a grade, a payment.",
+      "accord": "The school agrees that the State officers of its territory see these totals.",
+      "nonPartage": "The school's figures are not shared.",
+      "accordDe": "Figures shared: agreement given by {{nom}} on {{date}}.",
+      "ouvertParEduGest": "Figures shared since {{date}}, opened by EduGest. Save to confirm the school's agreement.",
+      "enregistrer": "Save",
+      "choisirMilieu": "Choose at least the prefecture or commune.",
+      "confirmerArret": "Stop sharing? State officers will no longer see the school's figures.",
+      "partage": "Agreement saved: the State officers of your territory will see the school's totals.",
+      "arrete": "Sharing stopped: the State no longer sees the school's figures.",
+      "enregistre": "Territory saved. The figures are not shared.",
+      "erreur": "Could not save: {{message}}"
     }
   }
 }
