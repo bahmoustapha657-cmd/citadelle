@@ -34,9 +34,13 @@ function Acces({ acces, onFermer, S }) {
 
 // Comptes des agents de l'État : création, territoire, mot de passe, accès
 // coupé ou rétabli. Un agent ne se supprime pas : il se désactive.
-export function AgentsEtat({ S, donnees, executer }) {
+// Sert au superadmin (tous les niveaux) et à un agent, pour le niveau juste
+// en dessous du sien (`niveaux`, territoires déjà limités au sien) — la
+// fonction Edge `etat` refuse le reste.
+export function AgentsEtat({ S, donnees, executer, niveaux = NIVEAUX_ETAT, sansTerritoire = "etat.admin.agents.aucunTerritoire" }) {
   const { t } = useTranslation();
-  const [form, setForm] = useState(VIDE);
+  const vide = () => ({ ...VIDE, niveau: niveaux.includes(VIDE.niveau) ? VIDE.niveau : niveaux[0] });
+  const [form, setForm] = useState(vide);
   const [acces, setAcces] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const territoires = useMemo(() => territoiresOrdonnes(donnees.territoires), [donnees.territoires]);
@@ -56,11 +60,11 @@ export function AgentsEtat({ S, donnees, executer }) {
     e.preventDefault();
     const fiche = { nom: form.nom.trim(), fonction: form.fonction.trim(), niveau: form.niveau, territoireId: type ? form.territoireId : null };
     if (form.id) {
-      if (await lancer(() => modifierAgent(form.id, fiche), t("etat.admin.agents.modifie", { nom: fiche.nom }))) setForm(VIDE);
+      if (await lancer(() => modifierAgent(form.id, fiche), t("etat.admin.agents.modifie", { nom: fiche.nom }))) setForm(vide());
       return;
     }
     const r = await lancer(() => creerAgent({ ...fiche, login: form.login.trim() }));
-    if (r) { setAcces({ nom: fiche.nom, login: r.login, mdp: r.mdp }); setForm(VIDE); }
+    if (r) { setAcces({ nom: fiche.nom, login: r.login, mdp: r.mdp }); setForm(vide()); }
   };
   const reinitialiser = async (a) => {
     if (!window.confirm(t("etat.admin.agents.confirmerMdp", { nom: a.nom }))) return;
@@ -83,7 +87,7 @@ export function AgentsEtat({ S, donnees, executer }) {
         {!form.id && <label style={etiquette}>{t("etat.admin.agents.identifiant")}<input style={S.input} value={form.login} onChange={champ("login")} maxLength={40} autoCapitalize="none" autoComplete="off" placeholder={EXEMPLE_LOGIN} required /></label>}
         <label style={etiquette}>{t("etat.admin.agents.niveau")}
           <select style={S.input} value={form.niveau} onChange={champ("niveau")}>
-            {NIVEAUX_ETAT.map((n) => <option key={n} value={n}>{t(`etat.niveaux.${n}`)}</option>)}
+            {niveaux.map((n) => <option key={n} value={n}>{t(`etat.niveaux.${n}`)}</option>)}
           </select>
         </label>
         {type && <label style={etiquette}>{t(`etat.types.${type}`)}
@@ -93,11 +97,11 @@ export function AgentsEtat({ S, donnees, executer }) {
           </select>
         </label>}
       </div>
-      <p style={{ margin: "0 0 12px", fontSize: 12, color: "#6b7280" }}>{type && !possibles.length ? t("etat.admin.agents.aucunTerritoire") : t(`etat.admin.agents.voit.${form.niveau}`)}</p>
+      <p style={{ margin: "0 0 12px", fontSize: 12, color: "#6b7280" }}>{type && !possibles.length ? t(sansTerritoire) : t(`etat.admin.agents.voit.${form.niveau}`)}</p>
       <button type="submit" disabled={!complet || enCours} style={{ ...S.btn(C.blue), padding: "8px 16px", opacity: !complet || enCours ? 0.5 : 1 }}>
         {t(form.id ? "etat.admin.enregistrer" : "etat.admin.agents.creer")}
       </button>{" "}
-      {form.id && <button type="button" style={{ ...S.btn("#6b7280"), padding: "8px 16px" }} onClick={() => setForm(VIDE)}>{t("etat.admin.annuler")}</button>}
+      {form.id && <button type="button" style={{ ...S.btn("#6b7280"), padding: "8px 16px" }} onClick={() => setForm(vide())}>{t("etat.admin.annuler")}</button>}
     </form>
 
     <div style={{ ...S.card, overflowX: "auto" }}>
@@ -105,7 +109,8 @@ export function AgentsEtat({ S, donnees, executer }) {
         <thead><tr>{["agent", "perimetre", "visite", "acces", "actions"].map((c) => <th key={c} style={S.th}>{t(`etat.admin.agents.colonnes.${c}`)}</th>)}</tr></thead>
         <tbody>{donnees.agents.map((a) => (
           <tr key={a.id}>
-            <td style={{ ...S.td, minWidth: 150 }}><strong>{a.nom}</strong><div style={{ fontSize: 11, color: "#6b7280" }}>{[a.login, a.fonction].filter(Boolean).join(" · ")}</div></td>
+            <td style={{ ...S.td, minWidth: 150 }}><strong>{a.nom}</strong><div style={{ fontSize: 11, color: "#6b7280" }}>{[a.login, a.fonction].filter(Boolean).join(" · ")}</div>
+              {a.creePar && <div style={{ fontSize: 11, color: "#6b7280" }}>{t("etat.admin.agents.creePar", { nom: a.creePar })}</div>}</td>
             <td style={S.td}>{t(`etat.niveaux.${a.niveau}`)}{a.territoireId && <div style={{ fontSize: 11, color: "#6b7280" }}>{nomTerritoire.get(a.territoireId)}</div>}</td>
             <td style={S.td}>{a.vuLe ? dateHeure(a.vuLe) : t("etat.admin.agents.jamais")}</td>
             <td style={S.td}><span style={S.badge(a.actif)}>{t(a.actif ? "etat.admin.agents.actif" : "etat.admin.agents.inactif")}</span></td>

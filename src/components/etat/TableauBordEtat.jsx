@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Logo from "../../Logo";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 import { SECTIONS_ECOLE } from "../../constants";
 import { dernierCalcul } from "../../etat-tableau";
+import { GERE_SES_SECTEURS, NIVEAUX_GERES } from "../../session-etat";
 import { BlocAbsences, BlocEffectifs, BlocEnseignants, BlocResultats } from "./BlocsEtat";
 import { ComparaisonEtat } from "./ComparaisonEtat";
+import { GestionEtat } from "./GestionEtat";
 import { STYLES_ETAT } from "./etat-styles";
 import { dateHeure, decimale, nombre, pourcent } from "./format-etat";
 import { useTableauEtat } from "./use-tableau-etat";
@@ -46,8 +49,16 @@ function Tuiles({ vue }) {
 // Tableau de bord d'un agent de l'État : les totaux des écoles de son
 // territoire (effectifs, résultats, enseignants, absences et abandons).
 // Aucun nom d'élève, aucun montant : le serveur ne les envoie pas.
+// Le ministère, une IRE, une DPE ou une DCE y gère aussi les agents du
+// niveau juste en dessous (GestionEtat).
 export function TableauBordEtat({ utilisateur, deconnecter }) {
   const { t } = useTranslation();
+  const [page, setPage] = useState("tableau");
+  const pages = [
+    "tableau",
+    ...(NIVEAUX_GERES[utilisateur.niveauEtat]?.length ? ["agents"] : []),
+    ...(GERE_SES_SECTEURS.has(utilisateur.niveauEtat) ? ["secteurs"] : []),
+  ];
   const e = useTableauEtat({ utilisateur });
   const { vue, donnees, chemin } = e;
   const enCours = e.etat === "chargement";
@@ -77,6 +88,14 @@ export function TableauBordEtat({ utilisateur, deconnecter }) {
       </header>
 
       <main className="etat-corps">
+        {pages.length > 1 && (
+          <nav className="etat-pages" aria-label={t("etat.gestion.pages.titre")}>
+            {pages.map((p) => (
+              <button key={p} type="button" aria-pressed={page === p} onClick={() => setPage(p)}>{t(`etat.gestion.pages.${p}`)}</button>
+            ))}
+          </nav>
+        )}
+        {page !== "tableau" ? <GestionEtat key={page} utilisateur={utilisateur} vue={page} /> : (<>
         {e.etat === "erreur" && (
           <div className="etat-vide" role="alert">
             {t("etat.erreur")}<br />
@@ -122,6 +141,7 @@ export function TableauBordEtat({ utilisateur, deconnecter }) {
             </>)}
           </div>
         )}
+        </>)}
       </main>
     </div>
   );

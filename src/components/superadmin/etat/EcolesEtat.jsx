@@ -55,6 +55,10 @@ export function EcolesEtat({ S, donnees, executer }) {
                 style={{ ...S.badge(e.partage), border: "none", cursor: e.territoireId ? "pointer" : "not-allowed", opacity: e.territoireId ? 1 : 0.5, padding: "6px 12px" }}>
                 {t(e.partage ? "etat.admin.ecoles.oui" : "etat.admin.ecoles.non")}
               </button>
+              {/* Accord donné par l'école elle-même (Paramètres → Suivi par l'État). */}
+              {e.partage && <div style={{ fontSize: 11, color: "#6b7280", marginTop: 4 }}>
+                {e.accordLe ? t("etat.admin.ecoles.accordDe", { nom: e.accordPar || "—", date: dateHeure(e.accordLe) }) : t("etat.admin.ecoles.sansAccord")}
+              </div>}
             </td>
             <td style={{ ...S.td, whiteSpace: "nowrap" }}>
               {e.calculeLe ? `${e.annee} · ${dateHeure(e.calculeLe)}` : "—"}

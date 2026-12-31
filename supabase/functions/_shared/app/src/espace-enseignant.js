@@ -45,8 +45,9 @@ const ONGLETS_ECOLE_FERMES = new Set(["ens", "enseignements", "emploidutemps", "
 export const ongletEcoleOuvert = (schoolInfo, ongletId) =>
   !estEspaceEnseignant(schoolInfo) || !ONGLETS_ECOLE_FERMES.has(ongletId);
 
-// Onglets de Paramètres sans objet pour un enseignant seul.
-const ONGLETS_PARAMETRES_FERMES = new Set(["notifications", "paiement", "accueil", "officiel"]);
+// Onglets de Paramètres sans objet pour un enseignant seul (son espace n'est
+// pas une école : l'État ne le suit pas).
+const ONGLETS_PARAMETRES_FERMES = new Set(["notifications", "paiement", "accueil", "officiel", "etat"]);
 
 export const ongletParametresOuvert = (schoolInfo, ongletId) =>
   !estEspaceEnseignant(schoolInfo) || !ONGLETS_PARAMETRES_FERMES.has(ongletId);
