@@ -40,6 +40,8 @@ export const ENTREES = [
   "src/backend/perimetre-enseignant.js",
   // Chiffres de chaque école pour le tableau de bord de l'État (fonction etat).
   "src/etat-chiffres.js",
+  // Dates du calendrier envoyées à Guinée Éducation (fonction pedagogue-ticket).
+  "src/evenements-calendrier.js",
   // QR signés des documents (fonction signer-documents).
   "src/reports/qr-signe.js",
 ];

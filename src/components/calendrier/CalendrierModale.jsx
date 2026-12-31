@@ -8,7 +8,7 @@ import {
   CHOIX_JOURS_AVANT, DESTINATAIRES, DES_MAINTENANT, champsEvenement, erreurEvenement,
 } from "../../evenements-calendrier";
 import { Btn, Champ, Input, Modale, Selec, Textarea } from "../ui";
-import { TYPES_EV } from "./calendrier-data";
+import { typesPour } from "./calendrier-data";
 import { texteBandeau, texteType } from "./textes-evenement";
 
 // Modale d'ajout ou de modification d'un événement : quoi, quand, pour qui,
@@ -42,7 +42,7 @@ export function CalendrierModale({ evenement, enregistrer, fermer, toast }) {
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
         <div style={{gridColumn:"1/-1"}}><Input label={t("calendar.title")} placeholder={t("calendar.titlePlaceholder")} value={form.titre} onChange={chg("titre")}/></div>
         <Selec label={t("calendar.type")} value={form.type} onChange={chg("type")}>
-          {TYPES_EV.map((type)=><option key={type.id} value={type.id}>{texteType(t,type.id)}</option>)}
+          {typesPour(evenement.type).map((type)=><option key={type.id} value={type.id}>{texteType(t,type.id)}</option>)}
         </Selec>
         <Selec label={t("calendar.level")} value={form.niveau} onChange={chg("niveau")}>
           {/* i18n-ignore (valeur enregistrée) */}

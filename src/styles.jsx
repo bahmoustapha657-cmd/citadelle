@@ -60,6 +60,24 @@ const GLOBAL_CSS = `
   }
   @media print { .lc-bandeau-calendrier { display: none !important; } }
 
+  /* Calendrier de l'année : une ligne par date, empilée sur téléphone ; le
+     bouton d'enregistrement reste sous les yeux. */
+  .lc-annee-ligne { display: grid; grid-template-columns: minmax(180px, 1fr) 150px 150px 170px 40px; gap: 8px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--lc-border-soft); }
+  .lc-annee-ligne label > span, .lc-annee-pour > span { display: block; margin-bottom: 3px; font-size: 11px; color: var(--lc-text-muted); }
+  .lc-annee-ligne input:not([type="checkbox"]), .lc-annee-ligne select, .lc-annee-ligne button { width: 100%; min-height: 40px; box-sizing: border-box; border: 1.5px solid var(--lc-border); border-radius: 8px; padding: 6px 10px; font-size: 14px; font-family: inherit; background: var(--lc-input-bg); color: var(--lc-text); }
+  .lc-annee-ligne button { cursor: pointer; text-align: start; font-size: 13px; line-height: 1.25; }
+  .lc-annee-ligne .lc-annee-oter { text-align: center; padding: 0; }
+  .lc-annee-niveaux { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 12px; border-radius: 8px; background: var(--lc-bg); }
+  .lc-annee-niveaux label { display: flex; align-items: center; gap: 7px; min-height: 32px; font-size: 14px; cursor: pointer; }
+  .lc-annee-ajout { margin-top: 10px; min-height: 40px; border: none; background: none; padding: 0 4px; font: inherit; font-size: 14px; font-weight: 700; color: var(--sc1); text-decoration: underline; cursor: pointer; }
+  .lc-annee-bas { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 0 -26px; padding: 12px 16px; background: var(--lc-surface); border-top: 1px solid var(--lc-border); }
+  @media (max-width: 820px) {
+    .lc-annee-ligne { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 14px 0; }
+    .lc-annee-nom { grid-column: 1 / -1; }
+    .lc-annee-vide { display: none; }
+    .lc-annee-ligne .lc-annee-oter { width: 44px; justify-self: end; grid-column: 2; }
+  }
+
   /* Spinner animation */
   @keyframes spin { to { transform: rotate(360deg); } }
   .lc-spinner {

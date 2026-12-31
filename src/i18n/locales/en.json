@@ -4948,7 +4948,9 @@
       "conge": "Holiday / Break",
       "reunion": "Meeting",
       "evenement": "School event",
-      "autre": "Other"
+      "autre": "Other",
+      "rentree": "First day of school",
+      "fin": "Last day of classes"
     },
     "when": {
       "passe": "over",
@@ -4962,6 +4964,47 @@
       "requis": "Title and start date are required",
       "ordre": "The end date is before the start date",
       "enregistrement": "Could not save. {{message}}"
+    },
+    "year": {
+      "title": "School year calendar",
+      "notSaved": "The {{annee}} calendar has not been entered yet",
+      "helpOfficial": "The official calendar is already filled in. Correct it and save once.",
+      "helpBlank": "Enter the dates once, for the whole year.",
+      "enter": "Enter the school year calendar",
+      "edit": "Edit the school year calendar",
+      "introOfficial": "This is the official calendar. Correct your school's dates, remove what does not apply, then save.",
+      "introBlank": "The official {{annee}} calendar is not known here yet. Enter your school's dates, then save.",
+      "introSaved": "Correct, add or remove dates, then save.",
+      "groups": {
+        "annee": "Start and end of the year",
+        "conges": "Holidays and days off",
+        "evaluations": "Exams"
+      },
+      "name": "Name",
+      "namePlaceholder": "Name of the date",
+      "on": "On",
+      "from": "From",
+      "to": "To (if several days)",
+      "for": "For",
+      "wholeSchool": "Whole school",
+      "nobody": "Choose",
+      "addLine": "Add a line",
+      "removeLine": "Remove this line",
+      "undated": "Lines without a date, not saved: {{count}}",
+      "note": "Each date scrolls 15 days ahead for the staff, teachers and parents concerned. Lessons in Guinée Éducation follow these dates: no lessons during holidays and exams.",
+      "save": "Save the {{count}} dates",
+      "saving": "Saving…",
+      "saved": "School year calendar saved",
+      "errors": {
+        "sansNom": "One date has no name",
+        "sansDate": "“{{titre}}”: the date is missing",
+        "ordre": "“{{titre}}”: the end is before the start",
+        "horsAnnee": "“{{titre}}”: this date is not in the {{annee}} year",
+        "sansNiveau": "“{{titre}}”: choose who it is for",
+        "rentree": "The first day of school is missing: {{sections}}",
+        "fin": "The last day of classes is missing: {{sections}}",
+        "finAvantRentree": "The last day of classes is before the first day: {{sections}}"
+      }
     }
   },
   "etat": {

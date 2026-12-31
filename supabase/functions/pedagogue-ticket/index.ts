@@ -3,15 +3,16 @@
 // ════════════════════════════════════════════════════════════════════════
 // Signe, pour l'enseignant ou l'encadrement connecté, une autorisation de 2
 // minutes que Pédagogue échange contre une session (fonction pont-edugest de ce
-// projet-là). Elle porte aussi l'école (nom, couleurs, en-tête officiel) et, pour
-// un enseignant, ses classes et son emploi du temps : ils n'existent pas ailleurs
-// chez Pédagogue.
+// projet-là). Elle porte aussi l'école (nom, couleurs, en-tête officiel), les
+// dates du calendrier qui concernent ce compte et, pour un enseignant, ses classes
+// et son emploi du temps : ils n'existent pas ailleurs chez Pédagogue.
 // Les deux produits gardent chacun leur base : seul le secret est commun.
 //
 // Déploiement, avec le même secret que PONT_EDUGEST_SECRET côté Pédagogue :
 //   supabase secrets set PONT_PEDAGOGUE_SECRET=<secret>
 //   supabase functions deploy pedagogue-ticket
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { calendrierDuCompte, type LigneEvenement } from "./calendrier.ts";
 import { classesDeLEnseignant, sectionDuCompte, type CompteEnseignant } from "./perimetre.ts";
 import { creerTicket, enTeteDeLEcole, refusTicket, rolePedagogue } from "./ticket.ts";
 
@@ -59,6 +60,17 @@ async function classesPourPedagogue(admin: SupabaseClient, compte: CompteEnseign
   }
 }
 
+// Lecture ratée : Pédagogue garde le dernier calendrier reçu.
+async function calendrierPourPedagogue(admin: SupabaseClient, compte: CompteEnseignant & { role: string }, ecoleId: string, annee?: string) {
+  if (!annee) return undefined;
+  const { data, error } = await admin.from("evenements").select("id, extra").eq("ecole_id", ecoleId).order("id").range(0, PAGE - 1);
+  if (error) {
+    console.error("pedagogue-ticket : calendrier", error);
+    return undefined;
+  }
+  return calendrierDuCompte({ compte, evenements: (data ?? []) as LigneEvenement[], annee, jour: new Date().toISOString().slice(0, 10) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
@@ -80,6 +92,11 @@ Deno.serve(async (req) => {
     const refus = refusTicket(compte, ecole);
     if (refus) return json({ error: refus.error }, refus.status);
 
+    const annee = ecole!.extra?.anneeScolaire;
+    const [classes, calendrier] = await Promise.all([
+      compte!.role === "enseignant" ? classesPourPedagogue(admin, compte!, compte!.ecole_id) : undefined,
+      calendrierPourPedagogue(admin, compte!, compte!.ecole_id, annee),
+    ]);
     const ticket = await creerTicket({
       compteId: compte!.id,
       nom: compte!.nom || "Enseignant",
@@ -87,8 +104,9 @@ Deno.serve(async (req) => {
       iat: Math.floor(Date.now() / 1000),
       ecole: { id: compte!.ecole_id, nom: ecole!.nom, couleur1: ecole!.couleur1, couleur2: ecole!.couleur2, enTete: enTeteDeLEcole(ecole!) },
       role: rolePedagogue(compte!.role),
-      annee: ecole!.extra?.anneeScolaire,
-      classes: compte!.role === "enseignant" ? await classesPourPedagogue(admin, compte!, compte!.ecole_id) : undefined,
+      annee,
+      classes,
+      calendrier,
     }, SECRET);
     return json({ ok: true, ticket });
   } catch (e) {

@@ -5,6 +5,7 @@
 // suites de tests partagent le même exemple signé.
 import { enteteOfficiel } from "../_shared/app/src/legal-utils.ts";
 import { getNationalDeviseTexte } from "../_shared/app/src/national-symbols.js";
+import type { EvenementPedagogue } from "./calendrier.ts";
 import type { ClassePedagogue } from "./perimetre.ts";
 
 export const DUREE_TICKET_S = 120;
@@ -76,12 +77,14 @@ export type ContexteTicket = {
   role?: RolePedagogue;
   annee?: string;
   classes?: ClassePedagogue[];
+  // Vide : l'école n'a rien saisi. Absent : pas lu, Pédagogue garde sa copie.
+  calendrier?: EvenementPedagogue[];
 };
 
 // `<données>.<signature>` en base64url. L'identité est l'identifiant du compte,
 // jamais l'e-mail : celui d'une fiche est saisi par l'école sans vérification.
 export async function creerTicket(
-  { compteId, nom, jti, iat, ecole, role, annee, classes }:
+  { compteId, nom, jti, iat, ecole, role, annee, classes, calendrier }:
     { compteId: string; nom: string; jti: string; iat: number } & ContexteTicket,
   secret: string,
 ): Promise<string> {
@@ -90,9 +93,10 @@ export async function creerTicket(
     sub: compteId, nom: nom.slice(0, NOM_MAX), jti, iat, exp: iat + DUREE_TICKET_S,
     ecole, role, annee,
   };
-  const complet = octets(JSON.stringify({ ...identite, classes }));
-  // Trop de classes pour tenir dans l'adresse : la connexion passe avant.
-  const corps = base64url(Math.ceil(complet.length / 3) * 4 <= TAILLE_MAX ? complet : octets(JSON.stringify(identite)));
+  // Trop long pour tenir dans l'adresse : le calendrier passe après les classes,
+  // et la connexion avant tout.
+  const essais = [{ ...identite, classes, calendrier }, { ...identite, classes }, { ...identite, calendrier }, identite].map((x) => octets(JSON.stringify(x)));
+  const corps = base64url(essais.find((x) => Math.ceil(x.length / 3) * 4 <= TAILLE_MAX) ?? essais[3]);
   const cle = await crypto.subtle.importKey("raw", octets(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("HMAC", cle, octets(corps));
   return `${corps}.${base64url(new Uint8Array(signature))}`;
