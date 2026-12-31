@@ -13,12 +13,11 @@
 // (publique : pas de JWT requis ; la clé anon suffit côté client.)
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { codeReserveEnseignant, ligneCompteEnseignant, ligneEcoleEnseignant, validerInscriptionEnseignant } from "./enseignant.ts";
-import { statutEtablissement } from "./ecole.ts";
+import { genSlug, RESERVES, statutEtablissement } from "./ecole.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const DOMAIN = "edugest.app";
-const RESERVES = new Set(["superadmin", "admin", "api", "www", "demo", "etat"]);
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -26,12 +25,6 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-
-function genSlug(nom: string): string {
-  return String(nom || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-}
 
 // Espace d'un enseignant indépendant : son numéro est le code de l'espace et
 // son identifiant. Un numéro déjà pris renvoie 409 (il a déjà son espace).

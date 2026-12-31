@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { C } from "../../constants";
-import { ajouterSecteur, lireMesAgents, renommerSecteur, supprimerSecteur } from "../../backend/etat-supabase";
-import { GERE_SES_SECTEURS } from "../../session-etat";
+import { ajouterSecteur, lireEcolesInscrites, lireMesAgents, renommerSecteur, supprimerSecteur } from "../../backend/etat-supabase";
 import { S_STYLES } from "../superadmin/constants";
 import { AgentsEtat } from "../superadmin/etat/AgentsEtat";
+import { InscrireEcoleEtat } from "./InscrireEcoleEtat";
+import { useActionsEtat } from "./use-actions-etat";
 
 // Refus de la base ou de la fonction Edge → phrase ; le reste tel quel.
 // Territoire encore occupé : 23503 jusqu'à Postgres 17 (la production), 23001
@@ -74,48 +75,38 @@ function SecteursEtat({ S, donnees, executer }) {
   </>);
 }
 
-// « Mes agents » d'un agent de l'État : les comptes du niveau juste en dessous
-// du sien, dans son territoire — le ministère ses IRE, une IRE ses DPE et DCE,
-// une DPE ou une DCE ses DSEE (et le découpage de ses DSEE). La base décide
-// de ce qu'il voit et la fonction Edge `etat` de ce qu'il peut faire.
+// Pages de gestion d'un agent de l'État (`vue`, choisie par TableauBordEtat
+// selon son niveau) :
+//  - agents : les comptes du niveau juste en dessous du sien, dans son
+//    territoire — le ministère ses IRE, une IRE ses DPE et DCE, une DPE ou
+//    une DCE ses DSEE ;
+//  - secteurs : les DSEE d'une DPE ou d'une DCE ;
+//  - ecoles : les écoles qu'une DSEE inscrit.
+// La base décide de ce qu'il voit et la fonction Edge `etat` de ce qu'il
+// peut faire.
+const TEXTES = {
+  agents: { titre: "etat.gestion.titre", intro: "etat.gestion.intro" },
+  secteurs: { titre: "etat.gestion.secteurs.titre", intro: "etat.gestion.secteurs.intro" },
+  ecoles: { titre: "etat.gestion.ecoles.titre", intro: "etat.gestion.ecoles.intro" },
+};
+
 export function GestionEtat({ utilisateur, vue }) {
   const { t } = useTranslation();
-  const [donnees, setDonnees] = useState(null);
-  const [message, setMessage] = useState(null); // { texte, erreur }
-
-  const lire = useCallback(() => lireMesAgents().then(setDonnees), []);
-  useEffect(() => {
-    lire().catch((e) => setMessage({ texte: t("etat.admin.erreurLecture", { message: e.message }), erreur: true }));
-  }, [lire, t]);
-
-  // Même conduite que l'onglet du superadmin (EtatTab) : l'écran est relu
-  // après chaque action, réussie ou non.
-  const executer = async (action, texte) => {
-    setMessage(null);
-    let resultat;
-    let echec = null;
-    try { resultat = (await action()) ?? true; } catch (e) { echec = e; }
-    try { await lire(); } catch { /* l'écran garde ce qu'il montrait */ }
-    if (echec) setMessage({ texte: t("etat.admin.echec", { message: REFUS[echec.code] ? t(REFUS[echec.code]) : echec.message }), erreur: true });
-    else if (texte) setMessage({ texte, erreur: false });
-    return resultat;
-  };
-
-  const S = S_STYLES;
-  const secteurs = vue === "secteurs" && GERE_SES_SECTEURS.has(utilisateur.niveauEtat);
+  const { donnees, message, executer } = useActionsEtat(vue === "ecoles" ? lireEcolesInscrites : lireMesAgents, REFUS);
+  const props = { S: S_STYLES, donnees, executer };
   return (
-    <div data-testid={secteurs ? "gestion-secteurs" : "gestion-agents"}>
-      <h2 className="etat-titre">{t(secteurs ? "etat.gestion.secteurs.titre" : "etat.gestion.titre", { territoire: utilisateur.territoire || t("etat.pays") })}</h2>
-      <p className="etat-note" style={{ maxWidth: 760 }}>{t(secteurs ? "etat.gestion.secteurs.intro" : "etat.gestion.intro")}</p>
+    <div data-testid={`gestion-${vue}`}>
+      <h2 className="etat-titre">{t(TEXTES[vue].titre, { territoire: utilisateur.territoire || t("etat.pays") })}</h2>
+      <p className="etat-note" style={{ maxWidth: 760 }}>{t(TEXTES[vue].intro)}</p>
       {message && (
         <div role={message.erreur ? "alert" : "status"} style={{ borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, fontWeight: 600,
           background: message.erreur ? "#fee2e2" : "#d1fae5", color: message.erreur ? "#991b1b" : "#065f46" }}>{message.texte}</div>
       )}
-      {!donnees ? (!message && <div className="etat-vide">{t("etat.chargement")}</div>)
-        : secteurs ? <SecteursEtat S={S} donnees={donnees} executer={executer} />
-          : donnees.niveaux.length > 0 && (
-            <AgentsEtat S={S} donnees={donnees} executer={executer} niveaux={donnees.niveaux} sansTerritoire="etat.gestion.sansSecteur" />
-          )}
+      {!donnees ? (!message && <div className="etat-vide">{t("etat.chargement")}</div>) : (<>
+        {vue === "ecoles" && <InscrireEcoleEtat {...props} />}
+        {vue === "secteurs" && <SecteursEtat {...props} />}
+        {vue === "agents" && donnees.niveaux.length > 0 && <AgentsEtat {...props} niveaux={donnees.niveaux} sansTerritoire="etat.gestion.sansSecteur" />}
+      </>)}
     </div>
   );
 }

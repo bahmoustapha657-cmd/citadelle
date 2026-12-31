@@ -1,11 +1,14 @@
 // ════════════════════════════════════════════════════════════════════════
 //  EduGest — Edge Function : tableau de bord de l'État
 // ════════════════════════════════════════════════════════════════════════
-// Deux usages :
+// Trois usages :
 //  - les comptes des agents de l'État (ministère, IRE, DPE, DCE, DSEE), créés
 //    et gérés par le superadmin EduGest, ou par l'agent du niveau juste
 //    au-dessus, dans son territoire : la base en décide (etat_droit_sur,
 //    migration echelons_etat) ;
+//  - l'inscription d'une école par un agent de DSEE, dans son secteur, avec
+//    le compte de sa direction. L'école naît SANS partage : l'accord reste à
+//    sa direction (migration dsee_inscrit_ecole) ;
 //  - le calcul des chiffres d'une école (src/etat-chiffres.js, copié dans
 //    _shared/app), demandé par le superadmin ou par la base (chaque nuit, et
 //    au premier accord de partage d'une école).
@@ -18,6 +21,11 @@
 //   { action: "modifier_agent", agentId, nom, fonction, niveau, territoireId }
 //   { action: "activer_agent", agentId, actif }
 //   { action: "reinitialiser_agent", agentId }
+//   { action: "inscrire_ecole", nom, ville, statut, responsable, telephone, confirme }
+//       → { code, login, mdp } ; 409 { doublon: "secteur" | "ailleurs" } si une
+//         école porte déjà ce nom et que `confirme` n'est pas vrai
+//   { action: "acces_ecole", ecoleId } → { code, login, mdp }, seulement tant que
+//       la direction ne s'est JAMAIS connectée
 //   { action: "calculer", ecoleId }
 //
 // Auth : jeton de session du superadmin ou d'un agent actif (comptes
@@ -30,11 +38,15 @@ import { chiffresEcole } from "../_shared/app/src/etat-chiffres.js";
 import { secretValide } from "../rappel-reinscriptions/cibles.ts";
 import { DUREE_BLOCAGE } from "../account-manage/desactivation.ts";
 import {
-  eleveDepuisLigne, emailAgent, estUuid, motDePasseTemporaire, schoolInfoEtat, SELECT_ELEVE, validerFiche, validerLogin,
+  codesPossibles, eleveDepuisLigne, emailAgent, estUuid, LOGIN_DIRECTION, memeNomEcole, motDePasseTemporaire, peutInscrireEcole,
+  schoolInfoEtat, SELECT_ELEVE, validerEcole, validerFiche, validerLogin, type AgentAppelant, type FicheEcole,
 } from "./regles.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// Comptes des écoles : login.code@edugest.app (comme la fonction inscription).
+const DOMAINE_ECOLES = "edugest.app";
 
 // Plafond PostgREST : 1000 lignes par réponse.
 const PAGE = 1000;
@@ -99,7 +111,7 @@ async function jetonValide(admin: Admin, jeton: string): Promise<boolean> {
 }
 
 // Qui appelle : le superadmin, un agent de l'État actif, ou personne.
-type Appelant = { superadmin: true } | { superadmin: false; agentId: string };
+type Appelant = { superadmin: true } | { superadmin: false; agentId: string; agent: AgentAppelant };
 async function appelant(admin: Admin, req: Request): Promise<Appelant | null> {
   const jwt = (req.headers.get("Authorization") || "").replace("Bearer ", "").trim();
   if (!jwt) return null;
@@ -107,8 +119,9 @@ async function appelant(admin: Admin, req: Request): Promise<Appelant | null> {
   if (error || !user) return null;
   const { data } = await admin.from("comptes").select("role").eq("user_id", user.id).eq("role", "superadmin").limit(1);
   if (data?.length) return { superadmin: true };
-  const { data: agent } = await admin.from("etat_agents").select("id").eq("user_id", user.id).eq("actif", true).maybeSingle();
-  return agent ? { superadmin: false, agentId: (agent as { id: string }).id } : null;
+  const { data: agent } = await admin.from("etat_agents").select("id, niveau, territoire_id, premiere_co")
+    .eq("user_id", user.id).eq("actif", true).maybeSingle();
+  return agent ? { superadmin: false, agentId: (agent as AgentAppelant).id, agent: agent as AgentAppelant } : null;
 }
 
 // Le superadmin gère tous les agents ; un agent, ceux du niveau juste en
@@ -120,6 +133,92 @@ async function aLeDroit(admin: Admin, qui: Appelant, niveau: unknown, territoire
   return data === true;
 }
 const HORS_DROIT = "Vous gérez seulement les agents du niveau juste en dessous du vôtre, dans votre territoire.";
+
+// Une école du secteur porte-t-elle déjà ce nom ? On ne dit que cela : ni
+// laquelle, ni son contact.
+async function doublonDuSecteur(admin: Admin, nom: string, secteur: string): Promise<boolean> {
+  const { data, error } = await admin.from("etat_ecoles").select("ecoles(nom, supprime)").eq("territoire_id", secteur);
+  if (error) throw error;
+  return ((data || []) as unknown as { ecoles: { nom: string; supprime: boolean | null } | null }[])
+    .some((v) => v.ecoles && v.ecoles.supprime !== true && memeNomEcole(v.ecoles.nom, nom));
+}
+
+// L'école, le compte de sa direction, puis son rangement sous la DSEE. Une
+// étape qui échoue défait les précédentes : jamais d'école sans direction.
+async function inscrireEcole(admin: Admin, agent: AgentAppelant & { territoire_id: string }, f: FicheEcole, confirme: boolean): Promise<Response> {
+  const codes = codesPossibles(f.nom, f.ville);
+  const { data: occupes, error: lecture } = await admin.from("ecoles").select("code, code_court, supprime")
+    .or(`code.in.(${codes.join(",")}),code_court.in.(${codes.join(",")})`);
+  if (lecture) throw lecture;
+  const lignes = (occupes || []) as unknown as { code: string; code_court: string | null; supprime: boolean | null }[];
+  if (!confirme) {
+    const doublon = await doublonDuSecteur(admin, f.nom, agent.territoire_id) ? "secteur"
+      : lignes.some((e) => e.supprime !== true && e.code === codes[0]) ? "ailleurs" : null;
+    if (doublon) return json({ error: "Une école porte déjà ce nom.", doublon }, 409);
+  }
+  const pris = new Set(lignes.flatMap((e) => [e.code, e.code_court]));
+  const code = codes.find((c) => !pris.has(c));
+  if (!code) return json({ error: "Trop d'écoles portent ce nom dans cette ville. Précisez-le." }, 409);
+
+  const { data: ecole, error: eErr } = await admin.from("ecoles").insert({
+    code, nom: f.nom, pays: "Guinée", plan: "gratuit", actif: true,
+    extra: {
+      ville: f.ville, createdAt: Date.now(), securityVersion: 2,
+      responsable: f.responsable, telephone: f.telephone, statutEtablissement: f.statut,
+    },
+  } as never).select("id").single();
+  if (eErr || !ecole) return json({ error: eErr?.message || "Création de l'école impossible." }, eErr?.code === "23505" ? 409 : 500);
+  const ecoleId = (ecole as { id: string }).id;
+  const defaire = async (userId?: string) => {
+    if (userId) await admin.auth.admin.deleteUser(userId);
+    await admin.from("ecoles").delete().eq("id", ecoleId);
+  };
+
+  const mdp = motDePasseTemporaire();
+  const { data: cree, error: uErr } = await admin.auth.admin.createUser({
+    email: `${LOGIN_DIRECTION}.${code}@${DOMAINE_ECOLES}`, password: mdp, email_confirm: true,
+    user_metadata: { login: LOGIN_DIRECTION, schoolId: code },
+  });
+  if (uErr || !cree?.user) {
+    await defaire();
+    return json({ error: uErr?.message || "Création du compte de la direction impossible." }, 500);
+  }
+  // Le compte porte le nom du directeur : c'est lui qui signera l'accord.
+  const { error: cErr } = await admin.from("comptes").insert({
+    user_id: cree.user.id, ecole_id: ecoleId, login: LOGIN_DIRECTION, role: "direction",
+    nom: f.responsable, label: "Direction", statut: "Actif", premiere_co: true,
+  } as never);
+  if (cErr) { await defaire(cree.user.id); return json({ error: cErr.message }, 500); }
+  const { error: rErr } = await admin.from("etat_ecoles")
+    .insert({ ecole_id: ecoleId, territoire_id: agent.territoire_id, partage: false, inscrite_par: agent.id } as never);
+  if (rErr) { await defaire(cree.user.id); return json({ error: rErr.message }, 500); }
+  return json({ ok: true, ecoleId, code, login: LOGIN_DIRECTION, mdp });
+}
+
+// Accès perdu avant la première connexion : un nouveau mot de passe. Dès que
+// la direction s'est connectée UNE fois, l'école a sa vie propre et la DSEE
+// ne peut plus rien sur son compte — `premiere_co` ne suffit pas, EduGest la
+// remet à vrai quand il réinitialise un mot de passe.
+async function accesEcole(admin: Admin, agent: AgentAppelant & { territoire_id: string }, ecoleId: string): Promise<Response> {
+  const { data: lien, error } = await admin.from("etat_ecoles").select("ecole_id, ecoles(code)")
+    .eq("ecole_id", ecoleId).eq("territoire_id", agent.territoire_id).not("inscrite_par", "is", null).maybeSingle();
+  if (error) throw error;
+  if (!lien) return json({ error: "École introuvable parmi celles que votre DSEE a inscrites." }, 404);
+  const { data: compte, error: cErr } = await admin.from("comptes").select("user_id, login")
+    .eq("ecole_id", ecoleId).eq("role", "direction").order("created_at").order("id").limit(1).maybeSingle();
+  if (cErr) throw cErr;
+  const direction = compte as { user_id: string | null; login: string } | null;
+  if (!direction?.user_id) return json({ error: "Cette école n'a pas de compte direction." }, 404);
+  const { data: auth, error: uErr } = await admin.auth.admin.getUserById(direction.user_id);
+  if (uErr || !auth?.user) throw uErr || new Error("Compte introuvable.");
+  if (auth.user.last_sign_in_at) {
+    return json({ error: "La direction s'est déjà connectée : elle seule gère son accès (« Mot de passe oublié »)." }, 403);
+  }
+  const mdp = motDePasseTemporaire();
+  const { error: refus } = await admin.auth.admin.updateUserById(direction.user_id, { password: mdp });
+  if (refus) return json({ error: refus.message }, 500);
+  return json({ ok: true, code: (lien as unknown as { ecoles: { code: string } }).ecoles.code, login: direction.login, mdp });
+}
 
 // Territoire qui ne convient pas au niveau, identifiant déjà pris : dits
 // clairement ; le reste remonte tel quel.
@@ -147,6 +246,17 @@ Deno.serve(async (req) => {
       if (!qui.superadmin) return json({ error: "Accès réservé au superadmin EduGest." }, 403);
       if (!estUuid(corps.ecoleId)) return json({ error: "École introuvable." }, 404);
       return await calculer(admin, corps.ecoleId);
+    }
+
+    if (corps.action === "inscrire_ecole" || corps.action === "acces_ecole") {
+      if (qui.superadmin || !peutInscrireEcole(qui.agent)) return json({ error: "Seul un agent de DSEE inscrit une école, dans son secteur." }, 403);
+      if (corps.action === "acces_ecole") {
+        if (!estUuid(corps.ecoleId)) return json({ error: "École introuvable." }, 404);
+        return await accesEcole(admin, qui.agent, corps.ecoleId);
+      }
+      const e = validerEcole(corps);
+      if ("error" in e) return json(e, 400);
+      return await inscrireEcole(admin, qui.agent, e.ecole, corps.confirme === true);
     }
 
     if (corps.action === "creer_agent") {

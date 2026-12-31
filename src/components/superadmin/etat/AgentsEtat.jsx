@@ -4,33 +4,12 @@ import { C } from "../../../constants";
 import { activerAgent, creerAgent, modifierAgent, reinitialiserAgent } from "../../../backend/etat-supabase";
 import { territoiresOrdonnes } from "../../../etat-tableau";
 import { CODE_ETAT, NIVEAUX_ETAT, TERRITOIRE_DU_NIVEAU } from "../../../session-etat";
+import { AccesRemis } from "../../etat/AccesRemis";
 import { dateHeure } from "../../etat/format-etat";
 
 // i18n-ignore — exemple d'identifiant
 const EXEMPLE_LOGIN = "dpe.boke";
 const VIDE = { id: "", nom: "", fonction: "", login: "", niveau: "dpe", territoireId: "" };
-
-// Accès remis à l'agent, montré une seule fois : EduGest ne garde pas le mot
-// de passe.
-function Acces({ acces, onFermer, S }) {
-  const { t } = useTranslation();
-  const [copie, setCopie] = useState(false);
-  const texte = [
-    `${t("etat.admin.agents.codeEcole")} : ${CODE_ETAT}`,
-    `${t("etat.admin.agents.identifiant")} : ${acces.login}`,
-    `${t("etat.admin.agents.mdpTemporaire")} : ${acces.mdp}`,
-  ].join("\n");
-  const copier = () => navigator.clipboard?.writeText(texte).then(() => setCopie(true)).catch(() => {});
-  return (
-    <div data-testid="acces-agent" style={{ ...S.card, padding: "16px 20px", marginBottom: 14, borderInlineStart: `4px solid ${C.green}` }}>
-      <strong style={{ fontSize: 14 }}>{t("etat.admin.agents.accesDe", { nom: acces.nom })}</strong>
-      <pre style={{ margin: "10px 0", fontSize: 14, fontFamily: "ui-monospace,Consolas,monospace", whiteSpace: "pre-wrap" }}>{texte}</pre>
-      <p style={{ margin: "0 0 10px", fontSize: 12, color: "#6b7280" }}>{t("etat.admin.agents.accesAide")}</p>
-      <button type="button" style={S.btn(C.blue)} onClick={copier}>{t(copie ? "etat.admin.agents.copie" : "etat.admin.agents.copier")}</button>{" "}
-      <button type="button" style={S.btn("#6b7280")} onClick={onFermer}>{t("etat.admin.agents.fermer")}</button>
-    </div>
-  );
-}
 
 // Comptes des agents de l'État : création, territoire, mot de passe, accès
 // coupé ou rétabli. Un agent ne se supprime pas : il se désactive.
@@ -78,7 +57,8 @@ export function AgentsEtat({ S, donnees, executer, niveaux = NIVEAUX_ETAT, sansT
 
   const etiquette = { display: "flex", flexDirection: "column", gap: 4, fontSize: 11, fontWeight: 700, color: "#6b7280", flex: "1 1 180px" };
   return (<>
-    {acces && <Acces acces={acces} S={S} onFermer={() => setAcces(null)} />}
+    {acces && <AccesRemis S={S} testId="acces-agent" titre={t("etat.admin.agents.accesDe", { nom: acces.nom })}
+      code={CODE_ETAT} login={acces.login} mdp={acces.mdp} aide={t("etat.admin.agents.accesAide")} onFermer={() => setAcces(null)} />}
     <form onSubmit={enregistrer} style={{ ...S.card, padding: "16px 20px", marginBottom: 14 }}>
       <strong style={{ fontSize: 14 }}>{t(form.id ? "etat.admin.agents.modifier" : "etat.admin.agents.nouveau")}</strong>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "12px 0" }}>

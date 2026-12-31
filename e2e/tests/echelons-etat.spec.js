@@ -2,7 +2,8 @@
 // délégué ; la direction range son école sous cette DSEE et donne son accord,
 // daté et signé ; le délégué et la DPE voient l'école, la DPE voisine non.
 // Personne ne crée un compte hors de son niveau ni de son territoire, et un
-// agent ne lit toujours aucune table.
+// agent ne lit toujours aucune table. Le délégué inscrit une école : elle
+// reste sans partage tant que sa propre direction n'a pas dit oui.
 //
 // Identifiants et territoires tirés au hasard à chaque passage : le spec se
 // relance sur la même base.
@@ -19,12 +20,16 @@ const DSEE = `DSEE Echelons ${SUFFIXE}`;
 const MDP = `E2e-Echelon-${SUFFIXE}`;
 const DPE = { login: `dpe.ech${SUFFIXE}`, nom: `DPE Echelons ${SUFFIXE}` };
 const VOISIN = { login: `dpe.voi${SUFFIXE}`, nom: `DPE Voisine ${SUFFIXE}` };
+// L'école que le délégué inscrit lui-même.
+const INSCRITE = { nom: `Ecole Inscrite ${SUFFIXE}`, ville: "Ville Test", responsable: `Directeur Test ${SUFFIXE}`, telephone: "622 00 01 11" };
+const CODE_INSCRITE = `ecole-inscrite-${SUFFIXE}`;
 const DELEGUE = { login: `dsee.ech${SUFFIXE}`, nom: `Delegue Echelons ${SUFFIXE}` };
 
 test.describe.configure({ mode: "serial" });
 
 const ids = {};
 let mdpDelegue = "";
+let mdpInscrite = "";
 
 // Agent prêt à travailler (mot de passe déjà choisi), posé comme le fait la
 // fonction Edge `etat`.
@@ -67,15 +72,21 @@ test.beforeAll(async () => {
   ids.voisin = await poserAgent(admin, VOISIN, "dpe", ids.voisine);
 });
 
-test("la DPE ajoute sa DSEE puis crée le compte de son délégué", async ({ page }) => {
-  page.on("dialog", (d) => d.accept());
+// L'agent se connecte à l'écran ; rend son tableau de bord.
+async function ouvrirTableau(page, login) {
   await page.goto("/");
   await page.getByPlaceholder("Ex. : citadelle").fill("etat");
-  await page.getByPlaceholder("Identifiant, téléphone ou e-mail").fill(DPE.login);
+  await page.getByPlaceholder("Identifiant, téléphone ou e-mail").fill(login);
   await page.getByPlaceholder("Votre mot de passe").fill(MDP);
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
   const tableau = page.getByTestId("tableau-bord-etat");
   await expect(tableau).toBeVisible({ timeout: 30_000 });
+  return tableau;
+}
+
+test("la DPE ajoute sa DSEE puis crée le compte de son délégué", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  const tableau = await ouvrirTableau(page, DPE.login);
 
   await tableau.getByRole("button", { name: "Mes DSEE", exact: true }).click();
   await tableau.getByLabel("Nom de la DSEE").fill(DSEE);
@@ -192,4 +203,79 @@ test("le délégué et sa DPE voient l'école, la voisine non ; l'accord retiré
   expect(retire).toMatchObject({ partage: false, accordLe: null, accordPar: null });
   expect(await ecolesVues(delegue)).not.toContain(ECOLE.nom);
   expect(await ecolesVues(dpe)).not.toContain(ECOLE.nom);
+});
+
+test("le délégué inscrit une école de son secteur, avec le compte de sa direction, sans partage", async ({ page }) => {
+  // Un nom déjà pris se demande : ici on répond non.
+  const questions = [];
+  page.on("dialog", (d) => { questions.push(d.message()); return d.dismiss(); });
+  const tableau = await ouvrirTableau(page, DELEGUE.login);
+  await tableau.getByRole("button", { name: "Inscrire une école", exact: true }).click();
+  const remplir = async () => {
+    await tableau.getByLabel("Nom de l'école").fill(INSCRITE.nom);
+    await tableau.getByLabel("Ville ou village").fill(INSCRITE.ville);
+    await tableau.getByLabel("Nom du directeur").fill(INSCRITE.responsable);
+    await tableau.getByLabel("Téléphone du directeur").fill(INSCRITE.telephone);
+    await tableau.getByRole("button", { name: "Inscrire l'école", exact: true }).click();
+  };
+  await remplir();
+  const acces = page.getByTestId("acces-ecole");
+  await expect(acces).toContainText(`Code école : ${CODE_INSCRITE}`, { timeout: 30_000 });
+  mdpInscrite = (await acces.innerText()).match(/Mot de passe temporaire : (\S+)/)?.[1] || "";
+  expect(mdpInscrite).toHaveLength(12);
+  await expect(tableau.getByRole("row", { name: new RegExp(INSCRITE.nom) })).toContainText("pas encore connecté");
+
+  await remplir();
+  await expect.poll(() => questions.length, { timeout: 30_000 }).toBe(1);
+  expect(questions[0]).toContain("existe déjà dans votre secteur");
+
+  const admin = clientAdmin();
+  const { data: ecoles } = await admin.from("ecoles").select("id, code, plan, actif, type_espace, extra").eq("nom", INSCRITE.nom);
+  expect(ecoles).toHaveLength(1);
+  expect(ecoles[0]).toMatchObject({ code: CODE_INSCRITE, plan: "gratuit", actif: true, type_espace: "ecole" });
+  expect(ecoles[0].extra).toMatchObject({ ville: INSCRITE.ville, telephone: "622000111", statutEtablissement: "public" });
+  ids.inscrite = ecoles[0].id;
+  const { data: lien } = await admin.from("etat_ecoles").select("territoire_id, partage, accord_le, accord_par, inscrite_par").eq("ecole_id", ids.inscrite).single();
+  expect(lien).toEqual({ territoire_id: ids.dsee, partage: false, accord_le: null, accord_par: null, inscrite_par: ids.delegue });
+  const { data: comptes } = await admin.from("comptes").select("login, role, nom, premiere_co").eq("ecole_id", ids.inscrite);
+  expect(comptes).toEqual([{ login: "direction", role: "direction", nom: INSCRITE.responsable, premiere_co: true }]);
+});
+
+test("inscrire une école : la DSEE seulement, et rien n'est partagé avant l'accord de la direction", async () => {
+  const fiche = { action: "inscrire_ecole", ...INSCRITE, nom: `Ecole Refusee ${SUFFIXE}` };
+  const delegue = await clientAgent(DELEGUE.login);
+  const dpe = await clientAgent(DPE.login);
+  const compta = await clientConnecte(DIRECTION);
+  for (const sb of [dpe, compta]) {
+    expect(await statut(sb, fiche)).toBe(403);
+    expect(await statut(sb, { action: "acces_ecole", ecoleId: ids.inscrite })).toBe(403);
+    expect((await sb.rpc("etat_ecoles_inscrites")).error).not.toBeNull();
+  }
+  // Mot de passe encore temporaire : rien ne s'inscrit.
+  await clientAdmin().from("etat_agents").update({ premiere_co: true }).eq("id", ids.delegue);
+  expect(await statut(delegue, fiche)).toBe(403);
+  await clientAdmin().from("etat_agents").update({ premiere_co: false }).eq("id", ids.delegue);
+  // Fiche incomplète : refusée, et aucune école n'est restée de ces essais.
+  expect(await statut(delegue, { ...fiche, telephone: "" })).toBe(400);
+  expect((await clientAdmin().from("ecoles").select("id").eq("nom", fiche.nom)).data).toEqual([]);
+
+  // Une école que la DSEE n'a pas inscrite lui reste fermée.
+  expect(await statut(delegue, { action: "acces_ecole", ecoleId: await ecoleId(clientAdmin()) })).toBe(404);
+  // Accès perdu avant la première connexion : un nouveau remplace l'ancien.
+  const { data: nouveau } = await delegue.functions.invoke("etat", { body: { action: "acces_ecole", ecoleId: ids.inscrite } });
+  expect(nouveau).toMatchObject({ code: CODE_INSCRITE, login: "direction" });
+  await expect(clientConnecte({ login: "direction", mdp: mdpInscrite, code: CODE_INSCRITE })).rejects.toThrow();
+
+  const inscrites = async () => (await delegue.rpc("etat_ecoles_inscrites")).data.map((e) => [e.nom, e.partage]);
+  expect(await ecolesVues(delegue)).not.toContain(INSCRITE.nom);
+  const direction = await clientConnecte({ login: "direction", mdp: nouveau.mdp, code: CODE_INSCRITE });
+  // La direction s'est connectée : la DSEE ne touche plus à son compte.
+  expect(await statut(delegue, { action: "acces_ecole", ecoleId: ids.inscrite })).toBe(403);
+  expect(await inscrites()).toEqual([[INSCRITE.nom, false]]);
+
+  const { data: accord, error } = await direction.rpc("etat_ecole_declarer", { p_territoire: ids.dsee, p_partage: true });
+  expect(error).toBeNull();
+  expect(accord).toMatchObject({ partage: true, accordPar: INSCRITE.responsable });
+  expect(await inscrites()).toEqual([[INSCRITE.nom, true]]);
+  expect(await ecolesVues(delegue)).toContain(INSCRITE.nom);
 });

@@ -64,6 +64,10 @@ export const ajouterSecteur = (nom) => rpc("etat_secteur_ajouter", { p_nom: nom 
 export const renommerSecteur = (id, nom) => rpc("etat_secteur_renommer", { p_id: id, p_nom: nom });
 export const supprimerSecteur = (id) => rpc("etat_secteur_supprimer", { p_id: id });
 
+// Une DSEE suit les écoles qu'elle a inscrites :
+// [{ id, nom, code, ville, inscriteLe, partage, premiereCo }].
+export const lireEcolesInscrites = async () => (await rpc("etat_ecoles_inscrites")) || [];
+
 // — Côté direction d'une école —
 // Le découpage du pays et ce que l'école a déclaré : { territoires, ecole }
 // (ecole : null tant que rien n'est déclaré).
@@ -95,7 +99,7 @@ export async function chargerAdministrationEtat() {
     toutesLesPages((de, a) => sb.from("etat_agents").select("id, login, nom, fonction, niveau, territoire_id, actif, premiere_co, vu_le, cree_par").order("nom").order("id").range(de, a)),
     toutesLesPages((de, a) => sb.from("ecoles").select("id, nom, legal, extra->ville, actif, supprime, type_espace").order("nom").order("id").range(de, a)),
     // i18n-ignore — noms de colonnes
-    toutesLesPages((de, a) => sb.from("etat_ecoles").select("ecole_id, territoire_id, partage, accord_le, accord_par").order("ecole_id").range(de, a)),
+    toutesLesPages((de, a) => sb.from("etat_ecoles").select("ecole_id, territoire_id, partage, accord_le, accord_par, inscrite_par").order("ecole_id").range(de, a)),
     // i18n-ignore — noms de colonnes
     toutesLesPages((de, a) => sb.from("etat_chiffres").select("ecole_id, annee, calcule_le").order("ecole_id").order("annee").range(de, a)),
   ]);
@@ -114,6 +118,7 @@ export async function chargerAdministrationEtat() {
       id: e.id, nom: e.nom, declare: localisationDeclaree(e),
       territoireId: lien.get(e.id)?.territoire_id || null, partage: lien.get(e.id)?.partage === true,
       accordLe: lien.get(e.id)?.accord_le || null, accordPar: lien.get(e.id)?.accord_par || "",
+      inscritePar: nomAgent.get(lien.get(e.id)?.inscrite_par) || "",
       annee: calcul.get(e.id)?.annee || null, calculeLe: calcul.get(e.id)?.calcule_le || null,
     })),
   };
@@ -153,17 +158,21 @@ export async function supprimerTerritoire(id) {
   verifierEcriture(await getSupabase().from("etat_territoires").delete().eq("id", id).select("id"));
 }
 
-// Fonction Edge `etat`. Le corps d'une réponse en erreur porte le message.
+// Fonction Edge `etat`. Le corps d'une réponse en erreur porte le message, et
+// `doublon` quand une école porte déjà le nom à inscrire.
 async function appeler(body) {
   const { data, error } = await getSupabase().functions.invoke("etat", { body });
   if (!error) return data;
-  let message = "";
-  try { message = (await error.context?.json())?.error || ""; } catch { /* réponse illisible */ }
-  throw new Error(message || error.message);
+  let corps = null;
+  try { corps = await error.context?.json(); } catch { /* réponse illisible */ }
+  throw Object.assign(new Error(corps?.error || error.message), corps?.doublon ? { doublon: corps.doublon } : {});
 }
 
 export const creerAgent = (agent) => appeler({ action: "creer_agent", ...agent });
 export const modifierAgent = (agentId, agent) => appeler({ action: "modifier_agent", agentId, ...agent });
 export const activerAgent = (agentId, actif) => appeler({ action: "activer_agent", agentId, actif });
 export const reinitialiserAgent = (agentId) => appeler({ action: "reinitialiser_agent", agentId });
+// DSEE : { code, login, mdp } de la direction, le mot de passe montré une fois.
+export const inscrireEcole = (ecole) => appeler({ action: "inscrire_ecole", ...ecole });
+export const accesEcoleInscrite = (ecoleId) => appeler({ action: "acces_ecole", ecoleId });
 export const calculerEcole = (ecoleId) => appeler({ action: "calculer", ecoleId });

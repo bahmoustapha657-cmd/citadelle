@@ -41,7 +41,8 @@ export function EcolesEtat({ S, donnees, executer }) {
         <thead><tr>{["ecole", "territoire", "partage", "calcul"].map((c) => <th key={c} style={S.th}>{t(`etat.admin.ecoles.colonnes.${c}`)}</th>)}</tr></thead>
         <tbody>{visibles.map((e) => (
           <tr key={e.id} style={{ opacity: occupee === e.id ? 0.5 : 1 }}>
-            <td style={{ ...S.td, minWidth: 170 }}><strong>{e.nom}</strong>{e.declare && <div style={{ fontSize: 11, color: "#6b7280" }}>{e.declare}</div>}</td>
+            <td style={{ ...S.td, minWidth: 170 }}><strong>{e.nom}</strong>{e.declare && <div style={{ fontSize: 11, color: "#6b7280" }}>{e.declare}</div>}
+              {e.inscritePar && <div style={{ fontSize: 11, color: "#6b7280" }}>{t("etat.admin.ecoles.inscritePar", { nom: e.inscritePar })}</div>}</td>
             <td style={S.td}>
               <select aria-label={t("etat.admin.ecoles.territoireDe", { ecole: e.nom })} value={e.territoireId || ""} disabled={!!occupee} style={{ ...S.input, maxWidth: 260 }}
                 onChange={(ev) => lancer(e, () => rattacherEcole(e.id, { territoireId: ev.target.value, partage: e.partage }))}>

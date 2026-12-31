@@ -3,10 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  DOMAINE_ETAT, SELECT_ELEVE, TERRITOIRE_DU_NIVEAU, eleveDepuisLigne, emailAgent, motDePasseTemporaire, schoolInfoEtat, validerFiche, validerLogin,
+  DOMAINE_ETAT, SELECT_ELEVE, TERRITOIRE_DU_NIVEAU, codesPossibles, eleveDepuisLigne, emailAgent, memeNomEcole, motDePasseTemporaire,
+  peutInscrireEcole, schoolInfoEtat, validerEcole, validerFiche, validerLogin,
 } from "../supabase/functions/etat/regles.ts";
 import { etatEmailFor } from "../src/backend.js";
-import { GERE_SES_SECTEURS, NIVEAUX_GERES, TERRITOIRE_DU_NIVEAU as NIVEAUX_ECRAN } from "../src/session-etat.js";
+import { GERE_SES_SECTEURS, INSCRIT_ECOLES, NIVEAUX_GERES, TERRITOIRE_DU_NIVEAU as NIVEAUX_ECRAN } from "../src/session-etat.js";
 
 const TERRITOIRE = "10000000-0000-4000-8000-000000000001";
 
@@ -86,4 +87,45 @@ test("chaque niveau gère celui juste en dessous : l'écran suit la base (etat_d
   }
   assert.deepEqual(Object.keys(NIVEAUX_GERES), rang);
   assert.deepEqual([...GERE_SES_SECTEURS].sort(), ["dce", "dpe"]);
+});
+
+// ── Une DSEE inscrit une école ──
+const FICHE_ECOLE = { nom: "École Test", ville: "Coyah", statut: "public", responsable: "Directeur Test", telephone: "622 00 01 11" };
+
+test("seul un agent de DSEE au mot de passe déjà choisi inscrit une école ; l'écran suit la même règle", () => {
+  const agent = (niveau, plus = {}) => ({ id: TERRITOIRE, niveau, territoire_id: TERRITOIRE, premiere_co: false, ...plus });
+  for (const niveau of Object.keys(TERRITOIRE_DU_NIVEAU)) {
+    assert.equal(peutInscrireEcole(agent(niveau)), niveau === "dsee", niveau);
+    assert.equal(INSCRIT_ECOLES.has(niveau), niveau === "dsee", niveau);
+  }
+  assert.equal(peutInscrireEcole(agent("dsee", { premiere_co: true })), false, "mot de passe temporaire");
+  assert.equal(peutInscrireEcole(agent("dsee", { territoire_id: null })), false, "sans secteur");
+});
+
+test("fiche d'une école : nettoyée, et jamais de territoire, de partage ni de plan venus de l'écran", () => {
+  const { ecole } = validerEcole({ ...FICHE_ECOLE, nom: "  École   Test ", territoireId: TERRITOIRE, partage: true, plan: "premium" });
+  assert.deepEqual(ecole, { nom: "École Test", ville: "Coyah", statut: "public", responsable: "Directeur Test", telephone: "622000111" });
+  assert.equal(validerEcole({ ...FICHE_ECOLE, statut: "autre" }).ecole.statut, "prive");
+});
+
+test("fiche d'une école incomplète, ou nom qui ferait un code réservé : refusée", () => {
+  for (const champ of ["nom", "ville", "responsable", "telephone"]) assert.ok("error" in validerEcole({ ...FICHE_ECOLE, [champ]: " " }), champ);
+  assert.ok("error" in validerEcole({ ...FICHE_ECOLE, telephone: "622 00" }));
+  // « etat » et « superadmin » ne sont pas des écoles ; un numéro est l'espace d'un enseignant.
+  for (const nom of ["État", "Superadmin", "622000111", "622000111-2", "مدرسة"]) assert.ok("error" in validerEcole({ ...FICHE_ECOLE, nom }), nom);
+});
+
+test("codes d'une école : le nom, puis le nom et la ville, puis un rang, sans doublon ni dépassement", () => {
+  const codes = codesPossibles("École Test", "Coyah");
+  assert.deepEqual(codes.slice(0, 3), ["ecole-test", "ecole-test-coyah", "ecole-test-coyah-2"]);
+  for (const liste of [codes, codesPossibles("Groupe scolaire au nom vraiment très long de la ville", "Coyah")]) {
+    assert.equal(new Set(liste).size, liste.length);
+    // Écrits tels quels dans un filtre : rien d'autre que ces caractères.
+    for (const code of liste) assert.match(code, /^[a-z0-9-]{2,40}$/);
+  }
+});
+
+test("même nom d'école malgré les accents, les majuscules et la ponctuation", () => {
+  assert.ok(memeNomEcole("École Primaire  de Test", "ecole primaire de test"));
+  assert.ok(!memeNomEcole("École Test 1", "École Test 2"));
 });

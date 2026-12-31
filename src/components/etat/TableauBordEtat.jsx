@@ -4,7 +4,7 @@ import Logo from "../../Logo";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 import { SECTIONS_ECOLE } from "../../constants";
 import { dernierCalcul } from "../../etat-tableau";
-import { GERE_SES_SECTEURS, NIVEAUX_GERES } from "../../session-etat";
+import { GERE_SES_SECTEURS, INSCRIT_ECOLES, NIVEAUX_GERES } from "../../session-etat";
 import { BlocAbsences, BlocEffectifs, BlocEnseignants, BlocResultats } from "./BlocsEtat";
 import { ComparaisonEtat } from "./ComparaisonEtat";
 import { GestionEtat } from "./GestionEtat";
@@ -50,7 +50,7 @@ function Tuiles({ vue }) {
 // territoire (effectifs, résultats, enseignants, absences et abandons).
 // Aucun nom d'élève, aucun montant : le serveur ne les envoie pas.
 // Le ministère, une IRE, une DPE ou une DCE y gère aussi les agents du
-// niveau juste en dessous (GestionEtat).
+// niveau juste en dessous, et une DSEE y inscrit des écoles (GestionEtat).
 export function TableauBordEtat({ utilisateur, deconnecter }) {
   const { t } = useTranslation();
   const [page, setPage] = useState("tableau");
@@ -58,6 +58,7 @@ export function TableauBordEtat({ utilisateur, deconnecter }) {
     "tableau",
     ...(NIVEAUX_GERES[utilisateur.niveauEtat]?.length ? ["agents"] : []),
     ...(GERE_SES_SECTEURS.has(utilisateur.niveauEtat) ? ["secteurs"] : []),
+    ...(INSCRIT_ECOLES.has(utilisateur.niveauEtat) ? ["ecoles"] : []),
   ];
   const e = useTableauEtat({ utilisateur });
   const { vue, donnees, chemin } = e;

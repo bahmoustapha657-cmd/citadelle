@@ -5106,6 +5106,7 @@
       "contient": "Ce territoire contient encore des écoles, des agents ou d'autres territoires.",
       "existe": "Ce nom existe déjà à cet endroit.",
       "ecoles": {
+        "inscritePar": "Inscrite par {{nom}}",
         "accordDe": "Accord de {{nom}}, le {{date}}",
         "sansAccord": "Ouvert par EduGest, sans accord écrit de l'école",
         "rechercher": "Rechercher une école",
@@ -5191,7 +5192,38 @@
       "titre": "Mes agents · {{territoire}}",
       "intro": "Créez ici les comptes du niveau juste en dessous du vôtre, dans votre territoire. Chaque agent ne voit que les écoles partagées de son propre territoire. Remettez-lui son accès en main propre : le mot de passe temporaire ne s'affiche qu'une fois.",
       "sansSecteur": "Aucune DSEE dans votre territoire : ajoutez-la d'abord dans « Mes DSEE ».",
+      "ecoles": {
+        "titre": "Inscrire une école · {{territoire}}",
+        "intro": "Inscrivez ici une école de votre secteur et remettez son accès au directeur. Vous ne verrez ses chiffres que s'il donne son accord, depuis son propre compte.",
+        "nouvelle": "Nouvelle école",
+        "nom": "Nom de l'école",
+        "ville": "Ville ou village",
+        "statut": "Statut",
+        "responsable": "Nom du directeur",
+        "telephone": "Téléphone du directeur",
+        "aide": "Écrivez le nom complet de l'école : il sert à former son code de connexion.",
+        "inscrire": "Inscrire l'école",
+        "accesAide": "Notez-le maintenant : il ne s'affichera plus. Remettez-le au directeur en main propre. Il choisira son mot de passe à la première connexion, puis donnera ou non son accord dans Paramètres → Suivi par l'État.",
+        "doublon": {
+          "secteur": "Une école « {{nom}} » existe déjà dans votre secteur. Est-ce bien une AUTRE école ?",
+          "ailleurs": "Une école « {{nom}} » existe déjà ailleurs dans EduGest. Est-ce bien une AUTRE école ?"
+        },
+        "colonnes": {
+          "ecole": "École",
+          "code": "Code école",
+          "etat": "Où elle en est"
+        },
+        "etats": {
+          "jamais": "Le directeur ne s'est pas encore connecté",
+          "attente": "En attente de l'accord de l'école",
+          "partage": "Chiffres partagés"
+        },
+        "nouvelAcces": "Nouvel accès",
+        "confirmerAcces": "Créer un nouveau mot de passe pour « {{nom}} » ? L'ancien ne marchera plus.",
+        "aucune": "Aucune école inscrite pour l'instant."
+      },
       "pages": {
+        "ecoles": "Inscrire une école",
         "titre": "Pages",
         "tableau": "Tableau de bord",
         "agents": "Mes agents",
