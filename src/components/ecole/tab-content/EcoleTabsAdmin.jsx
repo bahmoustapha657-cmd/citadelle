@@ -141,6 +141,7 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
 
       {/* ── MATIÈRES ── */}
       {e.tab === "matieres" && <MatieresTab
+        section={section}
         matieres={e.matieresToutes}
         cMat={e.cMat}
         ajMat={e.ajMat}
@@ -148,10 +149,8 @@ export function EcoleTabsAdmin({ e, section, avecEns, userRole, annee, maxNote, 
         supMat={e.supMat}
         classes={e.classes}
         matieresPredefinies={matieresPredefinies}
-        form={e.form}
-        setForm={e.setForm}
-        modal={e.modal}
-        setModal={e.setModal}
+        notes={e.notes}
+        allerAuxClasses={() => e.setTab("classes")}
         canCreate={e.canCreate}
         canEdit={e.canEdit}
       />}

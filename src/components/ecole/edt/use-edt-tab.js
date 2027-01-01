@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { SchoolContext } from "../../../contexts/SchoolContext";
 import { COULEURS, niveauRank, tranchesEdt, makeFindEns, getJoursOuvrablesPourClasse, getJoursOuvrablesUnion } from "./edt-utils";
 import { creneauxCopies, memeTitulaireDesDeux, sectionATitulaire, titulaireDeClasse } from "./edt-titulaire";
+import { niveauPrimaire } from "../../../programme-primaire";
 
 // État et dérivations de l'onglet emploi du temps : vue grille/liste, plage
 // horaire et durée des tranches, classe active, couleurs matières, et la copie
@@ -13,6 +14,7 @@ export function useEdtTab({ maxNote, section, classes, matieres, ens, emplois, f
   const [edtCellule, setEdtCellule] = useState(null);
   const [edtDuree, setEdtDuree] = useState(maxNote === 10 ? 60 : 120);
   const [edtGeneralOuvert, setEdtGeneralOuvert] = useState(false);
+  const [modeleOuvert, setModeleOuvert] = useState(false);
   const [edtHeureDebut, setEdtHeureDebut] = useState("08:00");
   const [edtHeureFin, setEdtHeureFin] = useState("14:00");
 
@@ -41,6 +43,8 @@ export function useEdtTab({ maxNote, section, classes, matieres, ens, emplois, f
   // Primaire et maternelle : le titulaire tient la classe (cf. edt-titulaire).
   const parTitulaire = sectionATitulaire(section);
   const titulaire = parTitulaire ? titulaireDeClasse(classeEdtActuelle, ens, classes) : "";
+  // Primaire : un emploi du temps modèle existe pour chaque niveau du programme.
+  const avecModele = section === "primaire" && !!niveauPrimaire(classeEdtActuelle);
   // Même titulaire, même heure, deux de ses classes : classe multigrade, pas
   // un conflit (cf. memeTitulaireDesDeux).
   const multigrade = (a, b) => parTitulaire && memeTitulaireDesDeux(a, b, ens, classes);
@@ -68,6 +72,7 @@ export function useEdtTab({ maxNote, section, classes, matieres, ens, emplois, f
     edtCellule, setEdtCellule,
     edtDuree, setEdtDuree,
     edtGeneralOuvert, setEdtGeneralOuvert,
+    avecModele, modeleOuvert, setModeleOuvert,
     edtHeureDebut, setEdtHeureDebut,
     edtHeureFin, setEdtHeureFin,
     TRANCHES, TRANCHES_IMPRESSION, TRANCHES_GENERAL, nbTranchesGeneral, jours, joursGeneral,
