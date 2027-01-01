@@ -82,19 +82,21 @@ test("portail rouvert avant les réglages de l'école : la note part sous la pé
   await page.reload();
   await page.getByRole("button", { name: /Saisir des notes/ }).click();
   const periodeListe = page.locator("select").filter({ has: page.locator("option", { hasText: /^S1$/ }) }).first();
-  await expect(periodeListe).toHaveValue("S1", { timeout: 30_000 });
+  // Période du jour : S1 ou S2 selon la date où tourne l'essai, jamais « T… ».
+  await expect(periodeListe).toHaveValue(/^S[12]$/, { timeout: 30_000 });
+  const affichee = await periodeListe.inputValue();
 
   // Champ sous son libellé (<label> puis <select> ou <input>).
   const champ = (libelle, balise) => page.locator("div").filter({ has: page.locator("label", { hasText: libelle }) }).last().locator(balise);
   await page.getByRole("button", { name: "Nouvelle note", exact: true }).click();
   await expect(champ("Élève", "select").locator("option", { hasText: ELEVE.prenom })).toHaveCount(1, { timeout: 30_000 });
   await champ("Élève", "select").selectOption(idEleve);
-  await expect(champ("Période", "select")).toHaveValue("S1");
-  await champ("Mois", "select").selectOption("Nov");
+  await expect(champ("Période", "select")).toHaveValue(affichee);
+  await champ("Mois", "select").selectOption("Fév"); // le mois commun aux deux semestres
   await page.getByRole("spinbutton").fill("14");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Note enregistrée.")).toBeVisible();
 
   await expect.poll(async () => (await lireNotes(idEleve)).map((n) => [n.periode, n.mois, Number(n.note), n.matiere]), { timeout: 30_000 })
-    .toEqual([["S1", "Nov", 14, MATIERE]]);
+    .toEqual([[affichee, "Fév", 14, MATIERE]]);
 });

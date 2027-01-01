@@ -7,6 +7,7 @@ import { getDefaultPeriodeForSection, getPeriodesForSection } from "../../period
 import { SchoolContext } from "../../contexts/SchoolContext";
 import { useFirestore } from "../../hooks/useFirestore";
 import { useAnneeConsultee } from "../../hooks/use-annee-consultee";
+import { periodeDuJour } from "../../notes-mois";
 import { getActiveNoteForms } from "../../evaluation-forms";
 import { matieresEvaluees } from "../../matiere-nature";
 import { evaluationDeLAnnee, matieresPourAnnee, schoolInfoPourAnnee } from "../../reglages-annee";
@@ -67,7 +68,7 @@ export function useEcole({
   // de la nouvelle année se confondrait avec le T1 de l'ancienne dans les
   // grilles, les moyennes et les bulletins.
   // Périodes de la section : nécessaires AVANT le chargement des notes, pour
-  // savoir laquelle afficher en premier (cf. periodePrioritaire).
+  // savoir lesquelles charger en premier (cf. periodesPrioritaires).
   // Trois rythmes possibles, plus deux : la maternelle a sa propre
   // périodicité. Tant qu'elle n'en avait pas, tout ce qui n'était pas
   // « primaire » basculait sur le secondaire — la maternelle se voyait donc
@@ -75,6 +76,9 @@ export function useEcole({
   // (period-utils ramène college/lycee au réglage du secondaire.)
   const periodes = getPeriodesForSection(schoolInfo, section, moisAnnee);
   const defaultPeriode = periodes[0] || getDefaultPeriodeForSection(schoolInfo, section);
+  // Période proposée à la SAISIE des notes : celle du jour (cf. notes-mois.js).
+  // Les bulletins et l'Aperçu s'ouvrent sur la première, defaultPeriode.
+  const periodeSaisie = periodeDuJour({ periodes, moisAnnee, annee: anneeConsultee, anneeEnCours: anneeOfficielle });
 
   const { items: classes, chargement: cC, ajouter: ajC, modifier: modC, supprimer: supC } = useFirestore(cleClasses);
   const { items: ens, chargement: cEns, ajouter: ajEns, modifier: modEns, supprimer: supEns } = useFirestore(cleEns);
@@ -83,9 +87,10 @@ export function useEcole({
   const { items: paieEns } = useFirestore("paieEnseignants");
   const paieParId = useMemo(() => indexerPaie(paieEns), [paieEns]);
   // Les notes d'une année entière pèsent des milliers de lignes alors que
-  // l'écran n'en affiche qu'une période : on charge celle-ci d'abord, le reste
-  // suit dans la foulée (les deux requêtes partent ensemble).
-  const { items: notes, chargement: cN, ajouter: ajNraw, modifier: modN, supprimer: supN } = useFirestore(cleNotes, { annee: anneeConsultee, periodePrioritaire: defaultPeriode });
+  // l'écran n'en affiche qu'une période : on charge d'abord celle des bulletins
+  // et celle de la saisie (une grille ouverte sans ses notes les ferait saisir
+  // en double), le reste suit dans la foulée (les requêtes partent ensemble).
+  const { items: notes, chargement: cN, ajouter: ajNraw, modifier: modN, supprimer: supN } = useFirestore(cleNotes, { annee: anneeConsultee, periodesPrioritaires: [defaultPeriode, periodeSaisie] });
   // Upsert : une note existante (avec _id) est MISE À JOUR, sinon créée.
   // Évite les doublons quand la grille réenregistre une note déjà saisie.
   const ajN = (item) => ((item && item._id) ? modN(item) : ajNraw(item));
@@ -209,8 +214,10 @@ export function useEcole({
   // revient à sa première période, au lieu d'afficher une période vide.
   const [periodeBChoisie, setPeriodeB] = useState(defaultPeriode);
   const periodeB = periodeBChoisie === PERIODE_ANNEE || periodes.includes(periodeBChoisie) ? periodeBChoisie : defaultPeriode;
-  const [grillePeriodeChoisie, setGrillePeriode] = useState(defaultPeriode);
-  const grillePeriode = periodes.includes(grillePeriodeChoisie) ? grillePeriodeChoisie : defaultPeriode;
+  // Grille : rien de retenu tant qu'on n'a pas choisi. L'année et les réglages
+  // de l'école arrivent après le premier affichage, la période du jour avec eux.
+  const [grillePeriodeChoisie, setGrillePeriode] = useState("");
+  const grillePeriode = periodes.includes(grillePeriodeChoisie) ? grillePeriodeChoisie : periodeSaisie;
   // Section précise : groupe « Primaire » de Paramètres → Évaluations pour
   // la maternelle.
   const noteForms = getActiveNoteForms(schoolInfo, section);
@@ -288,7 +295,7 @@ export function useEcole({
     grilleChanges, setGrilleChanges, grilleSaving, setGrilleSaving,
     grilleMode, setGrilleMode, grilleMatiere, setGrilleMatiere, grilleEleve, setGrilleEleve,
     schoolId, schoolInfo, moisAnnee, toast, logAction, envoyerPush,
-    periodes, defaultPeriode, periodeB, setPeriodeB, grillePeriode, setGrillePeriode,
+    periodes, defaultPeriode, periodeSaisie, periodeB, setPeriodeB, grillePeriode, setGrillePeriode,
     noteForms, defaultNoteType, grilleType, setGrilleType,
     canCreate, canEdit, canPhoto, canCreateDiscipline, canEditDiscipline, canCreateParent, voitSalaires, paieDe, moy, classesUniq,
     elevesFiltres, effectifReel, saveClasse, partagerClasse, saveEnseignant, anneesDispo,

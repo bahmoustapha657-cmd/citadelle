@@ -37,7 +37,7 @@ import { usePropositionsEdt } from "../edt-proposition/use-propositions-edt";
 import { ecouterMiroir } from "../../backend/realtime-supabase";
 import { saveNotesApi } from "./notes-api";
 import { draftKey, draftKeyPeriodeProvisoire, loadDraft, saveDraft, clearDraft } from "./notes-draft";
-import { moisSaisi } from "../../notes-mois";
+import { moisSaisi, periodeDuJour } from "../../notes-mois";
 import { enqueue, queueCount, processQueue } from "./notes-sync-queue";
 import {
   formatEmploiHeure,
@@ -87,9 +87,10 @@ export function usePortailEnseignant({ utilisateur, annee, schoolInfo }) {
 
   const [tab, setTab] = useState("dashboard");
   // Période choisie par l'enseignant ; celle qui sert (liste, nouvelle note,
-  // grille) est toujours une période de l'école (cf. periodeRetenue).
+  // grille) est toujours une période de l'école. Sans choix : celle du jour
+  // (cf. periodeDuJour), recalculée quand les réglages de l'école arrivent.
   const [periodeChoisie, setPeriodeN] = useState("");
-  const periodeN = periodeRetenue(periodeChoisie, periodes);
+  const periodeN = periodes.includes(periodeChoisie) ? periodeChoisie : periodeDuJour({ periodes, moisAnnee, annee: anneeNotes });
   // Classe de travail de l’onglet Notes (enseignant de plusieurs classes,
   // titulaire compris) : liste, nouvelle note et grille s’y limitent.
   const [classeChoisie, setClasseNotes] = useState("");

@@ -141,6 +141,7 @@ export function EcoleTabsPedago({ e, section, avecEns, annee, classesPredefinies
         setNotesVue={e.setNotesVue}
         grilleClasse={e.grilleClasse}
         setGrilleClasse={e.setGrilleClasse}
+        periodeSaisie={e.periodeSaisie}
         grillePeriode={e.grillePeriode}
         setGrillePeriode={e.setGrillePeriode}
         grilleType={e.grilleType}

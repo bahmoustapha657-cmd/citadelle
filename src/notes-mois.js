@@ -65,6 +65,32 @@ export function moisSaisi({ type, section, periode, mois, moisAnnee, maintenant 
   return champ.visible ? moisAJour(mois, champ.choix, maintenant) : "";
 }
 
+// ── Période proposée à la saisie ────────────────────────────────────────────
+// Période qui contient la date du jour : la grille, « + Ajouter », l'import et
+// le portail enseignant s'ouvrent dessus. Ils s'ouvraient toujours sur la
+// première : depuis janvier, une note pouvait partir sous T1 (2027-01-01).
+// Les bulletins restent sur la première période (choix de l'utilisateur, même
+// jour) : ils s'impriment une fois la période finie.
+//
+//  - année consultée autre que l'année en cours, ou rentrée pas encore venue
+//    (année suivante ouverte dès l'été) → la première période ;
+//  - 5e mois, partagé par les deux semestres → S1, qui se termine ;
+//  - grandes vacances → la dernière période, celle qu'on finit de saisir ;
+//  - école restée sur une année dépassée, jamais clôturée : elle y saisit
+//    encore, le mois décide seul (comme moisParDefaut).
+export function periodeDuJour({ periodes = [], moisAnnee = [], annee = "", anneeEnCours = annee, maintenant = new Date() }) {
+  const premiere = periodes[0] || "";
+  const an = Number(/^(\d{4})-\d{4}$/.exec(annee || "")?.[1]);
+  if (!an || annee !== anneeEnCours || !moisAnnee.length) return premiere;
+  // Mois écoulés depuis le premier mois de classe. Septembre ouvre l'année,
+  // comme dans finAnneeScolaire (constants.js).
+  const rang = (maintenant.getFullYear() - an) * 12 + maintenant.getMonth() - 8 - TOUS_MOIS_COURTS.indexOf(moisAnnee[0]);
+  if (rang < 0) return premiere;
+  const mois = moisAnnee[rang % 12];
+  if (!mois) return periodes[periodes.length - 1] || "";
+  return periodes.find((p) => moisDePeriode(p, moisAnnee).includes(mois)) || premiere;
+}
+
 // ── Colonnes « période » des grilles ────────────────────────────────────────
 // Une grille dont les colonnes sont des périodes (toutes les périodes d'une
 // matière, d'un élève) passe à une colonne par (période, mois) pour une forme

@@ -13,7 +13,7 @@ import { NIVEAUX_ACQUISITION, niveauAcquisition, valeurApresChoix } from "../../
 export function AjoutNoteModal({
   form, setForm, setModal,
   eleves, matieresForClasse, noteForms, defaultNoteType, maxNote,
-  schoolInfo, section, periodes, moisAnnee = [], annee, ajN, toast, parAppreciations = false,
+  schoolInfo, section, periodes, periodeSaisie, moisAnnee = [], annee, ajN, toast, parAppreciations = false,
 }) {
   const { t } = useTranslation();
   const chg = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -24,7 +24,7 @@ export function AjoutNoteModal({
   // Mois de l'évaluation (oraux et écrits du secondaire) : un mois de la
   // période choisie, le mois en cours d'office s'il en fait partie.
   const type = resolveCanonicalNoteType(form.type || defaultNoteType, schoolInfo, section);
-  const periode = form.periode || periodes[0] || "T1";
+  const periode = form.periode || periodeSaisie;
   const champ = champMois({ type, section, periode, moisAnnee });
   const mois = champ.visible ? moisAJour(form.mois, champ.choix) : "";
 

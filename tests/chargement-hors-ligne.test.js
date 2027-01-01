@@ -105,11 +105,11 @@ test("module École hors ligne : les notes chargées en deux temps n'arrivent qu
   const { chargerCollection, demandees } = await monterMiroir();
 
   await t.test("notes : période affichée d'abord, le reste ensuite, sans recouvrement", async () => {
-    // Les deux appels exacts de useFirestore quand periodePrioritaire = T1.
+    // Les deux appels exacts de useFirestore quand periodesPrioritaires = [T1].
     const base = { annee: ANNEE };
     const [dabord, reste] = await Promise.all([
       chargerCollection(ECOLE.code, "notesPrimaire", { ...base, periode: "T1" }),
-      chargerCollection(ECOLE.code, "notesPrimaire", { ...base, saufPeriode: "T1" }),
+      chargerCollection(ECOLE.code, "notesPrimaire", { ...base, saufPeriodes: ["T1"] }),
     ]);
     const liste = [...dabord.items, ...reste.items];
     const tout = (await chargerCollection(ECOLE.code, "notesPrimaire", base)).items;

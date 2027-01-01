@@ -16,6 +16,8 @@ import { AjustementNotesModale } from "./notes-tab/ajustement/AjustementNotesMod
 export function NotesTab({
   annee,
   periodes = ["T1", "T2", "T3"],
+  // Période proposée à la saisie : celle du jour (cf. periodeDuJour).
+  periodeSaisie = periodes[0] || "T1",
   notes,
   cN,
   ajN,
@@ -82,7 +84,7 @@ export function NotesTab({
       <NotesToolbar
         t={t} notes={notesNommees} notesVue={notesVue} setNotesVue={setNotesVue}
         section={section} maxNote={maxNote} schoolInfo={schoolInfo}
-        eleves={eleves} matieres={matieres} noteForms={noteForms} periodes={periodes} moisAnnee={moisAnnee}
+        eleves={eleves} matieres={matieres} noteForms={noteForms} periodeSaisie={periodeSaisie} moisAnnee={moisAnnee}
         canCreate={canCreate} setForm={setForm} setModal={setModal} defaultNoteType={defaultNoteType}
         parAppreciations={parAppreciations}
         // Sans objet pour une maternelle notée par appréciations : ni points, ni moyenne.
@@ -147,7 +149,7 @@ export function NotesTab({
           noteForms={noteForms}
           schoolInfo={schoolInfo}
           section={section}
-          periodes={periodes}
+          periodeSaisie={periodeSaisie}
           moisAnnee={moisAnnee}
           maxNote={maxNote}
           eleves={eleves}
@@ -169,6 +171,7 @@ export function NotesTab({
           schoolInfo={schoolInfo}
           section={section}
           periodes={periodes}
+          periodeSaisie={periodeSaisie}
           moisAnnee={moisAnnee}
           annee={annee}
           ajN={ajN}
