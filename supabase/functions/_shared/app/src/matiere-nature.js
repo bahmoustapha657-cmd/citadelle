@@ -13,21 +13,8 @@
 // matière (Dictée → Français) : au secondaire, le professeur de cette
 // discipline peut la noter (cf. supabase/historique/matieres-rattachement.sql).
 // Les deux champs vivent dans le jsonb `extra` : aucune colonne à ajouter.
-
-export const NATURES_MATIERE = [
-  {
-    v: "matiere", icone: "📚", label: "Enseignée et évaluée",
-    aide: "À l'emploi du temps, notée, comptée dans les moyennes et au bulletin.",
-  },
-  {
-    v: "rubrique", icone: "🗓️", label: "Enseignée seulement",
-    aide: "À l'emploi du temps uniquement : jamais notée, absente des moyennes et des bulletins (ex. Vocabulaire, Orthographe, Conjugaison, Français au collège).",
-  },
-  {
-    v: "epreuve", icone: "📝", label: "Évaluée seulement",
-    aide: "Notée, comptée dans les moyennes et au bulletin, mais absente de l'emploi du temps (ex. Dictée et Questions, Rédaction).",
-  },
-];
+// Ces mots restent entre nous : l'écran pose des questions simples
+// (components/ecole/matieres-tab/matiere-form.js).
 
 export const natureMatiere = (matiere) =>
   (matiere?.nature === "rubrique" || matiere?.nature === "epreuve" ? matiere.nature : "matiere");

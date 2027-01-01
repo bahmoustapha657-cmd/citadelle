@@ -1,7 +1,7 @@
 import React, { useContext, useState } from "react";
 import { SchoolContext } from "../contexts/SchoolContext";
 import {
-  C, MATIERES_PRESCOLAIRE, MATIERES_PRIMAIRE,
+  C, MATIERES_PRESCOLAIRE,
   getClassesForSection, getSectionLabel, getSystemeScolaire, isSectionActive,
 } from "../constants";
 import { Ecole } from "./Ecole";
@@ -102,7 +102,6 @@ function Primaire({
           annee={annee}
           classesPredefinies={getClassesForSection("primaire", systeme)}
           maxNote={10}
-          matieresPredefinies={MATIERES_PRIMAIRE}
           readOnly={readOnly}
           verrouOuvert={verrouOuvert}
         />

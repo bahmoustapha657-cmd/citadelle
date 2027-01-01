@@ -6,6 +6,7 @@ import { envoyerProposition, notifierProposition, retirerProposition } from "../
 import {
   creneauxEnConflit, garderBrouillonEdt, lireBrouillonEdt, memesCreneaux, propositionCourante, repriseCreneaux,
 } from "../../propositions-edt";
+import { ORGANISATIONS, modelePourClasse, niveauPrimaire } from "../../programme-primaire";
 import { quandLu } from "../../absences-annoncees";
 import { localeCourante } from "../../i18n";
 import { EditeurSemaine } from "./EditeurSemaine";
@@ -62,6 +63,15 @@ function ClasseEdt({ classe, section, jours, uid, c1, suivi, lectureSeule }) {
     setNonGarde(!garderBrouillonEdt(uid, classe.classe, suite));
   };
   const commencer = (creneaux) => ecrire({ creneaux, message: "" });
+  // Primaire : partir du modèle officiel de son niveau. Ce qui n'a pas trouvé de
+  // place (heure d'un autre enseignant, jour fermé) est dit tout de suite.
+  const partirDuModele = (organisation) => {
+    const { creneaux, aReplacer } = modelePourClasse({ ...classe, organisation, jours });
+    commencer(creneaux);
+    if (aReplacer.length) {
+      toast?.(t("modeleEdt.aReplacer", { liste: aReplacer.map((c) => `${t(`weekdays.${c.jour}`, c.jour)} ${c.matiere}`).join(", ") }), "warning");
+    }
+  };
   const abandonner = () => { if (window.confirm(t("edtProposition.abandonnerConfirm"))) ecrire(null); };
 
   const conflits = useMemo(
@@ -144,6 +154,15 @@ function ClasseEdt({ classe, section, jours, uid, c1, suivi, lectureSeule }) {
           {renvoyee && <Choix fort c1={c1} icone="✏️" titre={t("edtProposition.corrigerEnvoi")} detail={t("edtProposition.corrigerEnvoiAide")} onClick={() => commencer(proposition.creneaux)} />}
           {actuels.length > 0 && !(renvoyee && memesCreneaux(actuels, proposition.creneaux)) && (
             <Choix fort={!renvoyee} c1={c1} icone="🗓️" titre={t("edtProposition.partirActuel")} detail={t("edtProposition.partirActuelAide")} onClick={() => commencer(actuels)} />
+          )}
+          {section === "primaire" && niveauPrimaire(classe.classe) && (
+            <>
+              <strong style={{ fontSize: 13, marginTop: 4 }}>📘 {t("modeleEdt.choixMaitre")} ({niveauPrimaire(classe.classe)})</strong>
+              {ORGANISATIONS.map(({ cle, icone }) => (
+                <Choix key={cle} c1={c1} icone={icone} titre={t(`modeleEdt.organisations.${cle}.titre`)} detail={t(`modeleEdt.organisations.${cle}.aide`)}
+                  onClick={() => partirDuModele(cle)} />
+              ))}
+            </>
           )}
           {classe.modeles.slice(0, 4).map((m) => (
             <Choix key={m.classe} c1={c1} icone="📋" titre={t("edtProposition.copierClasse", { classe: m.classe })} detail={t("edtProposition.copierClasseAide")}

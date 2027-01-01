@@ -1,43 +1,41 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { C } from "../../constants";
-import { Btn } from "../ui";
-import { MatieresTable } from "./matieres-tab/MatieresTable";
-import { MatiereAddModale } from "./matieres-tab/MatiereAddModale";
-import { MatiereEditModale } from "./matieres-tab/MatiereEditModale";
+import { Btn, Chargement } from "../ui";
+import { MatiereFormulaire } from "./matieres-tab/MatiereFormulaire";
+import { MatieresListe } from "./matieres-tab/MatieresListe";
+import { MatieresPretes } from "./matieres-tab/MatieresPretes";
 
+// Onglet Matières. Il doit se passer d'explication : les matières prêtes se
+// créent d'un bouton, les autres en répondant à trois questions, et aucun mot
+// de métier (nature, rubrique, rattachement…) ne s'affiche.
 export function MatieresTab({
-  matieres, cMat, ajMat, modMat, supMat, classes, matieresPredefinies,
-  form, setForm, modal, setModal, canCreate, canEdit,
+  section, matieres, notes = [], cMat, ajMat, modMat, supMat, classes, matieresPredefinies = [], canCreate, canEdit, allerAuxClasses,
 }) {
   const { t } = useTranslation();
-  const chg = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
+  const [formulaire, setFormulaire] = useState(null); // null, {} (ajout) ou { matiere }
+  const notesDe = (nom) => notes.filter((n) => n.matiere === nom).length;
+  if (cMat) return <Chargement />;
 
   return (
     <div>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-        <strong style={{fontSize:14,color:C.blueDark}}>{t("school.subjects.title")} ({matieres.length})</strong>
-        {canCreate&&<Btn onClick={()=>{setForm({coefficient:1});setModal("add_mat");}}>+ {t("common.add")}</Btn>}
-      </div>
-      {canCreate&&matieres.length===0&&matieresPredefinies.length>0&&<div style={{background:"#eaf4e0",border:"1px solid #86efac",borderRadius:8,padding:"12px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:12}}>
-        <span style={{fontSize:16}}>💡</span>
-        <span style={{fontSize:13,color:"#166534",flex:1}}>Des matières prédéfinies sont disponibles pour ce niveau.</span>
-        <Btn v="success" onClick={()=>matieresPredefinies.forEach(m=>ajMat(m))}>✅ Initialiser les matières</Btn>
-      </div>}
-      {/* Légende */}
-      <div style={{background:"#f0f7ff",border:"1px solid #bfdbfe",borderRadius:8,padding:"9px 14px",marginBottom:12,fontSize:12,color:"#1e40af"}}>
-        💡 Si une matière n'est assignée à <strong>aucune classe</strong>, elle apparaît dans <strong>toutes les classes</strong>. Sinon, elle n'apparaît que dans les classes sélectionnées.
-        <div style={{marginTop:6}}>
-          🗓️ <strong>Enseignée seulement</strong> : à l'emploi du temps, jamais notée (ex. Vocabulaire, Orthographe, Conjugaison, Français au collège).
-          {" "}📝 <strong>Évaluée seulement</strong> : sur les fiches de notes et les bulletins, sans créneau à l'emploi du temps (ex. Dictée et Questions, Rédaction).
-        </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        <strong style={{ fontSize: 17, color: "var(--lc-text)" }}>{t("school.subjects.title")} ({matieres.length})</strong>
+        {canCreate && <Btn v={matieres.length ? "primary" : "ghost"} onClick={() => setFormulaire({})}>➕ {t("matieresEcole.ajouter")}</Btn>}
       </div>
 
-      <MatieresTable matieres={matieres} cMat={cMat} supMat={supMat} canEdit={canEdit}
-        setForm={setForm} setModal={setModal} noSubjectMsg={t("school.subjects.noSubject")}/>
+      {canCreate && (
+        <MatieresPretes section={section} matieres={matieres} classes={classes} predefinies={matieresPredefinies}
+          ajMat={ajMat} modMat={modMat} canEdit={canEdit} allerAuxClasses={allerAuxClasses} />
+      )}
+      {matieres.length === 0
+        ? <p style={{ textAlign: "center", padding: "26px 12px", fontSize: 15, color: "var(--lc-text-muted)" }}>📚 {t("matieresEcole.vide")}</p>
+        : <MatieresListe matieres={matieres} notesDe={notesDe} canEdit={canEdit} changer={(matiere) => setFormulaire({ matiere })} supMat={supMat} />}
 
-      {modal==="add_mat"&&canCreate&&<MatiereAddModale form={form} setForm={setForm} chg={chg} classes={classes} matieres={matieres} ajMat={ajMat} setModal={setModal}/>}
-
-      {modal&&modal.startsWith("edit_mat_")&&canEdit&&<MatiereEditModale modal={modal} matieres={matieres} form={form} setForm={setForm} chg={chg} classes={classes} modMat={modMat} setModal={setModal}/>}
+      {formulaire && (formulaire.matiere ? canEdit : canCreate) && (
+        <MatiereFormulaire key={formulaire.matiere?._id || "ajout"} matiere={formulaire.matiere} section={section} matieres={matieres} classes={classes}
+          predefinies={matieresPredefinies} nbNotes={formulaire.matiere ? notesDe(formulaire.matiere.nom) : 0}
+          enregistrer={formulaire.matiere ? modMat : ajMat} fermer={() => setFormulaire(null)} />
+      )}
     </div>
   );
 }

@@ -588,9 +588,19 @@ Aperçu structurel d'un bulletin imprimé (PDF) :
 
 ### 6.10 Onglet « Matières »
 
-- **Liste** : nom, abréviation, coefficient, section, ordre
-- **Ajouter/modifier** une matière (Mathématiques, Français, Anglais…)
-- **Coefficient** : poids dans la moyenne (ex: Math coef 4)
+**École qui commence (primaire et maternelle)** : les matières sont déjà prêtes. Un seul bouton, **Créer ces matières**, les crée toutes, chacune dans les bonnes classes. Pour en écarter une avant, toucher **Voir la liste, ou en enlever**. Il faut avoir créé ses classes d'abord : sinon l'écran y conduit.
+
+**École du primaire qui a déjà ses matières** : la carte **Le nouveau programme a d'autres matières** montre seulement ce qui manque. Rien n'est renommé ni supprimé, les notes ne bougent pas.
+
+**Ajouter une matière** pose trois questions :
+
+1. Comment s'appelle la matière ? (écrire le nom, ou toucher un nom proposé)
+2. Est-ce qu'on y donne des notes ? Oui : elle sera sur le bulletin. Non : elle est seulement à l'emploi du temps.
+3. Dans quelles classes ? Toutes, ou seulement certaines.
+
+Au collège et au lycée, une quatrième question demande si elle compte plus que les autres (coefficient). Au primaire, ce choix est rangé dans **Autres choix**, avec les matières qui n'ont pas d'heure à l'emploi du temps (Dictée et questions, Rédaction).
+
+**Changer** et **Enlever** sont à côté de chaque matière. Si des notes existent déjà, EduGest prévient avant de changer le nom ou d'enlever la matière : les notes sont rangées sous ce nom et ne seraient plus sur les bulletins.
 
 ### 6.11 Onglet « Emploi du temps » (EDT)
 
@@ -625,6 +635,7 @@ Aperçu structurel d'un bulletin imprimé (PDF) :
 - **Conflit détecté** : enseignant déjà occupé sur ce créneau dans une autre classe → alerte rouge avec le détail du conflit
 - **Récréations / pauses** : créneaux protégés (non remplaçables par drag)
 - **Impression** : EDT classe (PDF avec en-tête école) ou EDT enseignant
+- **Emplois du temps prêts (primaire)** : le bouton 📘 propose une semaine complète pour la classe, de la 1ère à la 6ème année, selon l'organisation de l'école : matin seulement (8 h – 13 h), matin et soir, ou groupe du soir (14 h – 17 h). L'aperçu s'affiche avant tout changement, puis chaque case reste modifiable
 - **Modèle de semaine** : possibilité de définir des « semaines types » (semaine A / B / examens)
 
 > **[CAPTURE_REELLE]** L'EDT complet de l'école sera capturé ici.

@@ -24,7 +24,7 @@ export const ARTICLES = [
       "Ouvrez Paramètres → Identité pour renseigner le nom, le logo et les couleurs de l'école.",
       "Toujours dans Identité, cochez les sections réellement ouvertes (Primaire, Collège, Lycée) : une école sans lycée ne verra plus l'onglet Lycée.",
       "Créez vos classes dans le module Primaire ou Secondaire (onglet Classes).",
-      "Ajoutez les matières et leurs coefficients (onglet Matières).",
+      "Onglet Matières : au primaire et à la maternelle, un bouton crée toutes les matières ; ailleurs, touchez « Ajouter une matière ».",
       "Inscrivez vos élèves (onglet Élèves) ou importez-les depuis un fichier Excel.",
       "Configurez vos tarifs (Comptabilité → Mensualités → Tarifs par classe) : tous les frais sont à 0 tant qu'ils ne sont pas saisis.",
     ],

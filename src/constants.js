@@ -221,15 +221,10 @@ export const getToutesClassesConnues = () =>
   Object.values(NIVEAUX_PAR_SYSTEME).flatMap((systeme) =>
     SECTIONS_ECOLE.flatMap((section) => genClasses(systeme[section])));
 
-export const MATIERES_PRIMAIRE = [
-  "Calcul", "Écriture", "Lecture", "Histoire", "Géographie",
-  "Éducation Civique et Morale", "Récitation et Chant", "Langage",
-  "Sciences d'Observation", "Éducation Physique",
-].map((nom) => ({ nom, coefficient: 1 }));
-
 // Domaines d'apprentissage du préscolaire (programme de maternelle) plutôt
-// que les matières du primaire : l'évaluation reste chiffrée, mais les
-// intitulés doivent parler aux éducatrices.
+// que les matières du primaire (celles-ci : programme-primaire.js) :
+// l'évaluation reste chiffrée, mais les intitulés doivent parler aux
+// éducatrices.
 export const MATIERES_PRESCOLAIRE = [
   "Langage et Communication", "Graphisme et Écriture", "Pré-mathématiques",
   "Découverte du Monde", "Activités Artistiques", "Chant et Comptines",
