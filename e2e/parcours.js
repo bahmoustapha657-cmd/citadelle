@@ -28,7 +28,7 @@ export async function ouvrirModule(page, libelle) {
 export async function ouvrirGrilleNotes(page, classe) {
   await ouvrirModule(page, "Secondaire");
   await page.getByRole("button", { name: /^Notes \(\d+\)$/ }).click();
-  await page.getByRole("button", { name: "⊞", exact: true }).click();
+  await page.getByRole("button", { name: /^⊞/ }).click();
   await page.locator("select").filter({ has: page.locator("option", { hasText: /^Toutes$/ }) }).selectOption(classe);
   await page.getByTitle("Mois", { exact: true }).selectOption({ index: 1 });
 }

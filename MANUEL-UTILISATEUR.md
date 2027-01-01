@@ -479,29 +479,27 @@ Vue d'ensemble de la section :
 ### 6.5 Onglet « Notes »
 
 ```text
-┌─ Notes — Collège ──────────────────────────────────────────────────────────┐
-│ Classe [6ème A ▾]  Matière [Maths ▾]  Période [Trim. 1 ▾]  Type [Devoir ▾] │
-│                                                       [+ Saisir en grille] │
-├──────────────┬─────────┬─────────┬─────────┬───────────┬───────────────────┤
-│ Élève        │ Devoir 1│ Devoir 2│ Compo   │ Moyenne   │ Actions           │
-├──────────────┼─────────┼─────────┼─────────┼───────────┼───────────────────┤
-│ Bah Aïssata  │  14.5   │  16.0   │  15.5   │  15.33    │ ✏ ✏ ✏            │
-│ Camara Sou.  │  09.0   │  10.5   │  11.0   │  10.16    │ ✏ ✏ ✏            │
-│ Diallo Mam.  │  12.0   │  13.5   │  14.0   │  13.16    │ ✏ ✏ ✏            │
-│ Sow Fatou    │   —     │   8.0   │   —     │   8.00    │ + ✏ +             │
-│ Touré Ibra.  │  18.0   │  17.5   │  17.0   │  17.50    │ ✏ ✏ ✏            │
-├──────────────┼─────────┼─────────┼─────────┼───────────┼───────────────────┤
-│ MOYENNE CLASSE│ 13.4   │ 13.1    │ 14.4    │   13.45   │                   │
-└──────────────┴─────────┴─────────┴─────────┴───────────┴───────────────────┘
+┌─ Notes ─────── [👥 Par classe] [☰ Liste] [⊞ Saisie] ───────────────────────┐
+│ [7ème A (11) ▾]  [T1 ▾]  [Toutes les matières ▾]   11 élève(s) · 86 note(s)│
+│ ⚠ Pas encore de note en T1 : EPS                                           │
+├──────────────┬─────────┬──────────────┬──────────────┬─────────────────────┤
+│ Élève        │ Moyenne │ Français     │ Maths        │ Anglais             │
+├──────────────┼─────────┼──────────────┼──────────────┼─────────────────────┤
+│ ALPHA Essai  │  12.40  │ 13           │ 11.5         │ 12.75               │
+│              │         │ 12 · 14 · 13 │ 10 · 11 · 12 │ 12 · 13 · 13        │
+│ BETA Essai   │   9.10  │ —            │ 14           │ 13.25               │
+└──────────────┴─────────┴──────────────┴──────────────┴─────────────────────┘
 ```
 
-- **Filtres** : classe, matière, période, type d'évaluation
+- **Par classe** (vue d'ouverture) : choisir la classe, la période et, au besoin, une matière. Chaque élève a sa moyenne dans chaque matière, avec ses notes en dessous
+- **Détail d'une matière** : toucher son nom en haut du tableau (ou la choisir dans la liste) ; chaque évaluation a alors sa colonne, avec son mois
+- **Détail d'un élève** : toucher son nom ; toutes ses notes s'affichent, avec la personne qui les a saisies et la date, et les matières où il n'a pas de note
+- **Moyennes** : calculées comme sur le bulletin. Une matière déjà notée dans la classe compte 0 pour l'élève qui n'y a pas de note
+- **Période affichée** : celle du jour si elle a des notes, sinon la dernière qui en a
+- **Liste** : toutes les notes de la section à la suite, avec la classe de l'élève ; c'est là qu'une note se supprime
+- **Saisie** : grille classe × élèves, remplir toute la classe en une page
 - **Période du jour** : la saisie (grille, « + Ajouter », import) s'ouvre sur la période qui contient la date du jour. Pour finir la précédente, choisissez-la dans la liste. Les bulletins, eux, s'ouvrent sur la première période
-- **Saisie par élève** : cliquer la cellule, taper la note, **Enter** pour valider
-- **Saisie en grille** : ouvre une modale tableau classe × élèves, remplir toute la classe en une page (un input par élève)
 - **Validation** : si la note dépasse la note max (10 primaire / 20 secondaire), encadré rouge
-- **Génération automatique des moyennes** : périodique et annuelle, ligne du bas du tableau
-- **Cellule vide** : icône `+` pour ajouter, sinon `✏` pour modifier
 
 ### 6.6 Onglet « Enseignements » (cours effectués)
 
