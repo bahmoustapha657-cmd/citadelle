@@ -8,7 +8,7 @@
 // (qui passe avant) ; saisies-de-cote.spec.js ne compte que le Français.
 import { test, expect } from "@playwright/test";
 import { CLASSE_HORS_LIGNE, DIRECTION, ELEVE_HORS_LIGNE, MATIERES, clientAdmin, ecoleId, lireEleve, lireNotes } from "../donnees.js";
-import { ouvrirModule, seConnecter } from "../parcours.js";
+import { ouvrirGrilleNotes, seConnecter } from "../parcours.js";
 
 test.skip(process.env.E2E_MODE !== "hors-ligne", "PowerSync désactivé dans cette variante (mode en ligne)");
 
@@ -43,10 +43,7 @@ test("note refusée par le serveur : gardée, montrée, puis renvoyée et enregi
   expect(avant).toHaveLength(1);
 
   await seConnecter(page, DIRECTION);
-  await ouvrirModule(page, "Secondaire");
-  await page.getByRole("button", { name: /^Notes \(\d+\)$/ }).click();
-  await page.getByRole("button", { name: "⊞", exact: true }).click();
-  await page.locator("select").filter({ has: page.locator("option", { hasText: /^Toutes$/ }) }).selectOption(CLASSE_HORS_LIGNE);
+  await ouvrirGrilleNotes(page, CLASSE_HORS_LIGNE);
   const ligne = page.getByRole("row").filter({ hasText: ELEVE_HORS_LIGNE.nom });
   await expect(ligne).toHaveCount(1, { timeout: 30_000 });
   const colonnes = await page.getByRole("columnheader").allTextContents();
