@@ -128,6 +128,8 @@ test("le chef de section ajoute 1 point à toute la classe, après l'aperçu et 
 test("l'enseignant voit la note d'origine et la note ajustée, sans pouvoir l'écraser", async ({ page }) => {
   await seConnecter(page, PROF);
   await page.getByRole("button", { name: /Saisir des notes/ }).click();
+  // La liste s'ouvre sur la période du jour : on choisit celle de l'essai.
+  await page.locator("select").filter({ has: page.locator("option", { hasText: /^T1$/ }) }).first().selectOption(PERIODE);
   const ligne = page.getByRole("row").filter({ hasText: "ALPHA" });
   await expect(ligne).toContainText("9.5 → 10.5", { timeout: 30_000 });
   await expect(ligne).toContainText("Ajustée par le chef de section ou la Direction");

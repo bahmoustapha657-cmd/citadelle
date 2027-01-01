@@ -69,15 +69,19 @@ test("chargement en deux temps : les deux lectures se complètent sans doublon",
   const tout = lire(db, "notes", PRIMAIRE);
   assert.equal(tout.length, 6);
 
-  // Exactement ce que fait useFirestore quand periodePrioritaire est fourni.
-  const dabord = lire(db, "notes", { ...PRIMAIRE, periode: "T1" });
-  const reste = lire(db, "notes", { ...PRIMAIRE, saufPeriode: "T1" });
-  const fusion = [...dabord, ...reste];
+  // Exactement ce que fait useFirestore avec ses periodesPrioritaires : une
+  // lecture par période, et tout le reste. Une seule quand la période des
+  // bulletins est aussi celle de la saisie, deux dès le deuxième trimestre.
+  for (const prioritaires of [["T1"], ["T1", "T2"]]) {
+    const dabord = prioritaires.flatMap((periode) => lire(db, "notes", { ...PRIMAIRE, periode }));
+    const reste = lire(db, "notes", { ...PRIMAIRE, saufPeriodes: prioritaires });
+    const fusion = [...dabord, ...reste];
 
-  assert.ok(dabord.every((n) => n.periode === "T1"));
-  assert.ok(reste.every((n) => n.periode !== "T1"));
-  assert.equal(new Set(fusion.map((n) => n.id)).size, fusion.length, "aucune note ne doit arriver deux fois");
-  assert.deepEqual(ids(fusion), ids(tout), "rien ne doit manquer non plus");
+    assert.ok(dabord.every((n) => prioritaires.includes(n.periode)));
+    assert.ok(reste.every((n) => !prioritaires.includes(n.periode)));
+    assert.equal(new Set(fusion.map((n) => n.id)).size, fusion.length, "aucune note ne doit arriver deux fois");
+    assert.deepEqual(ids(fusion), ids(tout), "rien ne doit manquer non plus");
+  }
 });
 
 test("`periode` l'emporte sur `saufPeriode`, comme la requête en ligne", { skip: sansSqlite }, () => {

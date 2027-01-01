@@ -111,10 +111,10 @@ export function useFirestore(nomCollection, options = {}) {
   useEffect(() => { toastRef.current = toast; }, [toast]);
 
   const anneeFiltre = options.annee || null;
-  // Période à charger EN PREMIER. Volontairement figée au montage (ref) : si
-  // elle suivait le sélecteur de l'écran, changer de période relancerait tout
+  // Périodes à charger EN PREMIER. Volontairement figées au montage (ref) : si
+  // elles suivaient le sélecteur de l'écran, changer de période relancerait tout
   // le chargement alors que les données sont déjà là.
-  const periodePrioritaireRef = useRef(options.periodePrioritaire || null);
+  const periodesPrioritairesRef = useRef([...new Set(options.periodesPrioritaires || [])].filter(Boolean));
   // Numéro de la dernière lecture lancée : une lecture plus ancienne qui
   // aboutit après (ex. premier chargement encore en vol quand la synchro livre
   // les données et relance une lecture) ne doit pas écraser la plus récente.
@@ -149,19 +149,21 @@ export function useFirestore(nomCollection, options = {}) {
 
     // Chargement en DEUX TEMPS quand une période est affichée à l'ouverture
     // (les notes d'une année entière pèsent 6 700 lignes, l'écran n'en montre
-    // qu'une période) : les deux requêtes partent ENSEMBLE, la petite peint
-    // l'écran en ~400 ms, la grosse complète la liste dès qu'elle arrive.
+    // qu'une période) : toutes les requêtes partent ENSEMBLE, les petites (une
+    // par période prioritaire) peignent l'écran en ~400 ms, la grosse complète
+    // la liste dès qu'elle arrive.
     // Rien n'est perdu : bulletin annuel, moyenne annuelle et grille par
     // élève retrouvent bien toutes les périodes.
     // Premier chargement seulement : une relecture (après écriture, synchro,
     // retour d'onglet) a déjà la liste à l'écran — la remplacer d'abord par
     // la seule période ferait clignoter compteurs et moyennes annuelles.
-    const prioritaire = forceServer ? null : periodePrioritaireRef.current;
-    if (prioritaire) {
+    const prioritaires = forceServer ? [] : periodesPrioritairesRef.current;
+    if (prioritaires.length) {
       const base = { annee: anneeFiltre };
-      const pDabord = lire({ ...base, periode: prioritaire });
-      const pReste = lire({ ...base, saufPeriode: prioritaire });
-      const dabord = await pDabord;
+      const pDabord = Promise.all(prioritaires.map((periode) => lire({ ...base, periode })));
+      const pReste = lire({ ...base, saufPeriodes: prioritaires });
+      const lues = await pDabord;
+      const dabord = lues.find((r) => r.erreur) || { items: lues.flatMap((r) => r.items) };
       if (aJour()) appliquer(dabord);
       const reste = await pReste;
       if (!aJour()) return;

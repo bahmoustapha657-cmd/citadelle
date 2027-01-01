@@ -11,7 +11,7 @@ import { libelleNiveau } from "../../../i18n/libelles";
 // en 6e position (après la note), comme l'import la lit.
 export function NotesToolbar({
   t, notes, notesVue, setNotesVue, section = "college", maxNote, schoolInfo,
-  eleves, matieres, noteForms, periodes, moisAnnee = [], canCreate, setForm, setModal, defaultNoteType,
+  eleves, matieres, noteForms, periodeSaisie, moisAnnee = [], canCreate, setForm, setModal, defaultNoteType,
   parAppreciations = false, ouvrirAjustement = null,
 }) {
   // Maternelle par appréciations : le fichier porte le mot, pas le chiffre —
@@ -37,11 +37,11 @@ export function NotesToolbar({
       )}>📥 {t("common.export")}</Btn>
       <Btn sm v="ghost" onClick={() => exportExcel(t("reports.excel.files.notesTemplate"),
         [t("reports.excel.headers.studentFullName"), t("reports.excel.headers.subject"), t("reports.excel.headers.type"), t("reports.excel.headers.period"), colonneNote(`(/${maxNote})`), t("reports.excel.headers.month")],
-        eleves.slice(0, 3).map(e => [`${e.nom} ${e.prenom}`, matieres[0]?.nom || "Maths", noteForms[0]?.label || "Devoir", periodes[0] || "T1", ecrireNote(Math.round(maxNote * 0.7)), moisDePeriode(periodes[0] || "T1", moisAnnee)[0] || ""])
+        eleves.slice(0, 3).map(e => [`${e.nom} ${e.prenom}`, matieres[0]?.nom || "Maths", noteForms[0]?.label || "Devoir", periodeSaisie, ecrireNote(Math.round(maxNote * 0.7)), moisDePeriode(periodeSaisie, moisAnnee)[0] || ""])
       )}>📋 {t("common.template")}</Btn>
       {ouvrirAjustement && <Btn sm v="purple" onClick={ouvrirAjustement}>⚖️ {t(canCreate ? "gradeAdjust.button" : "gradeAdjust.historyButton")}</Btn>}
       {canCreate && <Btn sm v="vert" onClick={() => setModal("import_notes")}>⬆️ {t("common.import")}</Btn>}
-      {canCreate && <Btn onClick={() => { setForm({ periode: periodes[0] || "T1", type: defaultNoteType }); setModal("add_n"); }}>+ {t("common.add")}</Btn>}
+      {canCreate && <Btn onClick={() => { setForm({ periode: periodeSaisie, type: defaultNoteType }); setModal("add_n"); }}>+ {t("common.add")}</Btn>}
     </div>
   );
 }

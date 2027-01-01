@@ -16,7 +16,7 @@ export function ImportNotesModal({
   setModal,
   importPreview, setImportPreview,
   importEnCours, setImportEnCours,
-  noteForms, schoolInfo, section, periodes, moisAnnee = [], maxNote, eleves,
+  noteForms, schoolInfo, section, periodeSaisie, moisAnnee = [], maxNote, eleves,
   ajN, annee, toast, parAppreciations = false,
 }) {
   const { t } = useTranslation();
@@ -43,7 +43,7 @@ export function ImportNotesModal({
           const eleveNom = String(r[0] || "").trim();
           const matiere = String(r[1] || "").trim();
           const type = resolveCanonicalNoteType(String(r[2] || (noteForms[0]?.label || "Devoir")).trim(), schoolInfo, section);
-          const periode = String(r[3] || periodes[0] || "T1").trim();
+          const periode = String(r[3] || periodeSaisie).trim();
           const note = lireNote(r[4]);
           const eleve = eleves.find(e => `${e.nom} ${e.prenom}`.toLowerCase() === eleveNom.toLowerCase());
           const erreurs = [];

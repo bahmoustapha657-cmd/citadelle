@@ -496,6 +496,7 @@ Vue d'ensemble de la section :
 ```
 
 - **Filtres** : classe, matière, période, type d'évaluation
+- **Période du jour** : la saisie (grille, « + Ajouter », import) s'ouvre sur la période qui contient la date du jour. Pour finir la précédente, choisissez-la dans la liste. Les bulletins, eux, s'ouvrent sur la première période
 - **Saisie par élève** : cliquer la cellule, taper la note, **Enter** pour valider
 - **Saisie en grille** : ouvre une modale tableau classe × élèves, remplir toute la classe en une page (un input par élève)
 - **Validation** : si la note dépasse la note max (10 primaire / 20 secondaire), encadré rouge
@@ -1016,6 +1017,7 @@ Accès : un enseignant se connecte avec son login. Le menu de gauche ouvre chaqu
 ```
 
 - Sélectionner **classe** + **type d'évaluation** + **période**
+- La période du jour est proposée d'office ; pour finir de saisir la précédente, choisissez-la dans la liste
 - Mode **liste** : ajouter une note unique par élève (bouton « Nouvelle note »)
 - Mode **saisie en grille** (recommandé) : tableau de toute la classe avec un input par élève — saisir toutes les notes en une page, valider d'un clic
 - **Notes existantes préremplies** : modifier la valeur ou laisser vide pour ne pas écraser
