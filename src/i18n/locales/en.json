@@ -4910,6 +4910,8 @@
     "openList": "School calendar: see the events ({{count}})",
     "upcoming": "Upcoming events",
     "empty": "No events — click + Add",
+    "emptyReadOnly": "No events yet",
+    "readOnly": "The calendar is entered by the Management or the section head.",
     "confirmDelete": "Delete this event?",
     "newEvent": "New event",
     "editEvent": "Edit event",

@@ -3,13 +3,16 @@
 //    elle défile dans son compte, puis dans le portail du parent ;
 //  · la base ne rend à chacun que ce qui lui est adressé : destinataires,
 //    section, école, événements pas encore terminés ;
-//  · sans le module Calendrier, la table elle-même reste fermée.
+//  · sans le module Calendrier, la table elle-même reste fermée ;
+//  · en lecture seule, l'écran montre les dates et dit qui les saisit, sans
+//    bouton que la base refuserait.
 //
 // Titres tirés au hasard à chaque passage : le spec se relance sur la même
 // base (et nettoie derrière lui).
 import { test, expect } from "@playwright/test";
 import {
-  COMPTABLE, DIRECTION, ECOLE, PARENT, clientAdmin, clientConnecte, ecoleId, preparerPaiementEnLigne,
+  COMPTABLE, DIRECTION, ECOLE, LECTEUR, PARENT, clientAdmin, clientConnecte, ecoleId, preparerPaiementEnLigne,
+  preparerLecteurCalendrier, retirerLecteurCalendrier,
 } from "../donnees.js";
 import { ouvrirModule, seConnecter } from "../parcours.js";
 
@@ -32,6 +35,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  await retirerLecteurCalendrier();
   await clientAdmin().from("evenements").delete().eq("ecole_id", await ecoleId()).like("extra->>titre", `%e2e ${SUFFIXE}%`);
 });
 
@@ -60,6 +64,23 @@ test("la Direction programme une évaluation : enregistrée, et affichée en ban
   const bandeau = page.getByRole("region", { name: "Calendrier de l'école" });
   await expect(bandeau).toContainText(TITRE, { timeout: 30_000 });
   await expect(bandeau).toContainText("dans 3 jours");
+  // Il ne se ferme pas : son seul bouton ouvre la liste.
+  await expect(bandeau.getByRole("button")).toHaveCount(1);
+});
+
+test("en lecture seule : les dates et qui les saisit, sans aucun bouton pour écrire", async ({ page }) => {
+  await preparerLecteurCalendrier();
+  await seConnecter(page, LECTEUR);
+  await ouvrirModule(page, "Calendrier");
+  await expect(page.getByText("Le calendrier est saisi par la Direction ou le chef de section.")).toBeVisible();
+  const contenu = page.getByRole("main");
+  await expect(contenu.getByText(TITRE).first()).toBeVisible({ timeout: 30_000 });
+  await expect(contenu.getByRole("button", { name: /Ajouter|Modifier|Supprimer|Saisir le calendrier/ })).toHaveCount(0);
+
+  // Ces boutons ne serviraient à rien : la base refuse l'écriture.
+  const { error } = await (await clientConnecte(LECTEUR)).from("evenements")
+    .insert({ ecole_id: await ecoleId(), extra: { titre: `Refusé e2e ${SUFFIXE}`, type: "autre", date: jour(1) } });
+  expect(error).not.toBeNull();
 });
 
 test("le parent la voit défiler dans son portail, et ouvre le détail", async ({ page }) => {

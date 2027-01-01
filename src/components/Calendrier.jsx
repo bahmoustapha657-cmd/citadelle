@@ -22,7 +22,9 @@ import { texteType } from "./calendrier/textes-evenement";
 // parents) : un bandeau le fait défiler dans leurs comptes et portails
 // (calendrier/BandeauCalendrier.jsx). Les dates de l'année se saisissent d'un
 // coup (calendrier/CalendrierAnnee.jsx) ; le reste, un événement à la fois.
-function Calendrier({annee,readOnly}) {
+// `readOnly` : la base refuserait d'enregistrer ; l'écran dit qui saisit, sans
+// proposer de bouton.
+function Calendrier({annee,readOnly,abonnementExpire}) {
   const { t } = useTranslation();
   const {toast,schoolInfo}=useContext(SchoolContext);
   const {items:evenements,chargement,erreur,ajouter,modifierChamp,supprimer}=useFirestore("evenements");
@@ -74,8 +76,14 @@ function Calendrier({annee,readOnly}) {
           <p style={{margin:0,fontSize:12,color:C.green,fontWeight:700}}>{annee}</p>
         </div>
         {lue&&!readOnly&&saisi&&<Btn v="ghost" onClick={()=>setSaisieAnnee(true)}>{t("calendar.year.edit")}</Btn>}
-        <Btn v={lue&&!readOnly&&!saisi?"ghost":"primary"} onClick={()=>setEdite({date:jourIso(),destinataires})}>+ {t("common.add")}</Btn>
+        {!readOnly&&<Btn v={lue&&!saisi?"ghost":"primary"} onClick={()=>setEdite({date:jourIso(),destinataires})}>+ {t("common.add")}</Btn>}
       </div>
+
+      {readOnly&&(
+        <p style={{margin:"0 0 16px",padding:"10px 14px",borderRadius:8,background:"#e0ebf8",fontSize:13,fontWeight:600,color:C.blueDark}}>
+          {t(abonnementExpire?"subscription.portalReadOnly":"calendar.readOnly")}
+        </p>
+      )}
 
       {lue&&!readOnly&&!saisi&&(
         <Card style={{marginBottom:18}}><div style={{padding:"16px 18px"}}>
@@ -97,7 +105,7 @@ function Calendrier({annee,readOnly}) {
 
       <CalendrierProchains prochains={prochains}/>
 
-      <CalendrierGrille evenements={evenements} evParMois={evParMois} modifier={setEdite}
+      <CalendrierGrille evenements={evenements} evParMois={evParMois} readOnly={readOnly} modifier={setEdite}
         supprimer={(id)=>ecrire(()=>supprimer(id),t("calendar.deleted"))}/>
 
       {edite&&<CalendrierModale key={edite._id||"nouveau"} evenement={edite} enregistrer={enregistrer} fermer={()=>setEdite(null)} toast={toast}/>}
