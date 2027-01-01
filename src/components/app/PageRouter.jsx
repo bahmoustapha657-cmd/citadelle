@@ -12,7 +12,7 @@ import { estEspaceEnseignant } from "../../espace-enseignant";
 
 export function PageRouter({
   page, annee, setAnnee, verrous, schoolId, utilisateur, readOnly,
-  permissions, roleEffectif,
+  permissions, roleEffectif, abonnementExpire,
   schoolInfo, paramInitialTab, setParamInitialTab, setPage, deconnecter,
 }) {
   // Clé de comportement métier : clé du poste (postes système = mêmes clés
@@ -34,7 +34,7 @@ export function PageRouter({
           Secondaire = collège + lycée). */}
       {page==="primaire"    && <Primaire userRole={userRole} permissions={permissions} annee={annee} readOnly={readOnly} verrouOuvert={!!verrous.primaire}/>}
       {page==="secondaire"  && <Secondaire userRole={userRole} permissions={permissions} annee={annee} readOnly={readOnly} verrouOuvert={!!verrous.secondaire} collegeLabel={getRoleLabelForSchool("college", schoolInfo)}/>}
-      {page==="calendrier"  && <Calendrier annee={annee} readOnly={readOnly}/>}
+      {page==="calendrier"  && <Calendrier annee={annee} readOnly={readOnly} abonnementExpire={abonnementExpire}/>}
       {page==="examens"     && <GestionExamens/>}
       {page==="messages"    && <MessagesParents readOnly={readOnly}/>}
       {/* Messagerie interne : occupe toute la hauteur de la zone de contenu. */}

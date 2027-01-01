@@ -438,3 +438,36 @@ export async function preparerChefPrimaire() {
   if (error) throw new Error(`paie_enseignants : ${error.message}`);
   return { ecoleId: id, ens1: ids[0], ens2: ids[1] };
 }
+
+// ── Calendrier en lecture seule (calendrier-bandeau.spec.js) ──
+// Un poste qui lit le Calendrier sans pouvoir l'écrire. Poste et compte sont
+// retirés à la fin : l'écran « Postes & droits » crée ses gabarits seulement
+// dans une école qui n'a encore aucun poste.
+export const LECTEUR = { login: "lecteur.calendrier", mdp: "E2e-Lecteur-2026", nom: "Lecteur Calendrier" };
+const POSTE_LECTEUR = "lecteur-calendrier-e2e";
+
+export async function retirerLecteurCalendrier() {
+  const admin = clientAdmin();
+  const ecole = await ecoleId(admin);
+  const { data: compte } = await admin.from("comptes").select("id, user_id").eq("ecole_id", ecole).eq("login", LECTEUR.login).maybeSingle();
+  if (compte) {
+    await admin.from("comptes").delete().eq("id", compte.id);
+    await admin.auth.admin.deleteUser(compte.user_id);
+  }
+  await admin.from("postes").delete().eq("ecole_id", ecole).eq("cle", POSTE_LECTEUR);
+}
+
+export async function preparerLecteurCalendrier() {
+  await retirerLecteurCalendrier();
+  const admin = clientAdmin();
+  const { data: poste, error } = await admin.from("postes").insert({
+    ecole_id: await ecoleId(admin), cle: POSTE_LECTEUR, label: "Lecteur du calendrier", permissions: { calendrier: "lecture" },
+  }).select("id").single();
+  if (error) throw new Error(`postes : ${error.message}`);
+  const r = await appelerAccountManage(DIRECTION, {
+    action: "create", login: LECTEUR.login, mdp: LECTEUR.mdp, role: "surveillant", posteId: poste.id,
+    nom: LECTEUR.nom, label: "Lecteur du calendrier", statut: "Actif",
+  });
+  if (r.status !== 200) throw new Error(`Création ${LECTEUR.login} : HTTP ${r.status} ${r.data.error || ""}`);
+  await admin.from("comptes").update({ premiere_co: false }).eq("id", r.data.id);
+}

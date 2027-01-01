@@ -4910,6 +4910,8 @@
     "openList": "Calendrier de l'école : voir les événements ({{count}})",
     "upcoming": "Prochains événements",
     "empty": "Aucun événement — cliquez sur + Ajouter",
+    "emptyReadOnly": "Aucun événement pour le moment",
+    "readOnly": "Le calendrier est saisi par la Direction ou le chef de section.",
     "confirmDelete": "Supprimer cet événement ?",
     "newEvent": "Nouvel événement",
     "editEvent": "Modifier l'événement",

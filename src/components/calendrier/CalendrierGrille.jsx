@@ -8,9 +8,9 @@ import { texteBandeau, texteDates, texteNiveau, texteType } from "./textes-evene
 
 // Grille des événements par mois (ou état vide). Chaque événement dit à qui
 // il s'affiche, et quand : la Direction vérifie d'un coup d'œil.
-export function CalendrierGrille({ evenements, evParMois, modifier, supprimer }) {
+export function CalendrierGrille({ evenements, evParMois, readOnly, modifier, supprimer }) {
   const { t } = useTranslation();
-  if (evenements.length === 0) return <Vide icone="📅" msg={t("calendar.empty")}/>;
+  if (evenements.length === 0) return <Vide icone="📅" msg={t(readOnly?"calendar.emptyReadOnly":"calendar.empty")} sansBouton={readOnly}/>;
   return (
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:14}}>
       {evParMois.map(({mois,evs})=>(
@@ -33,10 +33,10 @@ export function CalendrierGrille({ evenements, evParMois, modifier, supprimer })
                     :<>🔕 {t("calendar.noBanner")}</>}
                 </p>
               </div>
-              <div style={{display:"flex",flexDirection:"column",gap:4}}>
+              {!readOnly&&<div style={{display:"flex",flexDirection:"column",gap:4}}>
                 <Btn sm v="ghost" onClick={()=>modifier(ev)} title={t("common.edit")} aria-label={t("common.edit")}>✏️</Btn>
                 <Btn sm v="danger" onClick={()=>{if(confirm(t("calendar.confirmDelete")))supprimer(ev._id);}} title={t("common.delete")} aria-label={t("common.delete")}>×</Btn>
-              </div>
+              </div>}
             </div>;
           })}
         </div></Card>

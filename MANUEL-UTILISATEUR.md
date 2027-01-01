@@ -826,7 +826,7 @@ Vue calendrier des événements scolaires :
 
 ### 9.1 Saisir le calendrier de l'année (une fois par an)
 
-Réservé à la direction et aux comptes qui peuvent modifier le calendrier.
+Réservé à la direction et aux comptes qui peuvent modifier le calendrier. Les autres comptes, marqués « 👁️ Lecture seule » en haut de l'écran, voient les dates sans aucun bouton. La direction peut leur donner ce droit : **Comptes & Postes → 🧩 Postes & droits**, bouton **✏️ Droits & nom** du poste, puis **Calendrier** sur **✏️ Écriture**.
 
 1. Ouvrir **Calendrier**, puis toucher **📅 Saisir le calendrier de l'année**.
 2. Le calendrier officiel 2026-2027 est déjà rempli : rentrée, congés et jours fériés, compositions, examens, fin des cours. Corriger les dates de l'école, ajouter une ligne ou retirer celles qui ne la concernent pas (**✕**). **Pour** choisit les niveaux concernés.
@@ -834,7 +834,7 @@ Réservé à la direction et aux comptes qui peuvent modifier le calendrier.
 
 Ensuite, **Modifier le calendrier de l'année** rouvre le même écran. Une année dont le calendrier officiel n'est pas encore connu s'ouvre avec les mêmes lignes, sans date : les lignes laissées sans date ne sont pas enregistrées.
 
-**Annonce défilante.** Chaque date s'annonce en haut de l'écran du personnel, des enseignants et des parents, 15 jours avant. Le délai et les personnes prévenues se changent date par date avec le crayon **✏️**.
+**Annonce défilante.** Chaque date s'annonce en haut de l'écran du personnel, des enseignants et des parents, 15 jours avant. Elle ne se ferme pas : elle part toute seule quand l'événement est passé. La toucher ouvre la liste et les consignes. Le délai et les personnes prévenues se changent date par date avec le crayon **✏️**.
 
 **Guinée Éducation.** Les enseignants n'ont rien à recopier : ces dates les suivent quand ils ouvrent Guinée Éducation depuis EduGest. Leurs leçons et leur plan de progression suivent la rentrée, les congés, les compositions et la fin des cours de l'école, et l'annonce défile aussi en haut de leur écran, même sans réseau.
 

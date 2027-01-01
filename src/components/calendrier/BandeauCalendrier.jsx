@@ -20,12 +20,12 @@ const reglerVitesse = (piste) => {
 
 // Bandeau défilant du calendrier : évaluations, compositions, congés… adressés
 // à ce compte (src/evenements-calendrier.js). Il s'arrête sous la souris ; un
-// toucher ouvre la liste avec les dates et les consignes. Masquable : il
-// revient au rechargement, ou dès qu'un nouvel événement arrive.
+// toucher ouvre la liste avec les dates et les consignes. Il ne se ferme
+// pas : il reste jusqu'au dernier jour de l'événement, pour que personne ne
+// l'oublie.
 export function BandeauCalendrier() {
   const { t } = useTranslation();
   const { evenements, jour } = useBandeauCalendrier();
-  const [masque, setMasque] = useState("");
   const [ouvert, setOuvert] = useState(false);
 
   const signature = evenements.map((ev) => `${ev._id}|${ev.titre}|${ev.date}|${ev.dateFin || ""}`).join("\n");
@@ -33,31 +33,27 @@ export function BandeauCalendrier() {
 
   return (
     <>
-      {masque !== signature && (
-        <div role="region" aria-label={t("calendar.schoolCalendar")} className="lc-bandeau-calendrier"
-          style={{ display: "flex", alignItems: "stretch", flexShrink: 0, background: C.blueDark, color: "#fff", fontSize: 13, minHeight: 36 }}>
-          <button type="button" onClick={() => setOuvert(true)} aria-label={t("calendar.openList", { count: evenements.length })}
-            style={{ flexShrink: 0, border: "none", background: "#facc15", color: "#422006", fontWeight: 800, fontSize: 12, padding: "0 12px", cursor: "pointer", whiteSpace: "nowrap" }}>
-            📅 {evenements.length}
-          </button>
-          <div className="lc-defile" onClick={() => setOuvert(true)}>
-            {/* key : un nouveau texte repart du début, à la bonne vitesse. */}
-            <div key={signature} ref={reglerVitesse} className="lc-defile-piste">
-              {evenements.map((ev) => (
-                <span key={ev._id} className="lc-defile-item">
-                  <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", background: typeEv(ev.type).color, flexShrink: 0 }} />
-                  <strong><bdi>{ev.titre}</bdi></strong>
-                  {texteNiveau(ev.niveau) && <span>({texteNiveau(ev.niveau)})</span>}
-                  <span>{texteDates(t, ev)}</span>
-                  <span style={{ color: "#fde68a", fontWeight: 700 }}>{texteMoment(t, ev, jour)}</span>
-                </span>
-              ))}
-            </div>
+      <div role="region" aria-label={t("calendar.schoolCalendar")} className="lc-bandeau-calendrier"
+        style={{ display: "flex", alignItems: "stretch", flexShrink: 0, background: C.blueDark, color: "#fff", fontSize: 13, minHeight: 36 }}>
+        <button type="button" onClick={() => setOuvert(true)} aria-label={t("calendar.openList", { count: evenements.length })}
+          style={{ flexShrink: 0, border: "none", background: "#facc15", color: "#422006", fontWeight: 800, fontSize: 12, padding: "0 12px", cursor: "pointer", whiteSpace: "nowrap" }}>
+          📅 {evenements.length}
+        </button>
+        <div className="lc-defile" onClick={() => setOuvert(true)}>
+          {/* key : un nouveau texte repart du début, à la bonne vitesse. */}
+          <div key={signature} ref={reglerVitesse} className="lc-defile-piste">
+            {evenements.map((ev) => (
+              <span key={ev._id} className="lc-defile-item">
+                <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", background: typeEv(ev.type).color, flexShrink: 0 }} />
+                <strong><bdi>{ev.titre}</bdi></strong>
+                {texteNiveau(ev.niveau) && <span>({texteNiveau(ev.niveau)})</span>}
+                <span>{texteDates(t, ev)}</span>
+                <span style={{ color: "#fde68a", fontWeight: 700 }}>{texteMoment(t, ev, jour)}</span>
+              </span>
+            ))}
           </div>
-          <button type="button" onClick={() => setMasque(signature)} aria-label={t("auth.hide")}
-            style={{ flexShrink: 0, width: 40, border: "none", background: "none", color: "#fff", fontSize: 16, cursor: "pointer" }}>✕</button>
         </div>
-      )}
+      </div>
 
       {ouvert && (
         <Modale titre={`📅 ${t("calendar.schoolCalendar")}`} fermer={() => setOuvert(false)}>

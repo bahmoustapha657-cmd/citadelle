@@ -32,13 +32,13 @@ export function AppHeader({
       <button onClick={()=>setSidebarOuvert(v=>!v)} style={{display:isMobile?"flex":"none",flexShrink:0,alignItems:"center",justifyContent:"center",background:"none",border:"none",cursor:"pointer",padding:6,borderRadius:6,color:C.blueDark,fontSize:22}}>
         ☰
       </button>
-      <div style={{flex:1,minWidth:0,overflow:"hidden"}}>
+      <div style={{flex:1,minWidth:0,overflow:"hidden",display:"flex",alignItems:"center",gap:10}}>
         <span style={{fontSize:14,fontWeight:800,color:C.blueDark,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",display:"block"}}>
           {modulesVisibles.find(m=>m.id===page)?.icon} {(()=>{const m=modulesVisibles.find(m=>m.id===page);return m?moduleLabel(m,t):"";})()}
         </span>
         {readOnly&&!isMobile&&(abonnementExpire
-          ? <span style={{marginInlineStart:10,fontSize:11,color:"#b91c1c",fontWeight:700,background:"#fee2e2",padding:"2px 8px",borderRadius:10}}>🔒 {t("common.subscriptionExpiredReadOnly")}</span>
-          : <span style={{marginInlineStart:10,fontSize:11,color:"#d97706",fontWeight:700,background:"#fef3e0",padding:"2px 8px",borderRadius:10}}>👁️ {t("common.readOnly")}</span>)}
+          ? <span style={{flexShrink:0,whiteSpace:"nowrap",fontSize:11,color:"#b91c1c",fontWeight:700,background:"#fee2e2",padding:"2px 8px",borderRadius:10}}>🔒 {t("common.subscriptionExpiredReadOnly")}</span>
+          : <span style={{flexShrink:0,whiteSpace:"nowrap",fontSize:11,color:"#d97706",fontWeight:700,background:"#fef3e0",padding:"2px 8px",borderRadius:10}}>👁️ {t("common.readOnly")}</span>)}
       </div>
       <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
         {/* ── Hors ligne : jusqu'à quand les données de l'appareil sont sûres ── */}

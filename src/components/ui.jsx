@@ -88,11 +88,11 @@ const Tabs=({items,actif,onChange})=>(
   </div>
 );
 
-const Vide=({icone,msg})=>(
+const Vide=({icone,msg,sansBouton})=>(
   <div style={{textAlign:"center",padding:"56px 20px",background:"var(--lc-surface)",borderRadius:14,border:"2px dashed var(--lc-border)"}}>
     <div style={{fontSize:44,marginBottom:12,filter:"grayscale(0.2)"}}>{icone}</div>
     <p style={{fontSize:15,fontWeight:800,color:"var(--lc-text)",margin:"0 0 6px"}}>{msg}</p>
-    <p style={{fontSize:12,color:"var(--lc-text-faint)",margin:0}}>Utilisez le bouton ci-dessus pour ajouter des données.</p>
+    {!sansBouton&&<p style={{fontSize:12,color:"var(--lc-text-faint)",margin:0}}>Utilisez le bouton ci-dessus pour ajouter des données.</p>}
   </div>
 );
 
