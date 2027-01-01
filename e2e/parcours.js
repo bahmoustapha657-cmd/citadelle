@@ -21,3 +21,14 @@ export async function seConnecter(page, { login, mdp }) {
 export async function ouvrirModule(page, libelle) {
   await page.getByRole("navigation").getByRole("button", { name: new RegExp(libelle) }).click();
 }
+
+// Grille des notes d'une classe du collège, mode « Par période ». Le mois n'est
+// proposé d'office que s'il appartient à la période affichée (T1 : octobre à
+// décembre) : on le choisit, sinon la grille reste vide dès le 1er janvier.
+export async function ouvrirGrilleNotes(page, classe) {
+  await ouvrirModule(page, "Secondaire");
+  await page.getByRole("button", { name: /^Notes \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "⊞", exact: true }).click();
+  await page.locator("select").filter({ has: page.locator("option", { hasText: /^Toutes$/ }) }).selectOption(classe);
+  await page.getByTitle("Mois", { exact: true }).selectOption({ index: 1 });
+}

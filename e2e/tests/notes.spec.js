@@ -3,7 +3,7 @@
 // attendues, pour le hors-ligne) : seule la base dit si elles sont passées.
 import { test, expect } from "@playwright/test";
 import { CLASSE, DIRECTION, ELEVES, MATIERES, lireEleve, lireNotes } from "../donnees.js";
-import { ouvrirModule, seConnecter } from "../parcours.js";
+import { ouvrirGrilleNotes, ouvrirModule, seConnecter } from "../parcours.js";
 
 // Note saisie par (élève, matière) : distinctes pour détecter une inversion.
 const SAISIES = [
@@ -18,13 +18,9 @@ test.describe.configure({ mode: "serial" });
 
 test("la direction saisit des notes dans la grille : chacune en base, pour le bon élève et la bonne matière", async ({ page }) => {
   await seConnecter(page, DIRECTION);
-  await ouvrirModule(page, "Secondaire");
-  await page.getByRole("button", { name: /^Notes \(\d+\)$/ }).click();
-  await page.getByRole("button", { name: "⊞", exact: true }).click();
-
   // Grille « Par période » (mode par défaut) de la classe : lignes = élèves,
   // colonnes = matières.
-  await page.locator("select").filter({ has: page.locator("option", { hasText: /^Toutes$/ }) }).selectOption(CLASSE);
+  await ouvrirGrilleNotes(page, CLASSE);
   const enTetes = page.getByRole("columnheader");
   for (const m of MATIERES) await expect(enTetes.filter({ hasText: m.nom })).toHaveCount(1);
   // Texte brut (les en-têtes sont mis en majuscules par le CSS).
