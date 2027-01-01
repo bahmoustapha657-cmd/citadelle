@@ -187,14 +187,14 @@ export function useEcole({
   const [form, setForm] = useState({});
   const [filtreClasse, setFiltreClasse] = useState("all");
   // Matières filtrées par classe : si la matière a des classes assignées, on filtre ; sinon elle s'applique à tout
-  const matieresForClasse = (classe) => matieresForClasseFn(matieres, classe);
+  const matieresForClasse = useCallback((classe) => matieresForClasseFn(matieres, classe), [matieres]);
   const [rechercheMatricule, setRechercheMatricule] = useState("");
   const [ensCompte, setEnsCompte] = useState(null);
   const [formC, setFormC] = useState({});
   const [parentEleve, setParentEleve] = useState(null);
   const [importPreview, setImportPreview] = useState(null);
   const [importEnCours, setImportEnCours] = useState(false);
-  const [notesVue, setNotesVue] = useState("liste"); // "liste" | "grille"
+  const [notesVue, setNotesVue] = useState("classe"); // "classe" | "liste" | "grille"
   const [grilleClasse, setGrilleClasse] = useState("all");
   const [grilleChanges, setGrilleChanges] = useState({}); // {"eleveId|periode|matiere": note}
   const [grilleSaving, setGrilleSaving] = useState(false);

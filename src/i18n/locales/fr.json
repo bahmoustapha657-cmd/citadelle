@@ -2353,6 +2353,37 @@
     "importOutside": "Mois hors de la période {{period}}",
     "importHint": "Colonne Mois (après la note) : exigée pour les oraux et les écrits du secondaire — un mois de la période (« Oct », « Octobre » ou « 10 »)."
   },
+  "classGrades": {
+    "views": {
+      "class": "Par classe",
+      "list": "Liste",
+      "entry": "Saisie",
+      "grid": "Grille"
+    },
+    "class": "Classe",
+    "period": "Période",
+    "subject": "Matière",
+    "allSubjects": "Toutes les matières",
+    "student": "Élève",
+    "average": "Moyenne",
+    "left": "parti",
+    "noMonth": "Sans mois",
+    "summary": "{{eleves}} élève(s) · {{notes}} note(s)",
+    "studentsWithout": "{{nb}} élève(s) sans note",
+    "subjectsWithout": "Pas encore de note en {{periode}} :",
+    "missing": "Sans note, alors que la classe est notée :",
+    "none": "Aucune note en {{periode}} pour {{classe}}",
+    "noneSubject": "{{matiere}} : aucune note en {{periode}} pour {{classe}}",
+    "noneStudent": "Aucune note en {{periode}}.",
+    "noClass": "Aucun élève inscrit dans cette section",
+    "enteredBy": "saisie par {{nom}}",
+    "outside": "pas au programme de la classe : ne compte pas dans la moyenne",
+    "openSubject": "Voir chaque évaluation de cette matière",
+    "openStudent": "Voir toutes les notes de cet élève",
+    "hint": "Touchez un élève ou une matière pour voir le détail.",
+    "hintSubject": "Touchez un élève pour voir toutes ses notes.",
+    "averageHint": "La moyenne se calcule comme sur le bulletin : une matière déjà notée dans la classe compte 0 pour l'élève qui n'y a pas de note."
+  },
   "gradeAdjust": {
     "button": "Ajuster / repêcher",
     "historyButton": "Notes ajustées",

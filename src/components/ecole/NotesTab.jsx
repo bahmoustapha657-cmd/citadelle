@@ -1,17 +1,18 @@
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SchoolContext } from "../../contexts/SchoolContext";
-import { enrichirNotes } from "../../notes-eleves";
+import { completerDepuisFiches } from "../../fiche-eleve";
 import { notationParAppreciations } from "../../notation-prescolaire";
 import { NotesToolbar } from "./notes-tab/NotesToolbar";
 import { NotesGrille } from "./notes-tab/NotesGrille";
 import { NotesListe } from "./notes-tab/NotesListe";
+import { NotesParClasse } from "./notes-tab/NotesParClasse";
 import { NotesApercu } from "./notes-tab/NotesApercu";
 import { ImportNotesModal } from "./notes-tab/ImportNotesModal";
 import { AjoutNoteModal } from "./notes-tab/AjoutNoteModal";
 import { AjustementNotesModale } from "./notes-tab/ajustement/AjustementNotesModale";
 
-// Onglet Notes : barre d'outils + vue (liste/grille) + modales import/saisie.
+// Onglet Notes : barre d'outils + vue (par classe/liste/grille) + modales import/saisie.
 // Les blocs sont dans notes-tab/.
 export function NotesTab({
   annee,
@@ -66,9 +67,13 @@ export function NotesTab({
   // Mois de l'année scolaire : les oraux et écrits du secondaire se saisissent
   // pour un mois de la période (cf. notes-mois.js).
   const { moisAnnee = [] } = useContext(SchoolContext);
-  // Nom de l'élève lu sur sa fiche : la table notes n'a que eleve_id. La
-  // liste `eleves` du module garde les élèves partis, leurs notes aussi.
-  const notesNommees = useMemo(() => enrichirNotes(notes, eleves), [notes, eleves]);
+  // Nom et classe de l'élève lus sur sa fiche : la table notes n'a que
+  // eleve_id. La liste `eleves` du module garde les élèves partis, leurs notes
+  // aussi.
+  const notesNommees = useMemo(() => completerDepuisFiches(notes, eleves, ["eleveNom", "classe"]), [notes, eleves]);
+  // Période et matière lues dans la vue « Par classe » : gardées ici, un
+  // passage par la grille ne les perd pas.
+  const [consultation, setConsultation] = useState({ periode: "", matiere: "" });
   // Maternelle notée par appréciations : listes de choix au lieu de chiffres.
   const parAppreciations = notationParAppreciations(schoolInfo, section);
 
@@ -97,6 +102,16 @@ export function NotesTab({
           eleves={eleves} matieresForClasse={matieresForClasse} periodes={periodes}
           periodeInitiale={grillePeriode} classeInitiale={grilleClasse}
           section={section} annee={annee} schoolInfo={schoolInfo} toast={toast}
+        />
+      )}
+
+      {notesVue === "classe" && (
+        <NotesParClasse
+          cN={cN} eleves={eleves} notes={notes} matieresForClasse={matieresForClasse}
+          periodes={periodes} periodeSaisie={periodeSaisie} moisAnnee={moisAnnee} section={section} schoolInfo={schoolInfo}
+          maxNote={maxNote} parAppreciations={parAppreciations}
+          grilleClasse={grilleClasse} setGrilleClasse={setGrilleClasse}
+          consultation={consultation} setConsultation={setConsultation}
         />
       )}
 

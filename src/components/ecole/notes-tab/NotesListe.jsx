@@ -14,9 +14,9 @@ export function NotesListe({ cN, notes, maxNote, readOnly, schoolInfo, section, 
 
   return (
     <Card><div className="lc-sticky-wrap"><table className="lc-sticky-table" data-fix-left="1">
-      <THead cols={["Élève", "Matière", "Type", "Période", parAppreciations ? t("preschoolGrading.column") : `Note /${maxNote}`, readOnly ? "" : "Action"]} />
+      <THead cols={["Élève", t("classGrades.class"), "Matière", "Type", "Période", parAppreciations ? t("preschoolGrading.column") : `Note /${maxNote}`, readOnly ? "" : "Action"]} />
       <tbody>{notes.map(n => <TR key={n._id}>
-        <TD bold>{n.eleveNom || "—"}</TD><TD>{n.matiere}</TD>
+        <TD bold>{n.eleveNom || "—"}</TD><TD>{n.classe || "—"}</TD><TD>{n.matiere}</TD>
         <TD><Badge color="gray">{getEvaluationLabel(n.type, schoolInfo, { section })}</Badge></TD><TD>{libellePeriodeNote(n.periode, n.mois)}</TD>
         <TD>{parAppreciations
           ? <BadgeNiveau valeur={n.note} maxNote={maxNote} />

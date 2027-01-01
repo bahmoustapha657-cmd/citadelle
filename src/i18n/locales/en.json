@@ -2353,6 +2353,37 @@
     "importOutside": "Month outside period {{period}}",
     "importHint": "Month column (after the grade): required for oral and written grades in secondary school — a month of the period (\"Oct\", \"Octobre\" or \"10\")."
   },
+  "classGrades": {
+    "views": {
+      "class": "By class",
+      "list": "List",
+      "entry": "Entry",
+      "grid": "Grid"
+    },
+    "class": "Class",
+    "period": "Period",
+    "subject": "Subject",
+    "allSubjects": "All subjects",
+    "student": "Student",
+    "average": "Average",
+    "left": "left",
+    "noMonth": "No month",
+    "summary": "{{eleves}} student(s) · {{notes}} grade(s)",
+    "studentsWithout": "{{nb}} student(s) without a grade",
+    "subjectsWithout": "No grade yet in {{periode}}:",
+    "missing": "No grade, although the class has been graded:",
+    "none": "No grade in {{periode}} for {{classe}}",
+    "noneSubject": "{{matiere}}: no grade in {{periode}} for {{classe}}",
+    "noneStudent": "No grade in {{periode}}.",
+    "noClass": "No student enrolled in this section",
+    "enteredBy": "entered by {{nom}}",
+    "outside": "not taught in this class: not counted in the average",
+    "openSubject": "See each assessment in this subject",
+    "openStudent": "See all of this student's grades",
+    "hint": "Tap a student or a subject to see the details.",
+    "hintSubject": "Tap a student to see all of their grades.",
+    "averageHint": "The average is worked out as on the report card: a subject already graded in the class counts as 0 for a student who has no grade in it."
+  },
   "gradeAdjust": {
     "button": "Adjust / rescue",
     "historyButton": "Adjusted grades",

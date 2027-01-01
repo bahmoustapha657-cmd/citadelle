@@ -6,7 +6,7 @@ import { moisDePeriode } from "../../../period-utils";
 import { niveauAcquisition } from "../../../notation-prescolaire";
 import { libelleNiveau } from "../../../i18n/libelles";
 
-// Barre d'outils des notes : bascule liste/grille, export Excel, modèle
+// Barre d'outils des notes : bascule par classe/liste/grille, export Excel, modèle
 // d'import, et boutons import/ajout (réservés à la création). Colonne « Mois »
 // en 6e position (après la note), comme l'import la lit.
 export function NotesToolbar({
@@ -22,12 +22,16 @@ export function NotesToolbar({
     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
       <strong style={{ fontSize: 14, color: C.blueDark, flex: 1 }}>{t("school.tabs.notes")} ({notes.length})</strong>
       <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 8, padding: 3, gap: 2 }}>
-        {[{ v: "liste", icon: "☰" }, { v: "grille", icon: "⊞" }].map(({ v, icon }) => (
-          <button key={v} onClick={() => setNotesVue(v)} style={{
-            padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 700,
-            background: notesVue === v ? "#fff" : "transparent", color: notesVue === v ? C.blueDark : "#94a3b8",
+        {[
+          { v: "classe", nom: `👥 ${t("classGrades.views.class")}` },
+          { v: "liste", nom: `☰ ${t("classGrades.views.list")}` },
+          { v: "grille", nom: `⊞ ${t(canCreate ? "classGrades.views.entry" : "classGrades.views.grid")}` },
+        ].map(({ v, nom }) => (
+          <button key={v} type="button" aria-pressed={notesVue === v} onClick={() => setNotesVue(v)} style={{
+            padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
+            background: notesVue === v ? "#fff" : "transparent", color: notesVue === v ? C.blueDark : "#64748b",
             boxShadow: notesVue === v ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-          }}>{icon}</button>
+          }}>{nom}</button>
         ))}
       </div>
       <Btn sm v="ghost" onClick={() => exportExcel(
